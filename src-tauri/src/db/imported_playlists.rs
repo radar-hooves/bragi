@@ -8,9 +8,9 @@
 //! match), so resolution stays current as the local library syncs or
 //! downloads more tracks after import.
 
-use rusqlite::{params, OptionalExtension};
+use rusqlite::{OptionalExtension, params};
 
-use super::{current_timestamp, Database, DatabaseError};
+use super::{Database, DatabaseError, current_timestamp};
 use crate::models::{
     ImportPlaylistTrackInput, ImportedPlaylist, ImportedPlaylistDetail, ImportedPlaylistTrack,
 };

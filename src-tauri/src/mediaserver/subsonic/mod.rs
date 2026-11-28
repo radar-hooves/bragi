@@ -11,5 +11,5 @@ pub mod models;
 pub mod streaming;
 
 pub use client::{
-    clear_credentials, load_credentials, store_credentials, SubsonicClient, SubsonicCredentials,
+    SubsonicClient, SubsonicCredentials, clear_credentials, load_credentials, store_credentials,
 };

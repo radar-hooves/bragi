@@ -136,8 +136,8 @@ mod tests {
     use super::*;
     use crate::db::{CachedAlbum, CachedTrack};
     use crate::mediaserver::ServerKind;
-    use std::sync::atomic::{AtomicUsize, Ordering};
     use std::sync::Mutex;
+    use std::sync::atomic::{AtomicUsize, Ordering};
 
     const ALBUM_ID: &str = "album123456789012345678901234567";
 
@@ -250,12 +250,13 @@ mod tests {
         let mut expected = vec![ids[0].clone(), ids[2].clone()];
         expected.sort();
         assert_eq!(evicted, expected);
-        assert!(db
-            .get_track(&ids[1])
-            .unwrap()
-            .unwrap()
-            .cached_file_path
-            .is_some());
+        assert!(
+            db.get_track(&ids[1])
+                .unwrap()
+                .unwrap()
+                .cached_file_path
+                .is_some()
+        );
     }
 
     /// Guards the count field against drifting from the id list it is derived

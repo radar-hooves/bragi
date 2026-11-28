@@ -17,7 +17,7 @@
 //! back to any media server (read-only by construction).
 
 use crate::error::{CommandError, CommandResult};
-use crate::jellyfin::{authenticate_by_name, JellyfinClient};
+use crate::jellyfin::{JellyfinClient, authenticate_by_name};
 use crate::models::{ImportPlaylistTrackInput, ImportedPlaylist, ImportedPlaylistDetail};
 use crate::state::AppState;
 

@@ -153,9 +153,12 @@ fn open_mini_player_inner(app: &tauri::AppHandle) -> tauri::Result<()> {
 /// `on_window_event` handler in `lib.rs` (fires for every close path). If the
 /// MiniPlayer is not open, ensure the main window is visible regardless.
 fn close_mini_player_inner(app: &tauri::AppHandle) {
-    if let Some(mini) = app.get_webview_window(MINI_LABEL) {
-        let _ = mini.close();
-    } else {
-        desktop_shell::window::show(app, window::MAIN_LABEL);
+    match app.get_webview_window(MINI_LABEL) {
+        Some(mini) => {
+            let _ = mini.close();
+        }
+        _ => {
+            desktop_shell::window::show(app, window::MAIN_LABEL);
+        }
     }
 }

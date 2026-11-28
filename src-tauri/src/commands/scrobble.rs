@@ -9,11 +9,11 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 use crate::audit;
-use crate::db::{keys, ScrobblePayload, SkipPayload, SyncOperation};
+use crate::db::{ScrobblePayload, SkipPayload, SyncOperation, keys};
 use crate::error::CommandResult;
 use crate::services::{
-    clear_music_service_credentials, store_music_service_credentials, ListenHistoryEntry,
-    MusicServiceClient, MusicServiceCredentials, ScrobbleRequest, SkipRequest, SyncStatus,
+    ListenHistoryEntry, MusicServiceClient, MusicServiceCredentials, ScrobbleRequest, SkipRequest,
+    SyncStatus, clear_music_service_credentials, store_music_service_credentials,
 };
 use crate::state::AppState;
 
@@ -360,10 +360,10 @@ async fn resolve_by_metadata(
     title: &str,
     retired_id: &str,
 ) -> Option<(String, Option<String>)> {
-    if let Ok(Some(track)) = state.db.find_track_by_metadata(artist, album, title) {
-        if track.jellyfin_id != retired_id {
-            return Some((track.jellyfin_id, track.mbid));
-        }
+    if let Ok(Some(track)) = state.db.find_track_by_metadata(artist, album, title)
+        && track.jellyfin_id != retired_id
+    {
+        return Some((track.jellyfin_id, track.mbid));
     }
 
     let media_client = {
@@ -624,8 +624,8 @@ async fn sync_all_inner(state: &tauri::State<'_, AppState>) -> CommandResult<u32
         // non-empty but retired id otherwise remains held forever, even when
         // the replacement track already carries a recording id.
         for (id, payload) in &mut held_scrobble_candidates {
-            if needs_metadata_lookup(&payload.jellyfin_id, resolved.as_ref()) {
-                if let Some((jellyfin_id, mbid)) = resolve_by_metadata(
+            if needs_metadata_lookup(&payload.jellyfin_id, resolved.as_ref())
+                && let Some((jellyfin_id, mbid)) = resolve_by_metadata(
                     state,
                     &payload.artist,
                     payload.album.as_deref(),
@@ -633,29 +633,26 @@ async fn sync_all_inner(state: &tauri::State<'_, AppState>) -> CommandResult<u32
                     &payload.jellyfin_id,
                 )
                 .await
-                {
+            {
+                state
+                    .db
+                    .patch_held_jellyfin_id(*id, &jellyfin_id)
+                    .map_err(|e| format!("Failed to patch metadata-resolved scrobble id: {}", e))?;
+                payload.jellyfin_id = jellyfin_id;
+                if let Some(mbid) = mbid {
                     state
                         .db
-                        .patch_held_jellyfin_id(*id, &jellyfin_id)
+                        .update_scrobble_payload_mbid(*id, &mbid)
                         .map_err(|e| {
-                            format!("Failed to patch metadata-resolved scrobble id: {}", e)
+                            format!("Failed to patch metadata-resolved scrobble mbid: {}", e)
                         })?;
-                    payload.jellyfin_id = jellyfin_id;
-                    if let Some(mbid) = mbid {
-                        state
-                            .db
-                            .update_scrobble_payload_mbid(*id, &mbid)
-                            .map_err(|e| {
-                                format!("Failed to patch metadata-resolved scrobble mbid: {}", e)
-                            })?;
-                        payload.track_mbid = Some(mbid);
-                    }
+                    payload.track_mbid = Some(mbid);
                 }
             }
         }
         for (id, payload) in &mut held_skip_candidates {
-            if needs_metadata_lookup(&payload.jellyfin_id, resolved.as_ref()) {
-                if let Some((jellyfin_id, mbid)) = resolve_by_metadata(
+            if needs_metadata_lookup(&payload.jellyfin_id, resolved.as_ref())
+                && let Some((jellyfin_id, mbid)) = resolve_by_metadata(
                     state,
                     &payload.artist,
                     payload.album.as_deref(),
@@ -663,21 +660,20 @@ async fn sync_all_inner(state: &tauri::State<'_, AppState>) -> CommandResult<u32
                     &payload.jellyfin_id,
                 )
                 .await
-                {
+            {
+                state
+                    .db
+                    .patch_held_jellyfin_id(*id, &jellyfin_id)
+                    .map_err(|e| format!("Failed to patch metadata-resolved skip id: {}", e))?;
+                payload.jellyfin_id = jellyfin_id;
+                if let Some(mbid) = mbid {
                     state
                         .db
-                        .patch_held_jellyfin_id(*id, &jellyfin_id)
-                        .map_err(|e| format!("Failed to patch metadata-resolved skip id: {}", e))?;
-                    payload.jellyfin_id = jellyfin_id;
-                    if let Some(mbid) = mbid {
-                        state
-                            .db
-                            .update_scrobble_payload_mbid(*id, &mbid)
-                            .map_err(|e| {
-                                format!("Failed to patch metadata-resolved skip mbid: {}", e)
-                            })?;
-                        payload.track_mbid = Some(mbid);
-                    }
+                        .update_scrobble_payload_mbid(*id, &mbid)
+                        .map_err(|e| {
+                            format!("Failed to patch metadata-resolved skip mbid: {}", e)
+                        })?;
+                    payload.track_mbid = Some(mbid);
                 }
             }
         }
@@ -1121,10 +1117,11 @@ mod tests {
             replacement.mbid.as_deref(),
             Some("ee959f12-e731-43c0-8a6f-5859c7238587")
         );
-        assert!(db
-            .find_track_by_metadata("Bloodhound Gang", Some("Hard-Off"), "Different song")
-            .unwrap()
-            .is_none());
+        assert!(
+            db.find_track_by_metadata("Bloodhound Gang", Some("Hard-Off"), "Different song")
+                .unwrap()
+                .is_none()
+        );
     }
 
     #[test]
@@ -1141,20 +1138,23 @@ mod tests {
             Some(&std::collections::HashMap::new())
         ));
         assert!(!needs_metadata_lookup("old", None));
-        assert!(db
-            .find_track_by_metadata("Artist", None, "Song")
-            .unwrap()
-            .is_none());
+        assert!(
+            db.find_track_by_metadata("Artist", None, "Song")
+                .unwrap()
+                .is_none()
+        );
         let studio = db.get_track("old").unwrap().unwrap();
         let live = db.get_track("live").unwrap().unwrap();
-        assert!(unique_metadata_match(
-            vec![studio.clone(), live.clone()],
-            "Artist",
-            None,
-            "Song",
-            "retired"
-        )
-        .is_none());
+        assert!(
+            unique_metadata_match(
+                vec![studio.clone(), live.clone()],
+                "Artist",
+                None,
+                "Song",
+                "retired"
+            )
+            .is_none()
+        );
         assert_eq!(
             unique_metadata_match(
                 vec![studio, live],
@@ -1258,7 +1258,7 @@ mod tests {
     /// server has no ids to give, it is sent by name.
     #[test]
     fn a_play_without_an_id_is_held_until_the_lookup_settles() {
-        use crate::mediaserver::{subsonic::SubsonicClient, MediaClient};
+        use crate::mediaserver::{MediaClient, subsonic::SubsonicClient};
 
         assert!(!lookup_settled(None), "no server connected settles nothing");
         let subsonic =

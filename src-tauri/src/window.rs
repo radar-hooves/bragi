@@ -20,11 +20,7 @@ pub fn active_label<R: Runtime>(app: &AppHandle<R>) -> &'static str {
 }
 
 fn resolve_active_label(mini_is_open: bool) -> &'static str {
-    if mini_is_open {
-        MINI_LABEL
-    } else {
-        MAIN_LABEL
-    }
+    if mini_is_open { MINI_LABEL } else { MAIN_LABEL }
 }
 
 /// Bring whichever window represents Bragi to the front: the tray, a second

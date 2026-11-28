@@ -6,7 +6,7 @@
 use std::collections::HashMap;
 use url::Url;
 
-use super::client::{transport_detail, MusicServiceClient};
+use super::client::{MusicServiceClient, transport_detail};
 use super::models::{BulkTrackStatsRequest, BulkTrackStatsResponse, TrackStatsEntry};
 use crate::error::AppError;
 

@@ -16,9 +16,9 @@
 
 use std::collections::VecDeque;
 use std::process::Child;
+use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
-use std::sync::Arc;
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -312,13 +312,13 @@ impl EngineState {
         F: Fn(AudioEvent),
     {
         // Suppress if same track emitted within 2 seconds
-        if let (Some(ref last_id), Some(last_at)) =
+        if let (Some(last_id), Some(last_at)) =
             (&self.last_finished_track_id, self.last_finished_at)
+            && last_id == &track.jellyfin_id
+            && last_at.elapsed().as_secs() < 2
         {
-            if last_id == &track.jellyfin_id && last_at.elapsed().as_secs() < 2 {
-                tracing::debug!("Suppressed duplicate TrackFinished for '{}'", track.name);
-                return false;
-            }
+            tracing::debug!("Suppressed duplicate TrackFinished for '{}'", track.name);
+            return false;
         }
         self.last_finished_track_id = Some(track.jellyfin_id.clone());
         self.last_finished_at = Some(Instant::now());
@@ -699,17 +699,15 @@ fn run_audio_engine<F>(
                 &mut state,
                 &event_callback,
             );
-        } else if recovery_fired {
-            if let Some(ref ipc) = mpv {
-                super::mpv_events::attempt_stream_recovery(&mut state, &event_callback, ipc);
-            }
+        } else if recovery_fired && let Some(ref ipc) = mpv {
+            super::mpv_events::attempt_stream_recovery(&mut state, &event_callback, ipc);
         }
 
         // Advance an in-progress pause/stop/resume volume fade.
-        if state.active_fade.is_some() {
-            if let Some(ref ipc) = mpv {
-                advance_fade(&mut state, ipc, &event_callback);
-            }
+        if state.active_fade.is_some()
+            && let Some(ref ipc) = mpv
+        {
+            advance_fade(&mut state, ipc, &event_callback);
         }
 
         // Send progress updates during playback (but not while loading)
@@ -722,19 +720,18 @@ fn run_audio_engine<F>(
             // for a full response_timeout on every single loop iteration —
             // ensure_mpv_running (run from the next command) is what
             // actually respawns it.
-            if let Some(ref ipc) = mpv {
-                if ipc.is_connected() {
-                    super::mpv_events::reconcile_idle_playback(&mut state, &event_callback, ipc);
-                }
+            if let Some(ref ipc) = mpv
+                && ipc.is_connected()
+            {
+                super::mpv_events::reconcile_idle_playback(&mut state, &event_callback, ipc);
             }
-            if let Some(ref ipc) = mpv {
-                if ipc.is_connected() {
-                    if let Ok(pos) = ipc.get_property_typed::<f64>("time-pos") {
-                        let pos_ms = (pos * 1000.0) as u64;
-                        state.track_start_position_ms = pos_ms;
-                        state.track_start_time = Some(Instant::now());
-                    }
-                }
+            if let Some(ref ipc) = mpv
+                && ipc.is_connected()
+                && let Ok(pos) = ipc.get_property_typed::<f64>("time-pos")
+            {
+                let pos_ms = (pos * 1000.0) as u64;
+                state.track_start_position_ms = pos_ms;
+                state.track_start_time = Some(Instant::now());
             }
 
             event_callback(AudioEvent::Progress {

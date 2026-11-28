@@ -12,8 +12,8 @@
 //! the proxy, and `AppState`, so all three signal — and reconnect resets — the
 //! same latch.
 
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use serde::Serialize;
 use tauri::{AppHandle, Emitter};
@@ -80,13 +80,16 @@ impl AuthExpiryNotifier {
             let payload = AuthExpiredPayload {
                 message: "Jellyfin session expired".to_string(),
             };
-            if let Err(e) = self.app.emit(AUTH_EXPIRED_EVENT, payload) {
-                // Re-arm the latch so a later 401 can retry the emit rather than
-                // being silently deduped away after a one-off emit failure.
-                self.guard.reset();
-                tracing::warn!("Failed to emit auth-expired event: {}", e);
-            } else {
-                tracing::info!("Jellyfin session expired; prompting reconnect");
+            match self.app.emit(AUTH_EXPIRED_EVENT, payload) {
+                Err(e) => {
+                    // Re-arm the latch so a later 401 can retry the emit rather than
+                    // being silently deduped away after a one-off emit failure.
+                    self.guard.reset();
+                    tracing::warn!("Failed to emit auth-expired event: {}", e);
+                }
+                _ => {
+                    tracing::info!("Jellyfin session expired; prompting reconnect");
+                }
             }
         }
     }
@@ -104,8 +107,8 @@ impl AuthExpiryNotifier {
 #[cfg(test)]
 mod tests {
     use super::AuthExpiredGuard;
-    use std::sync::atomic::{AtomicUsize, Ordering};
     use std::sync::Arc;
+    use std::sync::atomic::{AtomicUsize, Ordering};
 
     /// Only the first claim wins; the latch stays claimed until reset.
     #[test]

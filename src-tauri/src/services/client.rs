@@ -353,7 +353,7 @@ impl MusicServiceClient {
                 return ChunkResult::Failed(AppError::Network(format!(
                     "Failed to sync scrobbles: {}",
                     transport_detail(&e)
-                )))
+                )));
             }
         };
         let status = response.status();
@@ -432,7 +432,7 @@ impl MusicServiceClient {
                 return ChunkResult::Failed(AppError::Network(format!(
                     "Failed to send scrobbles: {}",
                     transport_detail(&e)
-                )))
+                )));
             }
         };
         let status = response.status();

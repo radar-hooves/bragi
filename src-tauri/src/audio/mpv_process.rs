@@ -131,10 +131,10 @@ pub(crate) fn spawn_mpv(socket_path: &PathBuf, device_name: Option<&str>) -> Res
     // Audio output override for headless runs (e.g. BRAGI_MPV_AO=null lets
     // playback run silently with normal event timing on machines without a
     // usable audio device).
-    if let Ok(ao) = std::env::var("BRAGI_MPV_AO") {
-        if !ao.is_empty() {
-            cmd.arg(format!("--ao={}", ao));
-        }
+    if let Ok(ao) = std::env::var("BRAGI_MPV_AO")
+        && !ao.is_empty()
+    {
+        cmd.arg(format!("--ao={}", ao));
     }
 
     // Die-with-parent (Linux): ask the kernel to SIGKILL mpv the instant this

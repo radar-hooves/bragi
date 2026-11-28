@@ -95,12 +95,13 @@ async fn sync_backoff(attempt: u32) {
 /// Only strips if the suffix is a 4-digit year in parentheses at the end.
 fn strip_year_suffix(name: &str) -> String {
     let trimmed = name.trim_end();
-    if trimmed.len() >= 7 && trimmed.ends_with(')') {
-        if let Some(open) = trimmed.rfind(" (") {
-            let inner = &trimmed[open + 2..trimmed.len() - 1];
-            if inner.len() == 4 && inner.bytes().all(|b| b.is_ascii_digit()) {
-                return trimmed[..open].to_string();
-            }
+    if trimmed.len() >= 7
+        && trimmed.ends_with(')')
+        && let Some(open) = trimmed.rfind(" (")
+    {
+        let inner = &trimmed[open + 2..trimmed.len() - 1];
+        if inner.len() == 4 && inner.bytes().all(|b| b.is_ascii_digit()) {
+            return trimmed[..open].to_string();
         }
     }
     name.to_string()
@@ -962,7 +963,10 @@ mod tests {
                     let mut request = [0; 16384];
                     let received = socket.read(&mut request).await.unwrap();
                     assert!(received > 0);
-                    let response = format!("HTTP/1.1 {status} Test\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len());
+                    let response = format!(
+                        "HTTP/1.1 {status} Test\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                        body.len()
+                    );
                     socket.write_all(response.as_bytes()).await.unwrap();
                 }
             });

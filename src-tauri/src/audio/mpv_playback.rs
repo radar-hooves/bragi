@@ -9,7 +9,7 @@ use std::time::Instant;
 use serde_json::Value;
 
 use super::mpv_engine::{
-    emit_queue_changed, emit_state_changed, EngineState, PlaylistEntry, QueuedTrack,
+    EngineState, PlaylistEntry, QueuedTrack, emit_queue_changed, emit_state_changed,
 };
 use super::mpv_ipc::MpvIpc;
 use super::mpv_process::{connect_to_mpv, setup_property_observers, spawn_mpv};
@@ -64,12 +64,11 @@ pub(crate) fn play_track_at_position<F>(
         && state.is_playing
         && !state.is_loading
         && state.current_position_ms() > 1000
+        && let Some(current) = state.current_track.clone()
     {
-        if let Some(current) = state.current_track.clone() {
-            let played_ms = state.current_position_ms();
-            let finished_at = chrono::Utc::now().timestamp();
-            state.emit_track_finished(&current, played_ms, finished_at, event_callback);
-        }
+        let played_ms = state.current_position_ms();
+        let finished_at = chrono::Utc::now().timestamp();
+        state.emit_track_finished(&current, played_ms, finished_at, event_callback);
     }
 
     // Clear mpv playlist
@@ -369,7 +368,7 @@ pub(crate) fn handle_set_output_device<F>(
     let current_pos = state.current_position_ms();
 
     // Stop current playback
-    if let Some(ref ipc) = mpv {
+    if let &mut Some(ref ipc) = mpv {
         let _ = ipc.command(vec![Value::String("stop".to_string())]);
     }
 
@@ -401,25 +400,25 @@ pub(crate) fn handle_set_output_device<F>(
                     }
 
                     // Resume playback if we were playing
-                    if was_playing {
-                        if let (Some(queued), Some(ipc)) = (
+                    if was_playing
+                        && let (Some(queued), Some(ipc)) = (
                             state
                                 .queue_position
                                 .and_then(|pos| state.queue.get(pos))
                                 .cloned(),
                             mpv.as_ref(),
-                        ) {
-                            // Resume, not a new play: no interrupted-track credit.
-                            play_track_at_position(
-                                state,
-                                &queued.track,
-                                &queued.stream_url,
-                                current_pos,
-                                false,
-                                event_callback,
-                                ipc,
-                            );
-                        }
+                        )
+                    {
+                        // Resume, not a new play: no interrupted-track credit.
+                        play_track_at_position(
+                            state,
+                            &queued.track,
+                            &queued.stream_url,
+                            current_pos,
+                            false,
+                            event_callback,
+                            ipc,
+                        );
                     }
 
                     emit_state_changed(state, event_callback);

@@ -3,7 +3,7 @@
 //! Handles audio playback, queue management, and transport controls.
 //! All commands communicate with the audio engine via the AudioEngineHandle.
 
-use crate::audio::{query_mpv_devices, AudioCommand, AudioDevice, QueueInsertPosition, RepeatMode};
+use crate::audio::{AudioCommand, AudioDevice, QueueInsertPosition, RepeatMode, query_mpv_devices};
 use crate::error::{CommandError, CommandResult};
 use crate::models::{PlaybackState, QueueState, Track};
 use crate::state::AppState;

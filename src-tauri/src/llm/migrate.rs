@@ -2,11 +2,11 @@
 //! OpenAI-compatible provider, at the endpoint, model and key it used, so AI
 //! Playlists keep working after the update.
 
-use crate::db::settings::keys;
 use crate::db::Database;
+use crate::db::settings::keys;
 use crate::error::AppError;
 
-use super::{credentials, Provider};
+use super::{Provider, credentials};
 
 /// What the Claudette preset filled in when a setting was left empty.
 const CLAUDETTE_BASE_URL: &str = "http://localhost:8420";

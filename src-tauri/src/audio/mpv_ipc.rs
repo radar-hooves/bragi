@@ -242,10 +242,10 @@ impl MpvIpc {
                             data,
                         }) => {
                             // Send response to waiting request
-                            if let Ok(mut pending) = pending_requests.lock() {
-                                if let Some(tx) = pending.remove(&request_id) {
-                                    let _ = tx.send(MpvResponse { error, data });
-                                }
+                            if let Ok(mut pending) = pending_requests.lock()
+                                && let Some(tx) = pending.remove(&request_id)
+                            {
+                                let _ = tx.send(MpvResponse { error, data });
                             }
                         }
                         Ok(MpvMessage::Event {

@@ -4,10 +4,10 @@
 //! Settings are persisted to the database for cross-session storage, and the
 //! live filter is applied by dispatching `AudioCommand::SetEq*` to the engine.
 
-use crate::audio::eq::{extract_10_from_18, map_10_to_18_bands, EqPreset};
+use crate::audio::eq::{EqPreset, extract_10_from_18, map_10_to_18_bands};
 use crate::audio::{AudioCommand, AudioEngineHandle};
-use crate::db::settings::keys;
 use crate::db::Database;
+use crate::db::settings::keys;
 use crate::error::{CommandError, CommandResult};
 use crate::state::AppState;
 use serde::{Deserialize, Serialize};

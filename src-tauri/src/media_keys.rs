@@ -71,10 +71,10 @@ pub fn register_media_commands(
             // MPRemoteCommandHandlerStatus = 0 means success.
             let block = RcBlock::new(move |_event: *mut AnyObject| -> isize {
                 tracing::debug!("MPRemoteCommand handler fired: {:?}", command);
-                if let Ok(guard) = audio.try_read() {
-                    if let Some(handle) = guard.as_ref() {
-                        let _ = handle.send(command.clone());
-                    }
+                if let Ok(guard) = audio.try_read()
+                    && let Some(handle) = guard.as_ref()
+                {
+                    let _ = handle.send(command.clone());
                 }
                 0 // MPRemoteCommandHandlerStatusSuccess
             });
@@ -158,10 +158,10 @@ pub fn register_media_commands(
                 msg_send![event, positionTime]
             };
             let ms = (secs.max(0.0) * 1000.0) as u64;
-            if let Ok(guard) = audio_seek.try_read() {
-                if let Some(handle) = guard.as_ref() {
-                    let _ = handle.send(AudioCommand::Seek(ms));
-                }
+            if let Ok(guard) = audio_seek.try_read()
+                && let Some(handle) = guard.as_ref()
+            {
+                let _ = handle.send(AudioCommand::Seek(ms));
             }
             0
         });
@@ -176,10 +176,10 @@ pub fn register_media_commands(
             } else {
                 msg_send![event, shuffleType]
             };
-            if let Ok(guard) = audio_shuffle.try_read() {
-                if let Some(handle) = guard.as_ref() {
-                    let _ = handle.send(AudioCommand::SetShuffle(ty != 0));
-                }
+            if let Ok(guard) = audio_shuffle.try_read()
+                && let Some(handle) = guard.as_ref()
+            {
+                let _ = handle.send(AudioCommand::SetShuffle(ty != 0));
             }
             0
         });
@@ -199,10 +199,10 @@ pub fn register_media_commands(
                 2 => RepeatMode::All,
                 _ => RepeatMode::Off,
             };
-            if let Ok(guard) = audio_repeat.try_read() {
-                if let Some(handle) = guard.as_ref() {
-                    let _ = handle.send(AudioCommand::SetRepeat(mode));
-                }
+            if let Ok(guard) = audio_repeat.try_read()
+                && let Some(handle) = guard.as_ref()
+            {
+                let _ = handle.send(AudioCommand::SetRepeat(mode));
             }
             0
         });
@@ -237,7 +237,7 @@ pub fn register_media_commands(
 // time — we use the REAL constants rather than guessing raw key strings, which
 // is what makes the system read our metadata correctly (a wrong key silently
 // shows nothing and is only observable on a Mac).
-extern "C" {
+unsafe extern "C" {
     static MPMediaItemPropertyTitle: &'static objc2_foundation::NSString;
     static MPMediaItemPropertyArtist: &'static objc2_foundation::NSString;
     static MPMediaItemPropertyAlbumTitle: &'static objc2_foundation::NSString;
@@ -338,26 +338,28 @@ pub fn update_now_playing(
         // adjustment. It's fully guarded so a failure only omits artwork, never
         // crashes. `Retained::from_raw` takes ownership of the NSImage so it's
         // freed with the artwork block (no per-update leak).
-        if let Some(path) = artwork_path.and_then(|p| p.to_str()) {
-            if let Some(img_cls) = AnyClass::get(c"NSImage") {
-                let alloc: *mut AnyObject = msg_send![img_cls, alloc];
-                let ns_path = NSString::from_str(path);
-                let image: *mut AnyObject = msg_send![alloc, initWithContentsOfFile: &*ns_path];
-                if let Some(image) = Retained::from_raw(image) {
-                    if let Some(art_cls) = AnyClass::get(c"MPMediaItemArtwork") {
-                        let size: objc2_foundation::NSSize = msg_send![&*image, size];
-                        let handler =
-                            RcBlock::new(move |_req: objc2_foundation::NSSize| -> *mut AnyObject {
-                                // Same image for any requested size; the moved
-                                // Retained keeps it alive for the block's lifetime.
-                                Retained::as_ptr(&image) as *mut AnyObject
-                            });
-                        let art_alloc: *mut AnyObject = msg_send![art_cls, alloc];
-                        let artwork: *mut AnyObject = msg_send![art_alloc, initWithBoundsSize: size, requestHandler: &*handler];
-                        if !artwork.is_null() {
-                            let _: () = msg_send![dict, setObject: artwork, forKey: MPMediaItemPropertyArtwork];
-                        }
-                    }
+        if let Some(path) = artwork_path.and_then(|p| p.to_str())
+            && let Some(img_cls) = AnyClass::get(c"NSImage")
+        {
+            let alloc: *mut AnyObject = msg_send![img_cls, alloc];
+            let ns_path = NSString::from_str(path);
+            let image: *mut AnyObject = msg_send![alloc, initWithContentsOfFile: &*ns_path];
+            if let Some(image) = Retained::from_raw(image)
+                && let Some(art_cls) = AnyClass::get(c"MPMediaItemArtwork")
+            {
+                let size: objc2_foundation::NSSize = msg_send![&*image, size];
+                let handler =
+                    RcBlock::new(move |_req: objc2_foundation::NSSize| -> *mut AnyObject {
+                        // Same image for any requested size; the moved
+                        // Retained keeps it alive for the block's lifetime.
+                        Retained::as_ptr(&image) as *mut AnyObject
+                    });
+                let art_alloc: *mut AnyObject = msg_send![art_cls, alloc];
+                let artwork: *mut AnyObject =
+                    msg_send![art_alloc, initWithBoundsSize: size, requestHandler: &*handler];
+                if !artwork.is_null() {
+                    let _: () =
+                        msg_send![dict, setObject: artwork, forKey: MPMediaItemPropertyArtwork];
                 }
             }
         }

@@ -20,9 +20,9 @@ use crate::models::{
 
 use super::auth;
 use super::models::{
-    album_to_album, artist_to_artist, playlist_detail, playlist_to_summary, song_to_track,
     AlbumList2, ArtistsIndex, LyricsList, Playlists, SearchResult3, SubsonicAlbum, SubsonicArtist,
-    SubsonicPlaylistWithSongs, SubsonicSong,
+    SubsonicPlaylistWithSongs, SubsonicSong, album_to_album, artist_to_artist, playlist_detail,
+    playlist_to_summary, song_to_track,
 };
 
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
@@ -535,18 +535,18 @@ impl SubsonicClient {
     /// to re-listing and matching by name (newest by `changed`).
     pub async fn create_playlist(&self, name: &str) -> Result<JellyfinPlaylist, AppError> {
         let resp = self.get("createPlaylist", &[("name", name)]).await?;
-        if let Ok(pl) = Self::extract::<SubsonicPlaylistWithSongs>(&resp, "playlist") {
-            if !pl.id.is_empty() {
-                return Ok(JellyfinPlaylist {
-                    jellyfin_id: pl.id,
-                    name: if pl.name.is_empty() {
-                        name.to_string()
-                    } else {
-                        pl.name
-                    },
-                    item_count: pl.song_count.unwrap_or(0),
-                });
-            }
+        if let Ok(pl) = Self::extract::<SubsonicPlaylistWithSongs>(&resp, "playlist")
+            && !pl.id.is_empty()
+        {
+            return Ok(JellyfinPlaylist {
+                jellyfin_id: pl.id,
+                name: if pl.name.is_empty() {
+                    name.to_string()
+                } else {
+                    pl.name
+                },
+                item_count: pl.song_count.unwrap_or(0),
+            });
         }
         // Fallback for servers that don't echo the created playlist.
         self.find_playlist_by_name(name).await

@@ -19,10 +19,10 @@ fn store(service: &str) -> Result<SecretStore, AppError> {
         .join(crate::app_id::APP_ID)
         .join("credentials.json");
     let mut root = ROOT.lock().unwrap_or_else(|e| e.into_inner());
-    if let Some((shared, store)) = root.as_ref() {
-        if *shared == path {
-            return Ok(store.with_service(service));
-        }
+    if let Some((shared, store)) = root.as_ref()
+        && *shared == path
+    {
+        return Ok(store.with_service(service));
     }
     let store = SecretStore::new("bragi-jellyfin", path.clone());
     let scoped = store.with_service(service);
@@ -66,8 +66,10 @@ mod tests {
         for (dir, value) in [("a", "first"), ("b", "second")] {
             let home =
                 std::env::temp_dir().join(format!("bragi-cred-dir-{}-{dir}", std::process::id()));
-            std::env::set_var("HOME", &home);
-            std::env::set_var("XDG_DATA_HOME", home.join(".local/share"));
+            // FIXME: Audit that the environment access only happens in single-threaded code.
+            unsafe { std::env::set_var("HOME", &home) };
+            // FIXME: Audit that the environment access only happens in single-threaded code.
+            unsafe { std::env::set_var("XDG_DATA_HOME", home.join(".local/share")) };
             let path = dirs::data_dir()
                 .expect("data dir")
                 .join(crate::app_id::APP_ID)
@@ -89,8 +91,10 @@ mod tests {
         let _guard = ENV.lock().unwrap_or_else(|e| e.into_inner());
         let home = std::env::temp_dir().join(format!("bragi-cred-test-{}", std::process::id()));
         let data = home.join(".local/share");
-        std::env::set_var("HOME", &home);
-        std::env::set_var("XDG_DATA_HOME", &data);
+        // FIXME: Audit that the environment access only happens in single-threaded code.
+        unsafe { std::env::set_var("HOME", &home) };
+        // FIXME: Audit that the environment access only happens in single-threaded code.
+        unsafe { std::env::set_var("XDG_DATA_HOME", &data) };
         let path = dirs::data_dir()
             .expect("data dir")
             .join(crate::app_id::APP_ID)

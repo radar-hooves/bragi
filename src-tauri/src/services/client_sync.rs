@@ -5,7 +5,7 @@
 
 use url::Url;
 
-use super::client::{transport_detail, MusicServiceClient, ScrobbleSyncOutcome};
+use super::client::{MusicServiceClient, ScrobbleSyncOutcome, transport_detail};
 use super::models::{ListenHistoryEntry, ListenHistoryResponse, ScrobbleRequest, SkipRequest};
 use crate::error::AppError;
 

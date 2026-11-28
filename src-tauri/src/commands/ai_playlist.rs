@@ -5,12 +5,12 @@
 //! resolve → draft). API keys are set/cleared here (stored in the keyring, never
 //! returned to the frontend); non-secret config lives in settings.
 
-use crate::db::settings::keys;
 use crate::db::Database;
+use crate::db::settings::keys;
 use crate::error::{CommandError, CommandResult};
 use crate::llm::catalogue::{self, PlaylistIntent};
-use crate::llm::{credentials, extract_json, prompt, provider::Provider, resolve};
 use crate::llm::{LlmClient, LlmConfig};
+use crate::llm::{credentials, extract_json, prompt, provider::Provider, resolve};
 use crate::models::Track;
 use crate::state::AppState;
 
@@ -109,7 +109,7 @@ pub async fn test_llm_connection(
                 ok: false,
                 models: vec![],
                 message: e.to_string(),
-            })
+            });
         }
     };
 

@@ -6,9 +6,9 @@
 use crate::audit;
 use crate::error::{CommandError, CommandResult};
 use crate::jellyfin::{
-    authenticate_by_name, clear_credentials, get_or_create_device_id, quick_connect_authenticate,
-    quick_connect_enabled, quick_connect_initiate, quick_connect_poll, store_auth_method,
-    store_credentials, JellyfinClient, JellyfinCredentials,
+    JellyfinClient, JellyfinCredentials, authenticate_by_name, clear_credentials,
+    get_or_create_device_id, quick_connect_authenticate, quick_connect_enabled,
+    quick_connect_initiate, quick_connect_poll, store_auth_method, store_credentials,
 };
 use crate::mediaserver::subsonic::SubsonicClient;
 use crate::mediaserver::{MediaClient, ServerKind};

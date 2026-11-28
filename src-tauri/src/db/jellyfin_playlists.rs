@@ -12,9 +12,9 @@
 //! explicitly, because the caller awaits an HTTP fetch (during which a backend
 //! toggle can flip `active_source()`) before writing.
 
-use rusqlite::{params, OptionalExtension};
+use rusqlite::{OptionalExtension, params};
 
-use super::{current_timestamp, Database, DatabaseError};
+use super::{Database, DatabaseError, current_timestamp};
 use crate::mediaserver::ServerKind;
 use crate::models::{JellyfinPlaylistDetail, JellyfinPlaylistTrack};
 

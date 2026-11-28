@@ -4,8 +4,8 @@
 
 use std::collections::HashMap;
 
-use rusqlite::{params, OptionalExtension};
-use serde::{de::DeserializeOwned, Serialize};
+use rusqlite::{OptionalExtension, params};
+use serde::{Serialize, de::DeserializeOwned};
 
 use super::{Database, DatabaseError};
 
@@ -410,17 +410,19 @@ mod tests {
         let db = Database::open_in_memory().unwrap();
 
         // Unset keys default to None (callers fall back to their defaults).
-        assert!(db
-            .get_setting(keys::STARTUP_LAUNCH_ON_LOGIN)
-            .unwrap()
-            .is_none());
+        assert!(
+            db.get_setting(keys::STARTUP_LAUNCH_ON_LOGIN)
+                .unwrap()
+                .is_none()
+        );
         assert!(db.get_setting(keys::START_MINIMISED).unwrap().is_none());
         assert!(db.get_setting(keys::CLOSE_TO_TRAY).unwrap().is_none());
         assert!(db.get_setting(keys::MINIMISE_TO_TRAY).unwrap().is_none());
-        assert!(db
-            .get_setting(keys::MINI_PLAYER_ALWAYS_ON_TOP)
-            .unwrap()
-            .is_none());
+        assert!(
+            db.get_setting(keys::MINI_PLAYER_ALWAYS_ON_TOP)
+                .unwrap()
+                .is_none()
+        );
 
         // Persist a representative mix of true/false and read them back as bools.
         db.set_settings(&[
@@ -537,10 +539,11 @@ mod tests {
         // Unset by default: a machine the fleet does not configure exports
         // nothing until someone fills the Settings pane in.
         assert!(db.get_setting(keys::TELEMETRY_ENDPOINT).unwrap().is_none());
-        assert!(db
-            .get_setting(keys::TELEMETRY_HEADERS_HELPER)
-            .unwrap()
-            .is_none());
+        assert!(
+            db.get_setting(keys::TELEMETRY_HEADERS_HELPER)
+                .unwrap()
+                .is_none()
+        );
 
         db.set_settings(&[
             (keys::TELEMETRY_ENDPOINT, "https://otlp.example"),

@@ -6,7 +6,7 @@
 use crate::artwork::{artwork_version, cache_artwork};
 use crate::commands::SyncMetrics;
 use crate::db::{
-    current_timestamp, settings::keys, CachedAlbum, CachedArtist, CachedTrack, Database,
+    CachedAlbum, CachedArtist, CachedTrack, Database, current_timestamp, settings::keys,
 };
 use crate::error::AppError;
 use crate::jellyfin::JellyfinClient;
@@ -14,8 +14,8 @@ use crate::mediaserver::subsonic::SubsonicClient;
 use crate::mediaserver::{MediaClient, ServerKind};
 use crate::state::AppState;
 use futures_util::stream::{self, StreamExt};
-use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{Duration, Instant};
 use tauri::{Emitter, Manager};
 use tracing::Instrument;
@@ -135,10 +135,10 @@ struct ConnectivityChangedEvent {
 /// Emit a frontend event if the `AppHandle` is installed. Best-effort and
 /// silent otherwise, matching every other emit in this module.
 fn emit_event<T: serde::Serialize + Clone>(state: &AppState, event: &str, payload: T) {
-    if let Some(app) = state.app_handle() {
-        if let Err(e) = app.emit(event, payload) {
-            tracing::debug!("Failed to emit {} event: {}", event, e);
-        }
+    if let Some(app) = state.app_handle()
+        && let Err(e) = app.emit(event, payload)
+    {
+        tracing::debug!("Failed to emit {} event: {}", event, e);
     }
 }
 
@@ -199,10 +199,8 @@ async fn prefetch_playlists_at_startup(app_handle: &tauri::AppHandle) {
         }
     }
 
-    if warmed_any {
-        if let Err(e) = app_handle.emit(PLAYLISTS_WARMED_EVENT, ()) {
-            tracing::debug!("Failed to emit {} event: {}", PLAYLISTS_WARMED_EVENT, e);
-        }
+    if warmed_any && let Err(e) = app_handle.emit(PLAYLISTS_WARMED_EVENT, ()) {
+        tracing::debug!("Failed to emit {} event: {}", PLAYLISTS_WARMED_EVENT, e);
     }
 }
 
@@ -331,10 +329,10 @@ async fn client_for_background_sync(
     // Reuse the live client when it already speaks to this backend.
     {
         let guard = state.media.read().await;
-        if let Some(client) = guard.as_ref() {
-            if client.kind() == kind {
-                return Ok(Some(client.clone()));
-            }
+        if let Some(client) = guard.as_ref()
+            && client.kind() == kind
+        {
+            return Ok(Some(client.clone()));
         }
     }
 
@@ -1052,12 +1050,11 @@ async fn sync_backend(state: &AppState, client: MediaClient) -> Result<SyncMetri
         let pl_app = state.app_handle().cloned();
         tauri::async_runtime::spawn(async move {
             let warmed = warm_playlist_cache(pl_client, pl_db, pl_source).await;
-            if warmed > 0 {
-                if let Some(app) = pl_app {
-                    if let Err(e) = app.emit(PLAYLISTS_WARMED_EVENT, ()) {
-                        tracing::debug!("Failed to emit {} event: {}", PLAYLISTS_WARMED_EVENT, e);
-                    }
-                }
+            if warmed > 0
+                && let Some(app) = pl_app
+                && let Err(e) = app.emit(PLAYLISTS_WARMED_EVENT, ())
+            {
+                tracing::debug!("Failed to emit {} event: {}", PLAYLISTS_WARMED_EVENT, e);
             }
         });
     }
@@ -1120,12 +1117,12 @@ mod tests {
         any_reachable, apply_probe_result, cleanup_stale_entries, confirm_reachable,
         is_sync_due_for, probe_connectivity, set_network_reachable,
     };
-    use crate::db::{settings::keys, CachedAlbum, CachedTrack, Database};
+    use crate::db::{CachedAlbum, CachedTrack, Database, settings::keys};
     use crate::error::AppError;
     use crate::mediaserver::ServerKind;
     use crate::state::AppState;
-    use std::sync::atomic::Ordering;
     use std::sync::Arc;
+    use std::sync::atomic::Ordering;
     use std::time::Duration;
 
     const TRACK_ID: &str = "track1234567890123456789012345678";
@@ -1204,14 +1201,16 @@ mod tests {
         );
 
         // The read path must not have materialised any per-backend key.
-        assert!(db
-            .get_setting(&keys::last_library_sync_key(ServerKind::Jellyfin))
-            .unwrap()
-            .is_none());
-        assert!(db
-            .get_setting(&keys::last_library_sync_key(ServerKind::OpenSubsonic))
-            .unwrap()
-            .is_none());
+        assert!(
+            db.get_setting(&keys::last_library_sync_key(ServerKind::Jellyfin))
+                .unwrap()
+                .is_none()
+        );
+        assert!(
+            db.get_setting(&keys::last_library_sync_key(ServerKind::OpenSubsonic))
+                .unwrap()
+                .is_none()
+        );
     }
 
     /// An already-synced backend must not be forced to re-sync early merely
@@ -1315,8 +1314,8 @@ mod tests {
     /// past the timeout, the rest finish well inside it.
     #[tokio::test]
     async fn bounded_warm_caps_concurrency_and_times_out_slow_items() {
-        use std::sync::atomic::{AtomicUsize, Ordering as O};
         use std::sync::Arc;
+        use std::sync::atomic::{AtomicUsize, Ordering as O};
         use std::time::Duration;
 
         // Decrements the in-flight counter even when the future is cancelled by

@@ -4,7 +4,7 @@
 
 use crate::mediaserver::ServerKind;
 use crate::models::Track;
-use rusqlite::{params, params_from_iter, Connection, OptionalExtension, Row};
+use rusqlite::{Connection, OptionalExtension, Row, params, params_from_iter};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
@@ -594,16 +594,16 @@ impl Database {
                     let mut bind: Vec<&dyn rusqlite::types::ToSql> =
                         vec![&source as &dyn rusqlite::types::ToSql];
                     bind.extend(values.iter().map(|v| v as &dyn rusqlite::types::ToSql));
-                    let result = stmt
+
+                    stmt
                         .query_map(bind.as_slice(), |row| row.get(0))?
-                        .collect::<Result<Vec<_>, _>>()?;
-                    result
+                        .collect::<Result<Vec<_>, _>>()?
                 } else {
                     let mut stmt = conn.prepare_cached(DISTINCT_ARTISTS_SQL)?;
-                    let result = stmt
+
+                    stmt
                         .query_map([source], |row| row.get(0))?
-                        .collect::<Result<Vec<_>, _>>()?;
-                    result
+                        .collect::<Result<Vec<_>, _>>()?
                 }
             };
 
@@ -1721,9 +1721,11 @@ mod tests {
         let tracks = db.query_tracks(&params).unwrap();
 
         assert_eq!(tracks.len(), 2, "Beta Album has 2 tracks");
-        assert!(tracks
-            .iter()
-            .all(|t| t.album_jellyfin_id == "album-beta-0002"));
+        assert!(
+            tracks
+                .iter()
+                .all(|t| t.album_jellyfin_id == "album-beta-0002")
+        );
     }
 
     #[test]

@@ -5,7 +5,7 @@
 //! tracks structurally prevents hallucinated/nonexistent tracks.
 
 use crate::models::Track;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 /// System prompt for the first pass: turn the request into a structured query.
 /// The library's genres are supplied so the model only picks genres that exist.

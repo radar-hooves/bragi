@@ -8,7 +8,7 @@
 use std::time::Duration;
 
 use reqwest_middleware::{ClientWithMiddleware, RequestBuilder};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use url::Url;
 
 use super::provider::{LlmConfig, Provider};
@@ -214,14 +214,13 @@ impl LlmClient {
         let data = self.run(req).await?;
 
         // When a tool was forced, the JSON is the tool_use block's `input`.
-        if schema.is_some() {
-            if let Some(input) = data["content"]
+        if schema.is_some()
+            && let Some(input) = data["content"]
                 .as_array()
                 .and_then(|blocks| blocks.iter().find(|b| b["type"] == "tool_use"))
                 .map(|b| &b["input"])
-            {
-                return Ok(input.to_string());
-            }
+        {
+            return Ok(input.to_string());
         }
         data["content"][0]["text"]
             .as_str()

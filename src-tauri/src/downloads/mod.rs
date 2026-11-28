@@ -16,7 +16,7 @@ mod types;
 pub mod validation;
 mod worker;
 
-pub use manager::{start_download_manager, DownloadManagerHandle};
+pub use manager::{DownloadManagerHandle, start_download_manager};
 pub use types::{
     CacheSettings, DownloadEvent, DownloadFormat, DownloadRequest, DownloadState, QueuedDownload,
 };

@@ -22,12 +22,12 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 use super::mpv_commands::{handle_command, handle_seek};
 use super::mpv_engine::{
-    advance_fade, snapshot_queue_state, ActiveFade, EngineState, FadeKind, PlaylistEntry,
-    QueueSource, QueuedTrack,
+    ActiveFade, EngineState, FadeKind, PlaylistEntry, QueueSource, QueuedTrack, advance_fade,
+    snapshot_queue_state,
 };
 use super::mpv_events::{attempt_stream_recovery, handle_mpv_event, reconcile_idle_playback};
 use super::mpv_ipc::{MpvEvent, MpvIpc};
@@ -2392,7 +2392,7 @@ fn reconcile_leaves_live_or_loading_playback_alone() {
 /// Targets of every event emitted while `f` runs.
 fn targets_during(f: impl FnOnce()) -> Vec<String> {
     use tracing_subscriber::layer::{Context, SubscriberExt};
-    use tracing_subscriber::{registry, Layer};
+    use tracing_subscriber::{Layer, registry};
 
     #[derive(Default)]
     struct Targets(Arc<Mutex<Vec<String>>>);
@@ -2408,8 +2408,8 @@ fn targets_during(f: impl FnOnce()) -> Vec<String> {
     let targets = Targets::default();
     let seen = Arc::clone(&targets.0);
     tracing::subscriber::with_default(registry().with(targets), f);
-    let seen = seen.lock().unwrap().clone();
-    seen
+
+    seen.lock().unwrap().clone()
 }
 
 /// The events that explain a silent stop must carry the allow-listed target,

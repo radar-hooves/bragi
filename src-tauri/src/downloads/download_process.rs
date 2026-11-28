@@ -3,13 +3,13 @@
 //! Handles downloading a single track with exponential backoff retries,
 //! cancellation support, and atomic progress state tracking.
 
-use std::sync::atomic::{AtomicU64, AtomicU8, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU8, AtomicU64, Ordering};
 
 use tokio::sync::RwLock;
 
-use crate::db::settings::keys;
 use crate::db::Database;
+use crate::db::settings::keys;
 use crate::mediaserver::MediaClient;
 use crate::proxy::ProxyHandle;
 
@@ -19,8 +19,8 @@ use super::types::{
     CancellationToken, DownloadEvent, DownloadFormat, DownloadStatus, QueuedDownload,
 };
 use super::worker::{
-    delete_cached_file, download_file, extension_from_content_type, get_extension_from_url,
-    DownloadResult,
+    DownloadResult, delete_cached_file, download_file, extension_from_content_type,
+    get_extension_from_url,
 };
 
 /// Maximum number of retry attempts for transient download failures.
@@ -240,48 +240,47 @@ pub(super) async fn process_download<F>(
     // If a transcode failed, fall back to the Original proxy download so the
     // user still gets an offline copy. Recompute the extension + cache path so
     // the on-disk file isn't left with a misleading transcode extension.
-    if let AttemptOutcome::Failed(ref err) = outcome {
-        if format != DownloadFormat::Original {
-            if let Some(fallback_url) = fallback_url {
-                tracing::warn!(
-                    "Transcode ({}) failed for {} - {} ({}); falling back to Original",
-                    format.as_str(),
-                    artist_name,
-                    track_name,
-                    err,
-                );
-                // Remove any partial transcode file before switching paths.
-                let _ = delete_cached_file(&cache_path).await;
+    if let AttemptOutcome::Failed(ref err) = outcome
+        && format != DownloadFormat::Original
+        && let Some(fallback_url) = fallback_url
+    {
+        tracing::warn!(
+            "Transcode ({}) failed for {} - {} ({}); falling back to Original",
+            format.as_str(),
+            artist_name,
+            track_name,
+            err,
+        );
+        // Remove any partial transcode file before switching paths.
+        let _ = delete_cached_file(&cache_path).await;
 
-                let fallback_ext = get_extension_from_url(&fallback_url);
-                let fallback_path = {
-                    let state_guard = state.read().await;
-                    state_guard.cache_path(&track_id, &fallback_ext)
-                };
+        let fallback_ext = get_extension_from_url(&fallback_url);
+        let fallback_path = {
+            let state_guard = state.read().await;
+            state_guard.cache_path(&track_id, &fallback_ext)
+        };
 
-                if cancellation_token.is_cancelled() {
-                    cleanup_download(&state, &track_id).await;
-                    return;
-                }
-
-                outcome = run_download_attempts(
-                    &http_client,
-                    &fallback_url,
-                    &fallback_path,
-                    &progress_state,
-                    &cancellation_token,
-                    &event_callback,
-                    &track_id,
-                    &track_name,
-                    &artist_name,
-                )
-                .await;
-                final_cache_path = fallback_path;
-                // The fallback is always an Original proxy download.
-                effective_format = DownloadFormat::Original;
-                provisional_final_ext = fallback_ext;
-            }
+        if cancellation_token.is_cancelled() {
+            cleanup_download(&state, &track_id).await;
+            return;
         }
+
+        outcome = run_download_attempts(
+            &http_client,
+            &fallback_url,
+            &fallback_path,
+            &progress_state,
+            &cancellation_token,
+            &event_callback,
+            &track_id,
+            &track_name,
+            &artist_name,
+        )
+        .await;
+        final_cache_path = fallback_path;
+        // The fallback is always an Original proxy download.
+        effective_format = DownloadFormat::Original;
+        provisional_final_ext = fallback_ext;
     }
 
     match outcome {
@@ -430,19 +429,18 @@ fn resolve_final_extension(
     let requested_container = format.container_extension();
 
     // (1) Prefer a specific extension derived from the actual Content-Type.
-    if let Some(ct) = content_type {
-        if let Some(ext) = extension_from_content_type(ct) {
-            // `audio/ogg` is ambiguous (Vorbis vs Opus). If we explicitly asked
-            // for an Opus/Ogg container, trust the request over the generic type.
-            if ext == "ogg" {
-                if let Some(container) = requested_container {
-                    if container == "opus" || container == "ogg" {
-                        return container.to_string();
-                    }
-                }
-            }
-            return ext;
+    if let Some(ct) = content_type
+        && let Some(ext) = extension_from_content_type(ct)
+    {
+        // `audio/ogg` is ambiguous (Vorbis vs Opus). If we explicitly asked
+        // for an Opus/Ogg container, trust the request over the generic type.
+        if ext == "ogg"
+            && let Some(container) = requested_container
+            && (container == "opus" || container == "ogg")
+        {
+            return container.to_string();
         }
+        return ext;
     }
 
     // (2) No usable Content-Type: for a transcode, trust the requested container.
@@ -542,7 +540,7 @@ where
                 return AttemptOutcome::Completed {
                     bytes,
                     content_type,
-                }
+                };
             }
             Err(e) => {
                 // Delete partial file before retry

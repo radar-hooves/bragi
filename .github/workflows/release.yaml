@@ -119,28 +119,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          # The legs upload latest.json in turn; one that lost a race would strand that
-          # platform's installed copies on this version without a word.
-          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --pattern latest.json --output - \
-            | python3 -I -c 'import json, sys; p = json.load(sys.stdin)["platforms"]; sys.exit(not {"darwin-aarch64", "darwin-x86_64"} <= p.keys())' \
-            || { echo "::error::latest.json on $GITHUB_REF_NAME lacks a macOS platform"; exit 1; }
-
-          notes="$RUNNER_TEMP/bragi-release-notes.md"
-          # This tag's own CHANGELOG section: everything between its `## [x.y.z]`
-          # heading and the next `## [` heading.
-          awk -v ver="${GITHUB_REF_NAME#v}" '
-            $0 ~ "^## \\[" ver "\\]" { in_section = 1; next }
-            in_section && /^## \[/ { exit }
-            in_section { print }
-          ' CHANGELOG.md > "$notes"
-          grep -q '[^[:space:]]' "$notes" || { echo "::error::CHANGELOG.md has no section for $GITHUB_REF_NAME"; exit 1; }
           # shellcheck disable=SC2016  # backticks here are literal markdown
           {
             printf '\n## Downloads\n\n'
             printf -- '- **macOS**: `*_aarch64.dmg` for Apple Silicon, `*_x64.dmg` for Intel. Installed copies update themselves.\n'
             printf -- '- **Linux**: `.deb` (Debian, Ubuntu) or `.rpm` (Fedora, RHEL). Requires `mpv`.\n'
             printf -- '- **NixOS**: `nix profile install github:radar-hooves/bragi`\n'
-          } >> "$notes"
-
-          gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
-            --notes-file "$notes" --draft=false --latest
+          } > "$RUNNER_TEMP/downloads.md"
+          bash scripts/publish-release.sh "$GITHUB_REF_NAME" "$RUNNER_TEMP/downloads.md"

@@ -6,10 +6,10 @@
 use std::sync::Mutex;
 
 use tauri::{
+    AppHandle, Manager,
     image::Image,
     menu::{MenuBuilder, MenuItem, MenuItemBuilder},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
-    AppHandle, Manager,
 };
 
 use crate::audio::AudioCommand;
@@ -136,10 +136,10 @@ fn send_audio_command(app: &AppHandle, command: AudioCommand) {
     // Use try_read to avoid blocking the tray event handler.
     // The guard must be dropped before `audio`, so bind explicitly.
     let guard = audio.try_read();
-    if let Ok(ref g) = guard {
-        if let Some(handle) = g.as_ref() {
-            let _ = handle.send(command);
-        }
+    if let Ok(ref g) = guard
+        && let Some(handle) = g.as_ref()
+    {
+        let _ = handle.send(command);
     }
 }
 
@@ -198,9 +198,9 @@ pub fn update_tray_track_info(
     }
 
     // Update the track info menu item text via the managed reference.
-    if let Some(item) = app.try_state::<TrayTrackInfoItem>() {
-        if let Ok(mi) = item.0.lock() {
-            let _ = mi.set_text(&label);
-        }
+    if let Some(item) = app.try_state::<TrayTrackInfoItem>()
+        && let Ok(mi) = item.0.lock()
+    {
+        let _ = mi.set_text(&label);
     }
 }

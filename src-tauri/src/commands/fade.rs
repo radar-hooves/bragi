@@ -6,8 +6,8 @@
 //! `AudioCommand::SetFade` to the engine — mirroring `commands::equalizer`.
 
 use crate::audio::{AudioCommand, AudioEngineHandle};
-use crate::db::settings::keys;
 use crate::db::Database;
+use crate::db::settings::keys;
 use crate::error::{CommandError, CommandResult};
 use crate::state::AppState;
 

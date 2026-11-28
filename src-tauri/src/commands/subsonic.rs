@@ -10,8 +10,8 @@
 
 use crate::audit;
 use crate::error::CommandResult;
-use crate::mediaserver::subsonic::{store_credentials, SubsonicClient, SubsonicCredentials};
 use crate::mediaserver::MediaClient;
+use crate::mediaserver::subsonic::{SubsonicClient, SubsonicCredentials, store_credentials};
 use crate::proxy;
 use crate::state::AppState;
 

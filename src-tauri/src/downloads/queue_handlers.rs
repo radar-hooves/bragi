@@ -36,11 +36,11 @@ pub(super) async fn handle_queue_track<F>(
     }
 
     // Check if already cached in database
-    if let Ok(Some(track)) = db.get_track(&request.track_id) {
-        if track.cached_file_path.is_some() {
-            tracing::debug!("Track {} already cached, skipping", request.track_id);
-            return;
-        }
+    if let Ok(Some(track)) = db.get_track(&request.track_id)
+        && track.cached_file_path.is_some()
+    {
+        tracing::debug!("Track {} already cached, skipping", request.track_id);
+        return;
     }
 
     let queued = QueuedDownload::from_request(request, chrono::Utc::now().timestamp());
@@ -93,11 +93,11 @@ pub(super) async fn handle_queue_album<F>(
         }
 
         // Check if already cached
-        if let Ok(Some(track)) = db.get_track(&request.track_id) {
-            if track.cached_file_path.is_some() {
-                tracing::debug!("Track {} already cached, skipping", request.track_id);
-                continue;
-            }
+        if let Ok(Some(track)) = db.get_track(&request.track_id)
+            && track.cached_file_path.is_some()
+        {
+            tracing::debug!("Track {} already cached, skipping", request.track_id);
+            continue;
         }
 
         request.album_id = Some(album_id.clone());

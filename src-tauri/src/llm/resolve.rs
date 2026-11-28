@@ -24,10 +24,10 @@ pub fn resolve_indices(candidates: &[Track], indices: &[i64]) -> Resolution {
         if idx < 0 {
             continue;
         }
-        if let Some(track) = candidates.get(idx as usize) {
-            if seen.insert(track.jellyfin_id.as_str()) {
-                tracks.push(track.clone());
-            }
+        if let Some(track) = candidates.get(idx as usize)
+            && seen.insert(track.jellyfin_id.as_str())
+        {
+            tracks.push(track.clone());
         }
     }
     Resolution {

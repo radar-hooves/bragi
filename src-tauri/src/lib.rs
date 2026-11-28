@@ -32,9 +32,9 @@ mod window;
 
 #[cfg(target_os = "macos")]
 use audio::DeviceWatcher;
-use audio::{start_audio_engine, AudioCommand, AudioEvent};
-use db::{get_database_path, Database};
-use downloads::{start_download_manager, DownloadEvent};
+use audio::{AudioCommand, AudioEvent, start_audio_engine};
+use db::{Database, get_database_path};
+use downloads::{DownloadEvent, start_download_manager};
 use jellyfin::get_or_create_device_id;
 use state::AppState;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -300,13 +300,11 @@ pub fn run() {
                     let name = *key_name;
                     match gs.on_shortcut(*key_name, move |_app, _shortcut, event| {
                         tracing::debug!("Media key event: {} state={:?}", name, event.state);
-                        if event.state == ShortcutState::Pressed {
-                            if let Ok(guard) = audio.try_read() {
-                                if let Some(handle) = guard.as_ref() {
+                        if event.state == ShortcutState::Pressed
+                            && let Ok(guard) = audio.try_read()
+                                && let Some(handle) = guard.as_ref() {
                                     let _ = handle.send(cmd.clone());
                                 }
-                            }
-                        }
                     }) {
                         Ok(()) => {
                             tracing::info!("Registered media key: {}", key_name);
@@ -529,11 +527,10 @@ pub fn run() {
                         );
                     });
 
-                    if let Some(handle) = app_handle.try_state::<DeviceWatcherHandle>() {
-                        if let Ok(mut guard) = handle.0.lock() {
+                    if let Some(handle) = app_handle.try_state::<DeviceWatcherHandle>()
+                        && let Ok(mut guard) = handle.0.lock() {
                             *guard = Some(device_watcher);
                         }
-                    }
                     tracing::info!("Audio device watcher started");
                 }
 
@@ -588,11 +585,10 @@ pub fn run() {
             // traffic light — restore the main window so no close path ever
             // leaves zero visible windows. Then return (never hide-to-tray it).
             if window.label() != window::MAIN_LABEL {
-                if let tauri::WindowEvent::CloseRequested { .. } = event {
-                    if window.label() == commands::MINI_LABEL {
+                if let tauri::WindowEvent::CloseRequested { .. } = event
+                    && window.label() == commands::MINI_LABEL {
                         desktop_shell::window::show(window.app_handle(), window::MAIN_LABEL);
                     }
-                }
                 return;
             }
             // Minimise-to-tray: Tauri v2 has no MinimizeRequested event,
@@ -600,16 +596,14 @@ pub fn run() {
                 // is_visible() guard avoids the restore race — the tray restore
                 // (unminimize+show) emits Resized events, and without it a
                 // transient still-minimised reading would immediately re-hide.
-                if let tauri::WindowEvent::Resized(_) = event {
-                    if let Some(st) = window.try_state::<AppState>() {
-                        if st.minimise_to_tray.load(Ordering::Relaxed)
+                if let tauri::WindowEvent::Resized(_) = event
+                    && let Some(st) = window.try_state::<AppState>()
+                        && st.minimise_to_tray.load(Ordering::Relaxed)
                             && window.is_minimized().unwrap_or(false)
                             && window.is_visible().unwrap_or(false)
                         {
                             let _ = window.hide();
                         }
-                    }
-                }
         })
         .invoke_handler(tauri_plugin_telemetry::invoke_handler(tauri::generate_handler![
             // Jellyfin connection commands
@@ -764,12 +758,11 @@ pub fn run() {
                 // Tauri exits without unwinding managed state, so nothing
                 // drops the engine: without an explicit shutdown the mpv
                 // subprocess outlives the app and keeps playing.
-                if let Ok(guard) = app_handle.state::<AppState>().audio.try_read() {
-                    if let Some(handle) = guard.as_ref() {
+                if let Ok(guard) = app_handle.state::<AppState>().audio.try_read()
+                    && let Some(handle) = guard.as_ref() {
                         handle.shutdown();
                         std::thread::sleep(std::time::Duration::from_millis(300));
                     }
-                }
                 // `tauri_plugin_telemetry`'s own `on_event` hook takes and
                 // drops the Guard on this same event, flushing the batch
                 // processors — nothing left for this arm to do for telemetry.
@@ -857,7 +850,7 @@ fn emit_audio_event(app: &tauri::AppHandle, event: AudioEvent) {
 
 #[cfg(test)]
 mod tests {
-    use super::{gdk_backend_requests_wayland, ALLOWED_TARGETS};
+    use super::{ALLOWED_TARGETS, gdk_backend_requests_wayland};
 
     /// The whole point of a named constant here rather than an inline array
     /// literal at the `tauri_plugin_telemetry::init` call site: a target a

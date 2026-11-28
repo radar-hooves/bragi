@@ -12,7 +12,7 @@ use crate::db::settings::keys;
 use crate::downloads::DownloadFormat;
 use crate::error::{CommandError, CommandResult};
 use crate::state::AppState;
-use serde::{de::DeserializeOwned, Deserialize, Serialize};
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use tauri::Manager;
 
 /// One view's track-list column state: which columns show, in what order
@@ -503,7 +503,7 @@ pub async fn update_settings(
 
     // Plain values stored via `to_string`, and strings stored as given.
     macro_rules! put {
-            ($($key:expr => $field:ident),* $(,)?) => {$(
+            ($($key:expr_2021 => $field:ident),* $(,)?) => {$(
                 if let Some(v) = &s.$field {
                     u.push(($key, v.to_string()));
                 }
@@ -511,7 +511,7 @@ pub async fn update_settings(
         }
     // Structured values stored as JSON.
     macro_rules! put_json {
-            ($($key:expr => $field:ident),* $(,)?) => {$(
+            ($($key:expr_2021 => $field:ident),* $(,)?) => {$(
                 if let Some(v) = &s.$field {
                     u.push(($key, serde_json::to_string(v).map_err(CommandError::msg)?));
                 }

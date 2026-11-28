@@ -3,15 +3,15 @@
 //! Processes `AudioCommand` variants received from the Tauri frontend.
 
 use std::process::Child;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
 
 use serde_json::Value;
 
 use super::mpv_engine::{
-    cancel_fade, emit_queue_changed, emit_state_changed, snapshot_playback_state,
-    snapshot_queue_state, ActiveFade, EngineState, FadeKind, QueueSource, QueuedTrack,
+    ActiveFade, EngineState, FadeKind, QueueSource, QueuedTrack, cancel_fade, emit_queue_changed,
+    emit_state_changed, snapshot_playback_state, snapshot_queue_state,
 };
 use super::mpv_events::resolve_manual_next_position;
 use super::mpv_ipc::MpvIpc;
@@ -45,13 +45,12 @@ pub(crate) fn handle_command<F>(
             // known-dead connection's response_timeout — it answers from the
             // Instant-based extrapolation instead, same as before mpv ever
             // connected.
-            if let Some(ref ipc) = mpv {
-                if ipc.is_connected() {
-                    if let Ok(pos) = ipc.get_property_typed::<f64>("time-pos") {
-                        state.track_start_position_ms = (pos * 1000.0) as u64;
-                        state.track_start_time = Some(Instant::now());
-                    }
-                }
+            if let &mut Some(ref ipc) = mpv
+                && ipc.is_connected()
+                && let Ok(pos) = ipc.get_property_typed::<f64>("time-pos")
+            {
+                state.track_start_position_ms = (pos * 1000.0) as u64;
+                state.track_start_time = Some(Instant::now());
             }
         }
         let _ = tx.send((snapshot_playback_state(state), snapshot_queue_state(state)));
@@ -297,10 +296,10 @@ pub(crate) fn handle_command<F>(
                 state.queue.remove(index);
                 state.original_queue_order.remove(index);
 
-                if let Some(pos) = state.queue_position {
-                    if index < pos {
-                        state.queue_position = Some(pos - 1);
-                    }
+                if let Some(pos) = state.queue_position
+                    && index < pos
+                {
+                    state.queue_position = Some(pos - 1);
                 }
 
                 // Re-sync mpv playlist to match our queue
@@ -461,7 +460,7 @@ where
     F: Fn(AudioEvent),
 {
     match mpv {
-        Some(ref ipc) if ipc.is_connected() => return true,
+        &mut Some(ref ipc) if ipc.is_connected() => return true,
         Some(_) => {
             tracing::info!("mpv connection lost, restarting...");
             *mpv = None;
@@ -792,17 +791,17 @@ fn handle_skip_next<F>(state: &mut EngineState, event_callback: &F, ipc: &MpvIpc
 where
     F: Fn(AudioEvent),
 {
-    if let Some(next_pos) = resolve_manual_next_position(state) {
-        if let Some(queued) = state.queue.get(next_pos).cloned() {
-            state.queue_position = Some(next_pos);
-            play_track(
-                state,
-                &queued.track,
-                &queued.stream_url,
-                event_callback,
-                ipc,
-            );
-        }
+    if let Some(next_pos) = resolve_manual_next_position(state)
+        && let Some(queued) = state.queue.get(next_pos).cloned()
+    {
+        state.queue_position = Some(next_pos);
+        play_track(
+            state,
+            &queued.track,
+            &queued.stream_url,
+            event_callback,
+            ipc,
+        );
     }
 }
 

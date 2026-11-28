@@ -17,11 +17,11 @@
 
 use std::sync::Arc;
 
+use axum::Router;
 use axum::extract::{Path, Query, State};
-use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
+use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::response::IntoResponse;
 use axum::routing::get;
-use axum::Router;
 use reqwest::header::CONTENT_TYPE;
 use tokio::net::TcpListener;
 use url::Url;
@@ -340,33 +340,33 @@ fn build_cover_request(state: &ProxyState, item_id: &str, size: u32) -> reqwest:
 fn forward_response_headers(upstream: &reqwest::Response) -> HeaderMap {
     let mut headers = HeaderMap::new();
 
-    if let Some(ct) = upstream.headers().get(CONTENT_TYPE) {
-        if let Ok(v) = HeaderValue::from_bytes(ct.as_bytes()) {
-            headers.insert(CONTENT_TYPE, v);
-        }
+    if let Some(ct) = upstream.headers().get(CONTENT_TYPE)
+        && let Ok(v) = HeaderValue::from_bytes(ct.as_bytes())
+    {
+        headers.insert(CONTENT_TYPE, v);
     }
 
-    if let Some(cl) = upstream.headers().get("content-length") {
-        if let Ok(v) = HeaderValue::from_bytes(cl.as_bytes()) {
-            headers.insert("content-length", v);
-        }
+    if let Some(cl) = upstream.headers().get("content-length")
+        && let Ok(v) = HeaderValue::from_bytes(cl.as_bytes())
+    {
+        headers.insert("content-length", v);
     }
 
     // Pass range support through exactly as the upstream reports it.
     // Advertising it unconditionally makes mpv issue ranged tail-prefetches
     // the upstream then answers with 200/full-body, wedging the near-end
     // seek transition (reproduced by the soak spec).
-    if let Some(ar) = upstream.headers().get("accept-ranges") {
-        if let Ok(v) = HeaderValue::from_bytes(ar.as_bytes()) {
-            headers.insert("accept-ranges", v);
-        }
+    if let Some(ar) = upstream.headers().get("accept-ranges")
+        && let Ok(v) = HeaderValue::from_bytes(ar.as_bytes())
+    {
+        headers.insert("accept-ranges", v);
     }
 
     // Forward Content-Range for partial content responses (206)
-    if let Some(cr) = upstream.headers().get("content-range") {
-        if let Ok(v) = HeaderValue::from_bytes(cr.as_bytes()) {
-            headers.insert("content-range", v);
-        }
+    if let Some(cr) = upstream.headers().get("content-range")
+        && let Ok(v) = HeaderValue::from_bytes(cr.as_bytes())
+    {
+        headers.insert("content-range", v);
     }
 
     headers
@@ -406,11 +406,11 @@ async fn handle_stream(
     let mut request = build_upstream_request(&state, &item_id, UpstreamMode::Stream)?;
 
     // Forward Range header for seeking support (required by OGG/Opus demuxers)
-    if let Some(range) = headers.get(header::RANGE) {
-        if let Ok(range_str) = range.to_str() {
-            request = request.header("Range", range_str);
-            tracing::debug!("[{}] Forwarding Range header: {}", cid, range_str);
-        }
+    if let Some(range) = headers.get(header::RANGE)
+        && let Ok(range_str) = range.to_str()
+    {
+        request = request.header("Range", range_str);
+        tracing::debug!("[{}] Forwarding Range header: {}", cid, range_str);
     }
 
     tracing::debug!("[{}] Proxy stream request for item {}", cid, item_id);
@@ -451,10 +451,10 @@ async fn handle_stream(
         // A 401 while streaming means the session expired — surface it as a
         // deduplicated reconnect prompt rather than a silent
         // playback failure. The status is still forwarded to mpv unchanged.
-        if upstream_status == StatusCode::UNAUTHORIZED {
-            if let Some(cb) = &state.auth_expired_cb {
-                cb();
-            }
+        if upstream_status == StatusCode::UNAUTHORIZED
+            && let Some(cb) = &state.auth_expired_cb
+        {
+            cb();
         }
         return Err(
             StatusCode::from_u16(upstream_status.as_u16()).unwrap_or(StatusCode::BAD_GATEWAY)
@@ -547,10 +547,10 @@ async fn handle_download(
             item_id
         );
         // Same session-expiry surfacing as handle_stream.
-        if upstream.status() == StatusCode::UNAUTHORIZED {
-            if let Some(cb) = &state.auth_expired_cb {
-                cb();
-            }
+        if upstream.status() == StatusCode::UNAUTHORIZED
+            && let Some(cb) = &state.auth_expired_cb
+        {
+            cb();
         }
         return Err(
             StatusCode::from_u16(upstream.status().as_u16()).unwrap_or(StatusCode::BAD_GATEWAY)
@@ -611,10 +611,10 @@ async fn handle_cover(
         );
         // A 401 means the session expired — surface it as a deduplicated
         // reconnect prompt, exactly like the stream path.
-        if upstream_status == StatusCode::UNAUTHORIZED {
-            if let Some(cb) = &state.auth_expired_cb {
-                cb();
-            }
+        if upstream_status == StatusCode::UNAUTHORIZED
+            && let Some(cb) = &state.auth_expired_cb
+        {
+            cb();
         }
         return Err(
             StatusCode::from_u16(upstream_status.as_u16()).unwrap_or(StatusCode::BAD_GATEWAY)
@@ -623,10 +623,10 @@ async fn handle_cover(
 
     // Forward the upstream Content-Type verbatim (jpeg/png/webp all valid).
     let mut headers = HeaderMap::new();
-    if let Some(ct) = upstream.headers().get(CONTENT_TYPE) {
-        if let Ok(v) = HeaderValue::from_bytes(ct.as_bytes()) {
-            headers.insert(CONTENT_TYPE, v);
-        }
+    if let Some(ct) = upstream.headers().get(CONTENT_TYPE)
+        && let Ok(v) = HeaderValue::from_bytes(ct.as_bytes())
+    {
+        headers.insert(CONTENT_TYPE, v);
     }
     headers.insert(
         header::CACHE_CONTROL,

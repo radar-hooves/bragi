@@ -4,7 +4,7 @@
 
 use crate::mediaserver::ServerKind;
 use crate::models::Album;
-use rusqlite::{params, Connection, Row};
+use rusqlite::{Connection, Row, params};
 
 use super::utils::{current_timestamp, escape_fts_query};
 use super::{Database, DatabaseError};

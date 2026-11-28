@@ -1307,12 +1307,11 @@ mod tests {
                     "SELECT genre_key FROM track_genres WHERE track_id = 't1' ORDER BY genre_key",
                 )
                 .unwrap();
-            let rows = stmt
-                .query_map([], |r| r.get::<_, String>(0))
+
+            stmt.query_map([], |r| r.get::<_, String>(0))
                 .unwrap()
                 .collect::<Result<Vec<_>, _>>()
-                .unwrap();
-            rows
+                .unwrap()
         };
         assert_eq!(t1, vec!["alternative metal", "heavy metal", "rock"]);
 

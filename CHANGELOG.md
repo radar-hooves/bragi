@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+## [2026.11.2] - 29/11/2026
+
+### Changed
+
+- Bragi starts in dark mode before the first frame paints, and the release is smaller and links without a second crypto library.
+- The desktop shell and telemetry move to the latest app-factory kit.
+
 ## [2026.11.1] - 21/11/2026
 
 ### Added

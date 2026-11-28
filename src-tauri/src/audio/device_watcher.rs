@@ -15,10 +15,10 @@ use std::thread;
 use std::time::Duration;
 
 use coreaudio_sys::{
-    kAudioHardwarePropertyDefaultOutputDevice, kAudioHardwarePropertyDevices,
-    kAudioObjectPropertyElementMain, kAudioObjectPropertyScopeGlobal, kAudioObjectSystemObject,
     AudioObjectAddPropertyListener, AudioObjectID, AudioObjectPropertyAddress,
-    AudioObjectRemovePropertyListener, OSStatus, UInt32,
+    AudioObjectRemovePropertyListener, OSStatus, UInt32, kAudioHardwarePropertyDefaultOutputDevice,
+    kAudioHardwarePropertyDevices, kAudioObjectPropertyElementMain,
+    kAudioObjectPropertyScopeGlobal, kAudioObjectSystemObject,
 };
 use tracing::{debug, error, info};
 
@@ -127,7 +127,9 @@ impl DeviceWatcher {
                             match notify_rx.recv_timeout(DEBOUNCE_DURATION) {
                                 Ok(()) => {
                                     // Another notification arrived; restart the timer
-                                    debug!("Additional device notification during debounce, resetting timer");
+                                    debug!(
+                                        "Additional device notification during debounce, resetting timer"
+                                    );
                                 }
                                 Err(mpsc::RecvTimeoutError::Timeout) => {
                                     // Quiet period elapsed; proceed to enumerate
@@ -220,10 +222,10 @@ impl DeviceWatcher {
         debug!("Stopping device watcher");
         let _ = self.shutdown_tx.send(());
 
-        if let Some(handle) = self.thread_handle.take() {
-            if let Err(e) = handle.join() {
-                error!("Device watcher thread panicked: {:?}", e);
-            }
+        if let Some(handle) = self.thread_handle.take()
+            && let Err(e) = handle.join()
+        {
+            error!("Device watcher thread panicked: {:?}", e);
         }
     }
 }
@@ -246,15 +248,17 @@ unsafe extern "C" fn device_change_callback(
     _addresses: *const AudioObjectPropertyAddress,
     client_data: *mut c_void,
 ) -> OSStatus {
-    if client_data.is_null() {
-        return 0;
+    unsafe {
+        if client_data.is_null() {
+            return 0;
+        }
+
+        // Reconstruct the sender reference (don't take ownership)
+        let notify_tx = &*(client_data as *const mpsc::Sender<()>);
+
+        // Send notification - ignore errors (receiver might be gone during shutdown)
+        let _ = notify_tx.send(());
+
+        0 // noErr
     }
-
-    // Reconstruct the sender reference (don't take ownership)
-    let notify_tx = &*(client_data as *const mpsc::Sender<()>);
-
-    // Send notification - ignore errors (receiver might be gone during shutdown)
-    let _ = notify_tx.send(());
-
-    0 // noErr
 }

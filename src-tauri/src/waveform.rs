@@ -173,7 +173,7 @@ pub fn compute_peaks(
             // Clean end of stream, or a mid-stream reset we can't continue past.
             Ok(None) => break,
             Err(SymphoniaError::IoError(e)) if e.kind() == std::io::ErrorKind::UnexpectedEof => {
-                break
+                break;
             }
             Err(SymphoniaError::ResetRequired) => break,
             Err(e) => return Err(format!("packet read failed: {e}")),
@@ -188,7 +188,7 @@ pub fn compute_peaks(
             // A single corrupt frame shouldn't abort the whole waveform.
             Err(SymphoniaError::DecodeError(_)) => continue,
             Err(SymphoniaError::IoError(e)) if e.kind() == std::io::ErrorKind::UnexpectedEof => {
-                break
+                break;
             }
             Err(e) => return Err(format!("decode failed: {e}")),
         };

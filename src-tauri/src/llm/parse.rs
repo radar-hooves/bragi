@@ -22,10 +22,10 @@ pub fn extract_json(raw: &str) -> Result<Value, AppError> {
 
     // Depth-walk from the first opening delimiter to its match, so trailing
     // prose after the value does not break the parse.
-    if let Some(candidate) = balanced_slice(stripped) {
-        if let Ok(value) = serde_json::from_str::<Value>(candidate) {
-            return Ok(value);
-        }
+    if let Some(candidate) = balanced_slice(stripped)
+        && let Ok(value) = serde_json::from_str::<Value>(candidate)
+    {
+        return Ok(value);
     }
 
     let preview: String = raw.trim().chars().take(200).collect();

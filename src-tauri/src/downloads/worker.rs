@@ -206,20 +206,18 @@ pub async fn delete_cached_file(path: &PathBuf) -> Result<(), AppError> {
 /// Get the file extension from a URL or default to flac.
 pub fn get_extension_from_url(url: &str) -> String {
     // Try to extract extension from URL path
-    if let Ok(parsed) = url::Url::parse(url) {
-        if let Some(mut segments) = parsed.path_segments() {
-            if let Some(last) = segments.next_back() {
-                if let Some(dot_pos) = last.rfind('.') {
-                    let ext = &last[dot_pos + 1..];
-                    // Validate it's a known audio extension
-                    if matches!(
-                        ext.to_lowercase().as_str(),
-                        "flac" | "mp3" | "m4a" | "aac" | "ogg" | "opus" | "wav" | "wma"
-                    ) {
-                        return ext.to_lowercase();
-                    }
-                }
-            }
+    if let Ok(parsed) = url::Url::parse(url)
+        && let Some(mut segments) = parsed.path_segments()
+        && let Some(last) = segments.next_back()
+        && let Some(dot_pos) = last.rfind('.')
+    {
+        let ext = &last[dot_pos + 1..];
+        // Validate it's a known audio extension
+        if matches!(
+            ext.to_lowercase().as_str(),
+            "flac" | "mp3" | "m4a" | "aac" | "ogg" | "opus" | "wav" | "wma"
+        ) {
+            return ext.to_lowercase();
         }
     }
 

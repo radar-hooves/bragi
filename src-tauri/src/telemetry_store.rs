@@ -13,8 +13,8 @@ use std::sync::{Arc, OnceLock};
 
 use tauri_plugin_telemetry::{Exporter, TelemetryStore};
 
-use crate::db::settings::keys;
 use crate::db::Database;
+use crate::db::settings::keys;
 
 /// Filled in by the app's `setup` hook once the database is open.
 pub type DbCell = Arc<OnceLock<Arc<Database>>>;

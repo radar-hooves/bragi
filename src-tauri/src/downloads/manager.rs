@@ -10,9 +10,9 @@ use std::collections::{HashMap, VecDeque};
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use tokio::sync::{mpsc, RwLock};
+use tokio::sync::{RwLock, mpsc};
 
-use crate::db::{keys, Database};
+use crate::db::{Database, keys};
 use crate::error::AppError;
 use crate::mediaserver::MediaClient;
 use crate::proxy::ProxyHandle;
@@ -378,11 +378,11 @@ async fn handle_command<F>(
             let mut state_guard = state.write().await;
 
             // If this is the active download, cancel via token
-            if state_guard.active_download.as_ref() == Some(&track_id) {
-                if let Some(token) = state_guard.get_cancellation_token(&track_id) {
-                    token.cancel();
-                    tracing::debug!("Cancellation requested for active download: {}", track_id);
-                }
+            if state_guard.active_download.as_ref() == Some(&track_id)
+                && let Some(token) = state_guard.get_cancellation_token(&track_id)
+            {
+                token.cancel();
+                tracing::debug!("Cancellation requested for active download: {}", track_id);
             }
 
             // Update status in queue
@@ -390,15 +390,13 @@ async fn handle_command<F>(
                 .queue
                 .iter_mut()
                 .find(|d| d.track_id == track_id)
+                && (download.status == DownloadStatus::Pending
+                    || download.status == DownloadStatus::Downloading)
             {
-                if download.status == DownloadStatus::Pending
-                    || download.status == DownloadStatus::Downloading
-                {
-                    download.status = DownloadStatus::Cancelled;
-                    event_callback(DownloadEvent::Cancelled {
-                        track_id: track_id.clone(),
-                    });
-                }
+                download.status = DownloadStatus::Cancelled;
+                event_callback(DownloadEvent::Cancelled {
+                    track_id: track_id.clone(),
+                });
             }
         }
 

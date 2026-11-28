@@ -7,7 +7,7 @@ use std::time::Instant;
 use serde_json::Value;
 
 use super::mpv_engine::{
-    apply_superseded_intent, cancel_fade, emit_queue_changed, emit_state_changed, EngineState,
+    EngineState, apply_superseded_intent, cancel_fade, emit_queue_changed, emit_state_changed,
 };
 use super::mpv_ipc::{MpvEvent, MpvIpc};
 use super::mpv_playback::{play_track, queue_next_tracks_in_mpv};
@@ -79,24 +79,24 @@ pub(crate) fn handle_mpv_event<F>(
                     // event describes the OLD playlist and would pop rebuilt
                     // entries as "finished" — a spurious full-length scrobble
                     // for a track that never played.
-                    if let Some(event_pos) = data.as_i64() {
-                        if event_pos >= 0 {
-                            let live_pos = ipc
-                                .get_property_typed::<i64>("playlist-pos")
-                                .unwrap_or(event_pos);
-                            if live_pos >= 0 {
-                                handle_playlist_position_change(
-                                    state,
-                                    live_pos as usize,
-                                    event_callback,
-                                    ipc,
-                                );
-                            } else {
-                                tracing::debug!(
-                                    "Ignoring stale playlist-pos={} (mpv is idle now)",
-                                    event_pos
-                                );
-                            }
+                    if let Some(event_pos) = data.as_i64()
+                        && event_pos >= 0
+                    {
+                        let live_pos = ipc
+                            .get_property_typed::<i64>("playlist-pos")
+                            .unwrap_or(event_pos);
+                        if live_pos >= 0 {
+                            handle_playlist_position_change(
+                                state,
+                                live_pos as usize,
+                                event_callback,
+                                ipc,
+                            );
+                        } else {
+                            tracing::debug!(
+                                "Ignoring stale playlist-pos={} (mpv is idle now)",
+                                event_pos
+                            );
                         }
                     }
                 }
@@ -254,24 +254,24 @@ fn handle_playlist_position_change<F>(
     // that never played. Popped entries are parked so an eof event that
     // arrives after its position change can still find its track.
     for i in 0..tracks_to_pop {
-        if let Some(finished) = state.mpv_playlist_tracks.pop_front() {
-            if let Some(id) = finished.entry_id {
-                // Only the first-popped entry was the accounted current track;
-                // capture its seek-aware listened time BEFORE reset_listened
-                // below wipes the accumulator, so a pos-change-before-eof
-                // ordering still credits actual listened time, not full
-                // duration.
-                let credited = if i == 0 {
-                    Some(state.listened_ms_to_end(finished.track.duration_ms))
-                } else {
-                    None
-                };
-                state
-                    .recently_popped
-                    .push_back((id, finished.track, credited));
-                while state.recently_popped.len() > 8 {
-                    state.recently_popped.pop_front();
-                }
+        if let Some(finished) = state.mpv_playlist_tracks.pop_front()
+            && let Some(id) = finished.entry_id
+        {
+            // Only the first-popped entry was the accounted current track;
+            // capture its seek-aware listened time BEFORE reset_listened
+            // below wipes the accumulator, so a pos-change-before-eof
+            // ordering still credits actual listened time, not full
+            // duration.
+            let credited = if i == 0 {
+                Some(state.listened_ms_to_end(finished.track.duration_ms))
+            } else {
+                None
+            };
+            state
+                .recently_popped
+                .push_back((id, finished.track, credited));
+            while state.recently_popped.len() > 8 {
+                state.recently_popped.pop_front();
             }
         }
     }
@@ -410,21 +410,21 @@ where
     cancel_fade(state, ipc);
 
     // Check if we should advance to next track
-    if let Some(next_pos) = resolve_next_queue_position(state) {
-        if let Some(queued) = state.queue.get(next_pos).cloned() {
-            state.queue_position = Some(next_pos);
-            play_track(
-                state,
-                &queued.track,
-                &queued.stream_url,
-                event_callback,
-                ipc,
-            );
-            // Honour a Pause/Stop caught mid-fade: pause/stop the advanced-to
-            // track instead of letting it play under a paused/stopped UI.
-            apply_superseded_intent(state, ipc, event_callback, superseded_fade);
-            return;
-        }
+    if let Some(next_pos) = resolve_next_queue_position(state)
+        && let Some(queued) = state.queue.get(next_pos).cloned()
+    {
+        state.queue_position = Some(next_pos);
+        play_track(
+            state,
+            &queued.track,
+            &queued.stream_url,
+            event_callback,
+            ipc,
+        );
+        // Honour a Pause/Stop caught mid-fade: pause/stop the advanced-to
+        // track instead of letting it play under a paused/stopped UI.
+        apply_superseded_intent(state, ipc, event_callback, superseded_fade);
+        return;
     }
 
     // Emit TrackFinished for the last track before stopping. Credit listened
@@ -473,12 +473,14 @@ fn handle_stream_failure<F>(
     // Credit a partial listen when the failure interrupted real playback
     // (e.g. the network died mid-track). A track still in its loading phase
     // never played — the extrapolated position is meaningless for it.
-    if state.is_playing && !state.is_loading && state.current_position_ms() > 1000 {
-        if let Some(current) = state.current_track.clone() {
-            let played_ms = state.current_position_ms();
-            let finished_at = chrono::Utc::now().timestamp();
-            state.emit_track_finished(&current, played_ms, finished_at, event_callback);
-        }
+    if state.is_playing
+        && !state.is_loading
+        && state.current_position_ms() > 1000
+        && let Some(current) = state.current_track.clone()
+    {
+        let played_ms = state.current_position_ms();
+        let finished_at = chrono::Utc::now().timestamp();
+        state.emit_track_finished(&current, played_ms, finished_at, event_callback);
     }
 
     // Take control back from mpv before it error-cascades through the
@@ -558,14 +560,34 @@ where
 
     // Retry the same track once before giving up on it.
     let already_retried = state.retried_track_id.as_deref() == Some(current_id.as_str());
-    if !already_retried {
-        if let Some(queued) = state
+    if !already_retried
+        && let Some(queued) = state
             .queue_position
             .and_then(|pos| state.queue.get(pos))
             .cloned()
+    {
+        tracing::warn!("Retrying track after stream failure: {}", queued.track.name);
+        state.retried_track_id = Some(current_id);
+        play_track(
+            state,
+            &queued.track,
+            &queued.stream_url,
+            event_callback,
+            ipc,
+        );
+        return;
+    }
+
+    // Advance to the next queue entry.
+    if let Some(next_pos) = resolve_next_queue_position(state) {
+        // Under repeat-one "next" is the same track again; it already had its
+        // retry, so stop instead of looping on a dead stream.
+        if Some(next_pos) != state.queue_position
+            && let Some(queued) = state.queue.get(next_pos).cloned()
         {
-            tracing::warn!("Retrying track after stream failure: {}", queued.track.name);
-            state.retried_track_id = Some(current_id);
+            tracing::warn!(target: super::TARGET, "Advancing past failed track to queue position {}", next_pos);
+            state.retried_track_id = None;
+            state.queue_position = Some(next_pos);
             play_track(
                 state,
                 &queued.track,
@@ -574,27 +596,6 @@ where
                 ipc,
             );
             return;
-        }
-    }
-
-    // Advance to the next queue entry.
-    if let Some(next_pos) = resolve_next_queue_position(state) {
-        // Under repeat-one "next" is the same track again; it already had its
-        // retry, so stop instead of looping on a dead stream.
-        if Some(next_pos) != state.queue_position {
-            if let Some(queued) = state.queue.get(next_pos).cloned() {
-                tracing::warn!(target: super::TARGET, "Advancing past failed track to queue position {}", next_pos);
-                state.retried_track_id = None;
-                state.queue_position = Some(next_pos);
-                play_track(
-                    state,
-                    &queued.track,
-                    &queued.stream_url,
-                    event_callback,
-                    ipc,
-                );
-                return;
-            }
         }
     }
 
