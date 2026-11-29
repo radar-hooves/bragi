@@ -23,7 +23,7 @@
 	"license": "MIT",
 	"dependencies": {
 		"@poodle64/design-tokens": "^2026.10.2",
-		"@poodle64/ui": "2026.11.12",
+		"@poodle64/ui": "2026.11.23",
 		"@tauri-apps/api": "^2.12.4",
 		"@tauri-apps/plugin-process": "^2.4.0",
 		"@tauri-apps/plugin-updater": "^2.14.1",
@@ -38,7 +38,7 @@
 		"@lucide/svelte": "^1.72.0",
 		"@sveltejs/adapter-static": "4.0.1",
 		"@sveltejs/kit": "3.1.1",
-		"@sveltejs/vite-plugin-svelte": "7.3.1",
+		"@sveltejs/vite-plugin-svelte": "7.3.2",
 		"@tailwindcss/vite": "^4.3.5",
 		"@tauri-apps/cli": "2.12.6",
 		"@testing-library/jest-dom": "^7.0.0",
