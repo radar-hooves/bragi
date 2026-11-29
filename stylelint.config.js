@@ -53,7 +53,6 @@ export default {
     'rule-empty-line-before': null,
     'at-rule-empty-line-before': null,
     'custom-property-empty-line-before': null,
-    'declaration-block-single-line-max-declarations': null,
     // Svelte-specific: :global() is a valid Svelte pseudo-class
     'selector-pseudo-class-no-unknown': null,
     // Svelte inline style="..." attributes are declaration-only blocks with no
