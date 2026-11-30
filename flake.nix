@@ -176,9 +176,12 @@
           # /run/opengl-driver/lib is where NixOS exposes the real GPU driver
           # (libGLX_nvidia, libEGL_nvidia, libnvidia-glcore). Without this,
           # WebKitGTK cannot find them and renders on the CPU via llvmpipe.
+          # The pinned @tauri-apps/cli binding loads liblzma.so.5 (xz); this
+          # replaces the runner's own LD_LIBRARY_PATH, so it must carry it.
           LD_LIBRARY_PATH = pkgs.lib.optionalString pkgs.stdenv.isLinux
             (pkgs.lib.makeLibraryPath (with pkgs; [
               libappindicator-gtk3
+              xz
             ]) + ":/run/opengl-driver/lib");
 
           packages = with pkgs; [
