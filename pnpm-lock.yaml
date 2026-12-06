@@ -17,11 +17,11 @@ importers:
   .:
     dependencies:
       '@poodle64/design-tokens':
-        specifier: ^2026.10.2
-        version: 2026.10.2
+        specifier: ^2026.12.1
+        version: 2026.12.1
       '@poodle64/ui':
-        specifier: 2026.11.12
-        version: 2026.11.12(@tauri-apps/api@2.12.5)(@tauri-apps/plugin-process@2.4.0)(@tauri-apps/plugin-updater@2.14.1)(bits-ui@2.21.0(@internationalized/date@3.12.0)(@sveltejs/kit@3.1.1(@opentelemetry/api@1.9.1)(@sveltejs/vite-plugin-svelte@7.3.1(svelte@5.57.3)(vite@8.3.8(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.0)))(svelte@5.57.3)(typescript@6.0.3)(vite@8.3.8(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.0)))(svelte@5.57.3))(mode-watcher@1.1.0(svelte@5.57.3))(svelte-sonner@1.2.3(svelte@5.57.3))(svelte@5.57.3)
+        specifier: 2026.12.2
+        version: 2026.12.2(@tauri-apps/api@2.12.5)(@tauri-apps/plugin-process@2.4.0)(@tauri-apps/plugin-updater@2.14.1)(bits-ui@2.21.0(@internationalized/date@3.12.0)(@sveltejs/kit@3.1.1(@opentelemetry/api@1.9.1)(@sveltejs/vite-plugin-svelte@7.3.1(svelte@5.57.3)(vite@8.3.8(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.0)))(svelte@5.57.3)(typescript@6.0.3)(vite@8.3.8(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.0)))(svelte@5.57.3))(mode-watcher@1.1.0(svelte@5.57.3))(svelte-sonner@1.2.3(svelte@5.57.3))(svelte@5.57.3)
       '@tauri-apps/api':
         specifier: ^2.12.4
         version: 2.12.5
@@ -567,12 +567,12 @@ packages:
   '@polka/url@1.0.0-next.29':
     resolution: {integrity: sha512-wwQAWhWSuHaag8c4q/KN/vCoeOJYshAIvMQwD4GpSb3OiZklFfvAgmj0VCBBImRpuF/aFgIRzllXlVX93Jevww==}
 
-  '@poodle64/design-tokens@2026.10.2':
-    resolution: {integrity: sha512-47oDu+GRcDSlk7+dtsIq5eJAjbS7hKPyRvVlkdBaTCwmFq/tGAy1yu0Vyq1Tw7GVhwGHiwd2eFIpbLh3FyRypw==}
+  '@poodle64/design-tokens@2026.12.1':
+    resolution: {integrity: sha512-9aWS/iqND9bexzoqvk92pyXt+Dc6QkghjD7u+bFbmUHxZZQD7F6kQW6WP2v9Aj3n5+ydtwKe2yc2rYoLZir0hA==}
     hasBin: true
 
-  '@poodle64/ui@2026.11.12':
-    resolution: {integrity: sha512-C24/1qDm6LnG5Woz+3RpV7z1jjqt9kbFybTBSd9d0PcuptZG/ZBSYhOHaf14bi9JZ/lW2JkloMzzY0chRaecbg==}
+  '@poodle64/ui@2026.12.2':
+    resolution: {integrity: sha512-bkNRDGuOqa7yYBABkB5C+0U348FZ7Wui+nUZ8BFBeGFqfuOah4Nb9MgE2SmXmTgZU1CMCXD7gl31a0Cv4cIfJQ==}
     hasBin: true
     peerDependencies:
       '@tauri-apps/api': ^2.0.0
@@ -2176,15 +2176,14 @@ snapshots:
 
   '@polka/url@1.0.0-next.29': {}
 
-  '@poodle64/design-tokens@2026.10.2': {}
+  '@poodle64/design-tokens@2026.12.1': {}
 
-  '@poodle64/ui@2026.11.12(@tauri-apps/api@2.12.5)(@tauri-apps/plugin-process@2.4.0)(@tauri-apps/plugin-updater@2.14.1)(bits-ui@2.21.0(@internationalized/date@3.12.0)(@sveltejs/kit@3.1.1(@opentelemetry/api@1.9.1)(@sveltejs/vite-plugin-svelte@7.3.1(svelte@5.57.3)(vite@8.3.8(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.0)))(svelte@5.57.3)(typescript@6.0.3)(vite@8.3.8(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.0)))(svelte@5.57.3))(mode-watcher@1.1.0(svelte@5.57.3))(svelte-sonner@1.2.3(svelte@5.57.3))(svelte@5.57.3)':
+  '@poodle64/ui@2026.12.2(@tauri-apps/api@2.12.5)(@tauri-apps/plugin-process@2.4.0)(@tauri-apps/plugin-updater@2.14.1)(bits-ui@2.21.0(@internationalized/date@3.12.0)(@sveltejs/kit@3.1.1(@opentelemetry/api@1.9.1)(@sveltejs/vite-plugin-svelte@7.3.1(svelte@5.57.3)(vite@8.3.8(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.0)))(svelte@5.57.3)(typescript@6.0.3)(vite@8.3.8(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.0)))(svelte@5.57.3))(mode-watcher@1.1.0(svelte@5.57.3))(svelte-sonner@1.2.3(svelte@5.57.3))(svelte@5.57.3)':
     dependencies:
       '@cfworker/json-schema': 4.1.6
       '@grafana/faro-web-sdk': 2.12.1
       '@grafana/faro-web-tracing': 2.12.1
       '@jsonforms/core': 3.8.0
-      '@lucide/svelte': 1.75.0(svelte@5.57.3)
       '@tanstack/table-core': 8.21.3
       bits-ui: 2.21.0(@internationalized/date@3.12.0)(@sveltejs/kit@3.1.1(@opentelemetry/api@1.9.1)(@sveltejs/vite-plugin-svelte@7.3.1(svelte@5.57.3)(vite@8.3.8(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.0)))(svelte@5.57.3)(typescript@6.0.3)(vite@8.3.8(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.0)))(svelte@5.57.3)
       clsx: 2.1.1
