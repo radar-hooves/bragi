@@ -7,8 +7,8 @@
 //! only delivered via the Now Playing system, not via CGEventTap. This
 //! module registers command handlers so macOS routes those keys here.
 //!
-//! Play/pause continues to work via the global-shortcut plugin's
-//! CGEventTap because macOS treats that key specially.
+//! Play/pause comes through `togglePlayPauseCommand` too. No CGEventTap is
+//! installed: an active tap on a stalled main thread holds system input (#8).
 
 use std::sync::Arc;
 use tokio::sync::RwLock;
@@ -368,5 +368,80 @@ pub fn update_now_playing(
         // MPNowPlayingPlaybackState: playing = 1, paused = 2.
         let _: () =
             msg_send![info_center, setPlaybackState: if is_playing { 1usize } else { 2usize }];
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    struct TapInfo {
+        _id: u32,
+        _loc: u32,
+        _place: u32,
+        _opts: u32,
+        _events_of_interest: u64,
+        tapping: i32,
+        _tapped: i32,
+        _enabled: u32,
+        _min_us: f32,
+        _avg_us: f32,
+        _max_us: f32,
+    }
+
+    #[link(name = "ApplicationServices", kind = "framework")]
+    unsafe extern "C" {
+        fn CGEventTapCreate(
+            tap: u32,
+            place: u32,
+            options: u32,
+            mask: u64,
+            cb: extern "C" fn(*mut u8, u32, *mut u8, *mut u8) -> *mut u8,
+            info: *mut u8,
+        ) -> *mut u8;
+        fn CGGetEventTapList(max: u32, list: *mut TapInfo, count: *mut u32) -> i32;
+    }
+
+    extern "C" fn pass(_: *mut u8, _: u32, ev: *mut u8, _: *mut u8) -> *mut u8 {
+        ev
+    }
+
+    fn own_tap_count() -> usize {
+        let mut list = [unsafe { std::mem::zeroed::<TapInfo>() }; 256];
+        let mut n = 0u32;
+        assert_eq!(
+            unsafe { CGGetEventTapList(256, list.as_mut_ptr(), &mut n) },
+            0
+        );
+        let me = std::process::id() as i32;
+        list[..n as usize]
+            .iter()
+            .filter(|t| t.tapping == me)
+            .count()
+    }
+
+    fn control_sees_an_own_tap() {
+        let before = own_tap_count();
+        // Session tap, head insert, listen-only, NX_SYSDEFINED.
+        let tap = unsafe { CGEventTapCreate(1, 0, 1, 0x4000, pass, std::ptr::null_mut()) };
+        if tap.is_null() {
+            eprintln!("no tap permission here; control skipped");
+            return;
+        }
+        assert_eq!(own_tap_count(), before + 1);
+    }
+
+    /// Registering every media key leaves this process with no event tap, so a
+    /// stalled main thread has no system input to hold (#8).
+    #[test]
+    fn media_key_registration_installs_no_event_tap() {
+        let audio = Arc::new(RwLock::new(None));
+        let _handle = register_media_commands(audio).expect("MPRemoteCommandCenter registers");
+
+        assert_eq!(own_tap_count(), 0, "this process owns an event tap");
+        // Positive control last, so its tap cannot colour the assertion above.
+        control_sees_an_own_tap();
     }
 }
