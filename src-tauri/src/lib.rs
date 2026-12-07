@@ -31,9 +31,11 @@ mod tray;
 mod waveform;
 mod window;
 
+#[cfg(not(target_os = "macos"))]
+use audio::AudioCommand;
 #[cfg(target_os = "macos")]
 use audio::DeviceWatcher;
-use audio::{AudioCommand, AudioEvent, start_audio_engine};
+use audio::{AudioEvent, start_audio_engine};
 use db::{Database, get_database_path};
 use downloads::{DownloadEvent, start_download_manager};
 use jellyfin::get_or_create_device_id;
@@ -273,15 +275,12 @@ pub fn run() {
             // Initialise notification state for track change notifications.
             app.manage(notifications::NotificationState::new());
 
-            // Register global media key shortcuts.
-            // These let the user control playback via keyboard media keys
-            // even when the app is not focused.
-            //
-            // On macOS, media keys (especially next/previous) require the app
-            // to have Accessibility permission (System Settings > Privacy &
-            // Security > Accessibility). Registration is non-fatal so the app
-            // still starts without it — only media keys will be unavailable.
-            #[cfg(desktop)]
+            // Global media key shortcuts off macOS. On macOS the plugin's media
+            // keys are an active CGEventTap on the main run loop that never
+            // re-arms after a timeout, so a stalled main thread holds every
+            // system-defined event (#8); macOS media keys come from
+            // MPRemoteCommandCenter below, which installs no tap.
+            #[cfg(all(desktop, not(target_os = "macos")))]
             {
                 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
@@ -333,8 +332,7 @@ pub fn run() {
             }
 
             // Register with macOS MPRemoteCommandCenter for next/previous
-            // track keys. These are delivered via the Now Playing system, not
-            // via CGEventTap, so the global-shortcut plugin cannot intercept them.
+            // track and play/pause keys, delivered via the Now Playing system.
             #[cfg(target_os = "macos")]
             {
                 let audio_for_media = app.state::<AppState>().audio.clone();
