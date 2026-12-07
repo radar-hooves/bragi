@@ -181,6 +181,8 @@ pnpm tauri dev    # Development build
 pnpm tauri build  # Production build
 ```
 
+Before your first commit, run `pre-commit install` so the hooks run. The household-only hooks print a line and pass on your machine. Without write access, you cannot open a pull request from a fork: ask for access, then push a branch to `radar-hooves/bragi` and open the pull request from it, so CI checks it.
+
 <details>
 <summary><strong>Requirements</strong></summary>
 
