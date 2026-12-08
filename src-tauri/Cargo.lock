@@ -396,7 +396,7 @@ dependencies = [
 
 [[package]]
 name = "bragi"
-version = "2026.11.3"
+version = "2026.12.1"
 dependencies = [
  "axum",
  "block2",

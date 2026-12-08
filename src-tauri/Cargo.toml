@@ -1,6 +1,6 @@
 [package]
 name = "bragi"
-version = "2026.11.3"
+version = "2026.12.1"
 description = "The desktop player for your own Jellyfin or OpenSubsonic music server, browsable even offline"
 authors = ["poodle64"]
 edition = "2024"

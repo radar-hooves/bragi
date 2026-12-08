@@ -6,9 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+## [2026.12.1] - 08/12/2026
+
 ### Added
 
 - Settings > Downloads > Keep whole library offline, on by default: downloads every track, then keeps the downloads in step with the server on each background sync (new tracks fetched, removed tracks deleted). It runs only on an unmetered network, judged on the physical link rather than a VPN tunnel, and refuses to start when the library does not fit in the free disk space. The cache size limit does not apply while it is on.
+
+### Fixed
+
+- On macOS, media keys no longer stop other apps' windows from dragging: Bragi takes them from the system's Now Playing controls only, and no longer holds a keyboard event tap (#8).
+
+### Security
+
+- serde_json 1.0.157.
 
 ## [2026.11.3] - 30/11/2026
 
