@@ -6,9 +6,9 @@
 
 ### The desktop player for your own music server
 
-**Your Jellyfin or OpenSubsonic library on macOS and Linux, browsable even offline.**
+**Your Jellyfin or OpenSubsonic library on macOS, Linux and Windows, browsable even offline.**
 
-**[Download for macOS and Linux](https://github.com/radar-hooves/bragi/releases/latest)**
+**[Download for macOS, Linux and Windows](https://github.com/radar-hooves/bragi/releases/latest)**
 
 [![Tauri](https://img.shields.io/badge/Tauri-2-24C8D8?style=flat-square&logo=tauri&logoColor=white)](https://tauri.app/)
 [![Rust](https://img.shields.io/badge/Rust-2021-DEA584?style=flat-square&logo=rust&logoColor=white)](https://www.rust-lang.org/)
@@ -137,6 +137,14 @@ xattr -dr com.apple.quarantine /Applications/Bragi.app
 2. Install it: `sudo apt install ./Bragi_*.deb` or `sudo dnf install ./Bragi-*.rpm`
 
 Bragi plays through [mpv](https://mpv.io/). The `.deb` installs it for you; with the `.rpm`, install `mpv` first.
+
+### Windows 11 x64
+
+1. Download the installer ending in `x64-setup.exe` from [Releases](https://github.com/radar-hooves/bragi/releases/latest).
+2. Open it. If SmartScreen appears, choose **More info**, then **Run anyway**.
+3. Open Bragi from the Start menu. The installer includes mpv and installs for your account without administrator access.
+
+To remove Bragi, open **Settings → Apps → Installed apps** and choose **Uninstall** for Bragi.
 
 ### NixOS
 

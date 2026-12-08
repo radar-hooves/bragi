@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Windows 11 x64 per-user installer with bundled mpv and keyboard media controls.
+
 ## [2026.12.1] - 08/12/2026
 
 ### Added

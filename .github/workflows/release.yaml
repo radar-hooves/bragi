@@ -63,6 +63,8 @@ jobs:
             args: '--target x86_64-apple-darwin'
           - host: atlas # Linux x86_64 .deb and .rpm: linuxdeploy cannot bundle nix-store libraries into an AppImage
             args: '--bundles deb rpm'
+          - host: atlas # Windows x64, cross-built on Linux
+            args: '--runner cargo-xwin --target x86_64-pc-windows-msvc --bundles nsis --config src-tauri/tauri.windows-bundle.json'
     runs-on: [self-hosted, '${{ matrix.host }}']
     timeout-minutes: 120
     steps:
@@ -89,6 +91,10 @@ jobs:
       - name: Install frontend dependencies
         run: nix develop --command pnpm install --frozen-lockfile
 
+      - name: Stage bundled mpv for Windows
+        if: contains(matrix.args, '--target x86_64-pc-windows-msvc')
+        run: nix develop --command bash scripts/fetch-windows-mpv.sh
+
       - name: Build, sign and upload to the draft release
         uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0
         env:
@@ -101,6 +107,7 @@ jobs:
           releaseName: 'Bragi ${{ github.ref_name }}'
           releaseBody: 'Notes follow once every platform has built.'
           releaseDraft: true
+          updaterJsonPreferNsis: true
           # Only a release build writes the updater's `.sig` and `latest.json`: a local `tauri build` has no private key.
           args: ${{ matrix.args }} --config '{"bundle":{"createUpdaterArtifacts":true}}'
 
@@ -124,6 +131,7 @@ jobs:
             printf '\n## Downloads\n\n'
             printf -- '- **macOS**: `*_aarch64.dmg` for Apple Silicon, `*_x64.dmg` for Intel. Installed copies update themselves.\n'
             printf -- '- **Linux**: `.deb` (Debian, Ubuntu) or `.rpm` (Fedora, RHEL). Requires `mpv`.\n'
+            printf -- '- **Windows 11 x64**: `*_x64-setup.exe`, with mpv included.\n'
             printf -- '- **NixOS**: `nix profile install github:radar-hooves/bragi`\n'
           } > "$RUNNER_TEMP/downloads.md"
           bash scripts/publish-release.sh "$GITHUB_REF_NAME" "$RUNNER_TEMP/downloads.md"

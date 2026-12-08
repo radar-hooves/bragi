@@ -25,16 +25,17 @@
         pkg = builtins.fromJSON (builtins.readFile ./package.json);
         # The kit crates are git dependencies of one repository, so one hash
         # covers them all; `scripts/update-kit-hash.sh` sets it from Cargo.lock.
-        kitHash = "sha256-O8UFxEYBqnPCyY9GscRb6dbpGkGxhxTcv8DoBe60ZkU=";
+        kitHash = "sha256-a3+BILNNV/4PlRYbnpwBgjlKNwXiqZZZEZ62/wx6FEE=";
 
         # Rust toolchain with Tauri prerequisites
         rustToolchain = pkgs.rust-bin.stable.latest.default.override {
           extensions = [ "rust-src" "rust-analyzer" ];
-          # Release builds produce both macOS architectures from Apple Silicon,
-          # so the devShell toolchain must carry the Intel target too.
+          # Build both macOS architectures from Apple Silicon and NSIS from Linux.
           targets = pkgs.lib.optionals pkgs.stdenv.isDarwin [
             "aarch64-apple-darwin"
             "x86_64-apple-darwin"
+          ] ++ pkgs.lib.optionals pkgs.stdenv.isLinux [
+            "x86_64-pc-windows-msvc"
           ];
         };
 
@@ -162,6 +163,11 @@
         };
 
         devShells.default = pkgs.mkShell {
+          env = pkgs.lib.optionalAttrs pkgs.stdenv.isLinux {
+            # This SDK's headers are available to the pinned cargo-xwin.
+            XWIN_SDK_VERSION = "10.0.22621";
+          };
+
           # Linux/WebKitGTK on NVIDIA+Wayland: the DMABUF renderer crashes the
           # app with "Error 71 (Protocol error) dispatching to Wayland display"
           # (seen on WebKitGTK 2.50.x), so disable it. Remove this once
@@ -222,6 +228,13 @@
           ] ++ lib.optionals stdenv.isLinux [
             glib
             libsecret
+            # NSIS cross-build tools (clang-cl, lld-link, llvm-rc, makensis).
+            cargo-xwin
+            llvmPackages.clang-unwrapped
+            lld
+            llvm
+            nsis
+            unzip  # extract the pinned mpv release
           ];
 
           shellHook = ''

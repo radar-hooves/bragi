@@ -136,11 +136,10 @@ No scripts, no external loads, no secret values, no names of anyone outside the 
 <section class="threads" aria-labelledby="threads">
 <h2 id="threads">Threads</h2>
 <details class="thread" data-id="bragi-windows-installer" data-track="radar-hooves/app-factory#208" open>
-<summary><h3>Windows installer</h3><p class="state">The app stages the pinned mpv and licence files. The factory tag and Windows builder are for the next leg.</p></summary>
-<p class="next" data-id="bragi-windows-release-row" data-track="radar-hooves/app-factory#208">After the Copier update, run <code>bash scripts/fetch-windows-mpv.sh</code> on the Windows builder and pass <code>--config src-tauri/tauri.windows-bundle.json</code> to Tauri.</p>
+<summary><h3>Windows installer</h3><p class="state">Atlas builds the Windows 11 x64 installer with bundled mpv.</p></summary>
+<p class="next" data-id="bragi-mpv-source" data-track="radar-hooves/app-factory#208">Before publishing the installer, make the exact corresponding source and build scripts for the shipped mpv and linked components accessible alongside the download.</p>
 <ul class="items">
-<li data-id="bragi-mpv-source" data-track="radar-hooves/app-factory#208">Before publishing the installer, make the exact corresponding source and build scripts for the shipped mpv and linked components accessible alongside the download.</li>
-<li data-id="bragi-windows-playback-proof" data-track="radar-hooves/app-factory#208">Install as a standard user on Windows 11 x64. Play a local file and a remote track, verify the keyboard pauses playback, and confirm mpv exits with Bragi.</li>
+<li data-id="bragi-windows-playback-proof" data-track="radar-hooves/app-factory#208">On Windows 11 x64, play a local file and a remote track, verify the keyboard pauses playback, and confirm mpv exits with Bragi.</li>
 </ul>
 </details>
 </section>
