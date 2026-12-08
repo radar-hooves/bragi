@@ -15,10 +15,11 @@
 		"windows": [
 			{
 				"title": "Bragi",
-				"width": 1920,
-				"height": 1080,
+				"width": 1200,
+				"height": 630,
 				"minWidth": 520,
 				"minHeight": 400,
+				"center": true,
 				"visible": true,
 				"titleBarStyle": "Overlay",
 				"hiddenTitle": true,
