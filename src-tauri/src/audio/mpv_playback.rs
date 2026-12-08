@@ -3,7 +3,6 @@
 //! Track loading, seeking, gapless queue management, mpv playlist synchronisation,
 //! shuffle/unshuffle, and output device switching.
 
-use std::process::Child;
 use std::time::Instant;
 
 use serde_json::Value;
@@ -12,7 +11,7 @@ use super::mpv_engine::{
     EngineState, PlaylistEntry, QueuedTrack, emit_queue_changed, emit_state_changed,
 };
 use super::mpv_ipc::MpvIpc;
-use super::mpv_process::{connect_to_mpv, setup_property_observers, spawn_mpv};
+use super::mpv_process::{MpvChild, connect_to_mpv, setup_property_observers, spawn_mpv};
 use super::types::{AudioEvent, RepeatMode};
 
 /// Play a track via mpv.
@@ -358,7 +357,7 @@ pub(crate) fn handle_set_output_device<F>(
     state: &mut EngineState,
     device_name: Option<String>,
     mpv: &mut Option<MpvIpc>,
-    mpv_process: &mut Option<Child>,
+    mpv_process: &mut Option<MpvChild>,
     socket_path: &std::path::PathBuf,
     event_callback: &F,
 ) where

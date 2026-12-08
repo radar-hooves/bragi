@@ -2,7 +2,6 @@
 //!
 //! Processes `AudioCommand` variants received from the Tauri frontend.
 
-use std::process::Child;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
@@ -19,7 +18,7 @@ use super::mpv_playback::{
     handle_set_output_device, handle_set_shuffle, invalidate_and_requeue_mpv, play_track,
     play_track_at_position, shuffle_queue_tail,
 };
-use super::mpv_process::{connect_to_mpv, setup_property_observers, spawn_mpv};
+use super::mpv_process::{MpvChild, connect_to_mpv, setup_property_observers, spawn_mpv};
 use super::types::{AudioCommand, AudioEvent, QueueInsertPosition, RepeatMode};
 
 /// Handle a command from the Tauri frontend.
@@ -28,7 +27,7 @@ pub(crate) fn handle_command<F>(
     command: AudioCommand,
     state: &mut EngineState,
     mpv: &mut Option<MpvIpc>,
-    mpv_process: &mut Option<Child>,
+    mpv_process: &mut Option<MpvChild>,
     socket_path: &std::path::PathBuf,
     event_callback: &F,
     is_running: &Arc<AtomicBool>,
@@ -451,7 +450,7 @@ pub(crate) fn apply_eq(state: &EngineState, ipc: &MpvIpc) {
 /// After this returns `true`, `mpv.as_ref().unwrap()` is safe.
 fn ensure_mpv_running<F>(
     mpv: &mut Option<MpvIpc>,
-    mpv_process: &mut Option<Child>,
+    mpv_process: &mut Option<MpvChild>,
     socket_path: &std::path::PathBuf,
     state: &mut EngineState,
     event_callback: &F,
@@ -482,7 +481,7 @@ where
 /// Returns `true` if mpv was successfully started and connected.
 pub(crate) fn restart_mpv<F>(
     mpv: &mut Option<MpvIpc>,
-    mpv_process: &mut Option<Child>,
+    mpv_process: &mut Option<MpvChild>,
     socket_path: &std::path::PathBuf,
     state: &mut EngineState,
     event_callback: &F,

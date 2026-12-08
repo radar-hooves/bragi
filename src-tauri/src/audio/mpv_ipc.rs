@@ -1,12 +1,11 @@
 //! mpv JSON IPC communication layer.
 //!
-//! Handles communication with mpv via Unix socket using the JSON IPC protocol.
+//! Handles communication with mpv using the JSON IPC protocol.
 //! See: https://mpv.io/manual/master/#json-ipc
 
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Write};
-use std::os::unix::net::UnixStream;
-use std::path::PathBuf;
+use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex};
@@ -15,6 +14,13 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+
+#[cfg(unix)]
+#[path = "mpv_ipc/unix.rs"]
+mod transport;
+#[cfg(windows)]
+#[path = "mpv_ipc/windows.rs"]
+mod transport;
 
 /// How long `command()` waits for mpv to reply before giving up (see
 /// [`MpvIpc::response_timeout`]).
@@ -51,8 +57,7 @@ const MAX_CONSECUTIVE_RESPONSE_TIMEOUTS: u32 = 3;
 
 /// mpv IPC client for sending commands and receiving events.
 pub struct MpvIpc {
-    /// Unix socket connection to mpv.
-    socket: Arc<Mutex<UnixStream>>,
+    writer: Mutex<transport::Stream>,
     /// Request ID counter for correlating responses.
     request_id: AtomicU64,
     /// Pending requests awaiting responses.
@@ -141,8 +146,8 @@ enum MpvMessage {
 }
 
 impl MpvIpc {
-    /// Connect to an mpv instance via Unix socket.
-    pub fn connect(socket_path: &PathBuf) -> Result<Self, String> {
+    /// Connect to an mpv instance.
+    pub fn connect(socket_path: &Path) -> Result<Self, String> {
         Self::connect_with_timeouts(
             socket_path,
             DEFAULT_READ_TIMEOUT,
@@ -155,26 +160,13 @@ impl MpvIpc {
     /// tests shrink `write_timeout`/`response_timeout` so a wedged-fake-mpv
     /// regression test completes in milliseconds rather than seconds.
     pub(crate) fn connect_with_timeouts(
-        socket_path: &PathBuf,
+        socket_path: &Path,
         read_timeout: Duration,
         write_timeout: Duration,
         response_timeout: Duration,
     ) -> Result<Self, String> {
-        let socket = UnixStream::connect(socket_path)
-            .map_err(|e| format!("Failed to connect to mpv socket: {}", e))?;
-
-        // Read timeout lets the reader thread poll `running` instead of
-        // blocking forever on a dead peer. Write timeout is the root-cause fix
-        // above `DEFAULT_WRITE_TIMEOUT`: without it, a wedged-but-connected
-        // mpv freezes the engine loop forever on the next `writeln!`/`flush()`.
-        socket
-            .set_read_timeout(Some(read_timeout))
-            .map_err(|e| format!("Failed to set socket read timeout: {}", e))?;
-        socket
-            .set_write_timeout(Some(write_timeout))
-            .map_err(|e| format!("Failed to set socket write timeout: {}", e))?;
-
-        let socket = Arc::new(Mutex::new(socket));
+        let (reader, writer) = transport::connect(socket_path, read_timeout, write_timeout)
+            .map_err(|e| format!("Failed to connect to mpv IPC: {e}"))?;
         let pending_requests: Arc<Mutex<HashMap<u64, Sender<MpvResponse>>>> =
             Arc::new(Mutex::new(HashMap::new()));
         let running = Arc::new(AtomicBool::new(true));
@@ -182,12 +174,6 @@ impl MpvIpc {
         // Channel for events
         let (event_tx, event_rx) = mpsc::channel();
 
-        // Clone for reader thread
-        let reader_socket = socket
-            .lock()
-            .map_err(|e| format!("Lock error: {}", e))?
-            .try_clone()
-            .map_err(|e| format!("Failed to clone socket: {}", e))?;
         let reader_pending = Arc::clone(&pending_requests);
         let reader_running = Arc::clone(&running);
 
@@ -195,12 +181,12 @@ impl MpvIpc {
         let reader_handle = thread::Builder::new()
             .name("mpv-reader".to_string())
             .spawn(move || {
-                Self::reader_loop(reader_socket, reader_pending, event_tx, reader_running);
+                Self::reader_loop(reader, reader_pending, event_tx, reader_running);
             })
             .map_err(|e| format!("Failed to spawn reader thread: {}", e))?;
 
         Ok(Self {
-            socket,
+            writer: Mutex::new(writer),
             request_id: AtomicU64::new(1),
             pending_requests,
             response_timeout,
@@ -213,17 +199,16 @@ impl MpvIpc {
 
     /// Reader loop that processes incoming messages from mpv.
     fn reader_loop(
-        socket: UnixStream,
+        stream: transport::Stream,
         pending_requests: Arc<Mutex<HashMap<u64, Sender<MpvResponse>>>>,
         event_tx: Sender<MpvEvent>,
         running: Arc<AtomicBool>,
     ) {
-        let mut reader = BufReader::new(socket);
-        let mut line = String::new();
+        let mut reader = BufReader::new(stream);
+        let mut line = Vec::new();
 
         while running.load(Ordering::SeqCst) {
-            line.clear();
-            match reader.read_line(&mut line) {
+            match reader.read_until(b'\n', &mut line) {
                 Ok(0) => {
                     // EOF - mpv closed the connection
                     tracing::info!("mpv socket closed");
@@ -231,11 +216,9 @@ impl MpvIpc {
                     break;
                 }
                 Ok(_) => {
-                    if line.trim().is_empty() {
-                        continue;
-                    }
-
-                    match serde_json::from_str::<MpvMessage>(&line) {
+                    let message = serde_json::from_slice::<MpvMessage>(&line);
+                    line.clear();
+                    match message {
                         Ok(MpvMessage::Response {
                             request_id,
                             error,
@@ -278,7 +261,7 @@ impl MpvIpc {
                             let _ = event_tx.send(mpv_event);
                         }
                         Err(e) => {
-                            tracing::debug!("Failed to parse mpv message: {} - {}", e, line.trim());
+                            tracing::debug!(error = %e, "Failed to parse mpv message");
                         }
                     }
                 }
@@ -324,15 +307,15 @@ impl MpvIpc {
 
         // Send command
         {
-            let mut socket = self
-                .socket
+            let mut writer = self
+                .writer
                 .lock()
                 .map_err(|e| format!("Lock error: {}", e))?;
-            if let Err(e) = writeln!(socket, "{}", json) {
+            if let Err(e) = writeln!(writer, "{}", json) {
                 self.running.store(false, Ordering::SeqCst);
                 return Err(format!("Write error: {}", e));
             }
-            if let Err(e) = socket.flush() {
+            if let Err(e) = writer.flush() {
                 self.running.store(false, Ordering::SeqCst);
                 return Err(format!("Flush error: {}", e));
             }
@@ -438,10 +421,11 @@ impl Drop for MpvIpc {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
     use std::os::unix::net::UnixListener;
+    use std::path::PathBuf;
     use std::sync::atomic::AtomicU64 as TestSocketCounter;
     use std::time::Instant;
 

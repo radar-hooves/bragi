@@ -17,7 +17,7 @@ use super::types::AudioDevice;
 /// Filters out the `auto` pseudo-device (exposed as "System Default" in the UI)
 /// and `null` (no audio output).
 pub fn query_mpv_devices(socket_path: &Path) -> Result<Vec<AudioDevice>, String> {
-    let ipc = MpvIpc::connect(&socket_path.to_path_buf())?;
+    let ipc = MpvIpc::connect(socket_path)?;
 
     let device_list = ipc.get_property("audio-device-list")?;
 

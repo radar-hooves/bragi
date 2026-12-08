@@ -16,7 +16,6 @@ mod genres;
 mod http;
 mod jellyfin;
 mod llm;
-#[cfg(target_os = "macos")]
 mod media_keys;
 mod mediaserver;
 mod models;
@@ -31,8 +30,6 @@ mod tray;
 mod waveform;
 mod window;
 
-#[cfg(not(target_os = "macos"))]
-use audio::AudioCommand;
 #[cfg(target_os = "macos")]
 use audio::DeviceWatcher;
 use audio::{AudioEvent, start_audio_engine};
@@ -40,8 +37,10 @@ use db::{Database, get_database_path};
 use downloads::{DownloadEvent, start_download_manager};
 use jellyfin::get_or_create_device_id;
 use state::AppState;
+use std::sync::Arc;
+#[cfg(target_os = "macos")]
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
 use tauri::{Emitter, Listener, Manager};
 use tauri_plugin_telemetry::TelemetryStore;
 
@@ -216,6 +215,9 @@ pub fn run() {
             // tracing beyond `ALLOWED_TARGETS`, handed to that `init` call.
             tracing::info!("Starting Bragi...");
 
+            #[cfg(windows)]
+            audio::mpv_process::set_resource_dir(app.path().resource_dir()?);
+
             #[cfg(debug_assertions)]
             tracing::info!(
                 "Using file-based credential store (<data dir>/com.poodle64.bragi/credentials.json)"
@@ -226,8 +228,8 @@ pub fn run() {
             // Initialise the database
             let db_path = get_database_path(app.handle())
                 .map_err(|e| format!("Failed to get database path: {}", e))?;
-            let database = Database::open(db_path)
-                .map_err(|e| format!("Failed to open database: {}", e))?;
+            let database =
+                Database::open(db_path).map_err(|e| format!("Failed to open database: {}", e))?;
             tracing::info!("Database initialised");
 
             // A setup still on the retired Claudette preset moves onto the
@@ -275,77 +277,7 @@ pub fn run() {
             // Initialise notification state for track change notifications.
             app.manage(notifications::NotificationState::new());
 
-            // Global media key shortcuts off macOS. On macOS the plugin's media
-            // keys are an active CGEventTap on the main run loop that never
-            // re-arms after a timeout, so a stalled main thread holds every
-            // system-defined event (#8); macOS media keys come from
-            // MPRemoteCommandCenter below, which installs no tap.
-            #[cfg(all(desktop, not(target_os = "macos")))]
-            {
-                use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
-
-                let audio_for_shortcuts = app.state::<AppState>().audio.clone();
-                let gs = app.global_shortcut();
-
-                let media_keys: &[(&str, AudioCommand)] = &[
-                    ("MediaPlayPause", AudioCommand::TogglePlayPause),
-                    ("MediaTrackNext", AudioCommand::SkipNext),
-                    ("MediaTrackPrev", AudioCommand::SkipPrevious),
-                ];
-
-                let mut registered = 0u32;
-                for (key_name, command) in media_keys {
-                    let audio = audio_for_shortcuts.clone();
-                    let cmd = command.clone();
-                    let name = *key_name;
-                    match gs.on_shortcut(*key_name, move |_app, _shortcut, event| {
-                        tracing::debug!("Media key event: {} state={:?}", name, event.state);
-                        if event.state == ShortcutState::Pressed
-                            && let Ok(guard) = audio.try_read()
-                                && let Some(handle) = guard.as_ref() {
-                                    let _ = handle.send(cmd.clone());
-                                }
-                    }) {
-                        Ok(()) => {
-                            tracing::info!("Registered media key: {}", key_name);
-                            registered += 1;
-                        }
-                        Err(e) => tracing::warn!(
-                            "Failed to register {} media key (Accessibility permission may be required): {}",
-                            key_name,
-                            e,
-                        ),
-                    }
-                }
-
-                if registered == media_keys.len() as u32 {
-                    tracing::info!("All media key shortcuts registered");
-                } else {
-                    tracing::warn!(
-                        "Only {}/{} media key shortcuts registered. \
-                         On macOS, grant Accessibility permission to Bragi in \
-                         System Settings > Privacy & Security > Accessibility",
-                        registered,
-                        media_keys.len(),
-                    );
-                }
-            }
-
-            // Register with macOS MPRemoteCommandCenter for next/previous
-            // track and play/pause keys, delivered via the Now Playing system.
-            #[cfg(target_os = "macos")]
-            {
-                let audio_for_media = app.state::<AppState>().audio.clone();
-                match media_keys::register_media_commands(audio_for_media) {
-                    Ok(handle) => {
-                        // Store handle in Tauri managed state to keep it alive
-                        app.manage(handle);
-                    }
-                    Err(e) => {
-                        tracing::warn!("Failed to register MPRemoteCommandCenter: {}", e);
-                    }
-                }
-            }
+            media_keys::setup(app);
 
             // Start local proxy if Jellyfin credentials are available.
             // The proxy injects auth headers so API keys never appear in URLs.
@@ -527,9 +459,10 @@ pub fn run() {
                     });
 
                     if let Some(handle) = app_handle.try_state::<DeviceWatcherHandle>()
-                        && let Ok(mut guard) = handle.0.lock() {
-                            *guard = Some(device_watcher);
-                        }
+                        && let Ok(mut guard) = handle.0.lock()
+                    {
+                        *guard = Some(device_watcher);
+                    }
                     tracing::info!("Audio device watcher started");
                 }
 
@@ -585,185 +518,192 @@ pub fn run() {
             // leaves zero visible windows. Then return (never hide-to-tray it).
             if window.label() != window::MAIN_LABEL {
                 if let tauri::WindowEvent::CloseRequested { .. } = event
-                    && window.label() == commands::MINI_LABEL {
-                        desktop_shell::window::show(window.app_handle(), window::MAIN_LABEL);
-                    }
+                    && window.label() == commands::MINI_LABEL
+                {
+                    desktop_shell::window::show(window.app_handle(), window::MAIN_LABEL);
+                }
                 return;
             }
             // Minimise-to-tray: Tauri v2 has no MinimizeRequested event,
-                // so detect a minimise via Resized + is_minimized(). The
-                // is_visible() guard avoids the restore race — the tray restore
-                // (unminimize+show) emits Resized events, and without it a
-                // transient still-minimised reading would immediately re-hide.
-                if let tauri::WindowEvent::Resized(_) = event
-                    && let Some(st) = window.try_state::<AppState>()
-                        && st.minimise_to_tray.load(Ordering::Relaxed)
-                            && window.is_minimized().unwrap_or(false)
-                            && window.is_visible().unwrap_or(false)
-                        {
-                            let _ = window.hide();
-                        }
+            // so detect a minimise via Resized + is_minimized(). The
+            // is_visible() guard avoids the restore race — the tray restore
+            // (unminimize+show) emits Resized events, and without it a
+            // transient still-minimised reading would immediately re-hide.
+            if let tauri::WindowEvent::Resized(_) = event
+                && let Some(st) = window.try_state::<AppState>()
+                && st.minimise_to_tray.load(Ordering::Relaxed)
+                && window.is_minimized().unwrap_or(false)
+                && window.is_visible().unwrap_or(false)
+            {
+                let _ = window.hide();
+            }
         })
-        .invoke_handler(tauri_plugin_telemetry::invoke_handler(tauri::generate_handler![
-            // Jellyfin connection commands
-            commands::login_jellyfin,
-            commands::quick_connect_check,
-            commands::quick_connect_start,
-            commands::quick_connect_status,
-            commands::quick_connect_complete,
-            commands::connect_jellyfin, // deprecated: API key auth
-            commands::disconnect_jellyfin,
-            commands::get_jellyfin_status,
-            commands::test_jellyfin_connection,
-            // OpenSubsonic connection
-            commands::login_subsonic,
-            commands::disconnect_subsonic,
-            // Dual-backend toggle + per-backend status
-            commands::set_active_backend,
-            commands::get_media_backends,
-            // Library commands
-            commands::get_library_albums,
-            commands::get_library_artists,
-            commands::get_album_tracks,
-            commands::get_track_lyrics,
-            commands::get_track_waveform,
-            commands::get_artist_albums,
-            commands::search_library,
-            commands::sync_library,
-            commands::get_stream_url,
-            commands::get_artwork_url,
-            // Cache commands
-            commands::get_cached_albums,
-            commands::get_recently_added_albums,
-            commands::get_cached_artist_albums,
-            commands::get_cached_tracks,
-            commands::get_all_cached_tracks,
-            commands::get_cached_artists,
-            commands::search_cached_library,
-            commands::get_cache_stats,
-            commands::get_pending_sync_operations,
-            commands::get_genre_stats,
-            commands::query_library_view,
-            commands::query_tracks,
-            // Playback commands
-            commands::play_track,
-            commands::play_context,
-            commands::pause,
-            commands::resume,
-            commands::seek,
-            commands::set_volume,
-            commands::get_playback_state,
-            // Queue commands
-            commands::get_queue,
-            commands::add_to_queue,
-            commands::clear_queue,
-            commands::remove_from_queue,
-            commands::reorder_queue,
-            commands::jump_to_queue_index,
-            commands::skip_next,
-            commands::skip_previous,
-            // Shuffle and repeat
-            commands::set_shuffle,
-            commands::set_repeat,
-            // Device selection
-            commands::get_output_devices,
-            commands::set_output_device,
-            // Equalizer commands
-            commands::get_eq_presets,
-            commands::get_eq_status,
-            commands::set_eq_enabled,
-            commands::set_eq_preset,
-            commands::set_eq_bands,
-            commands::save_eq_profile,
-            commands::delete_eq_profile,
-            commands::get_eq_preset_info,
-            commands::reset_eq,
-            // Fade on pause/stop
-            commands::set_fade_settings,
-            // MiniPlayer
-            commands::toggle_mini_player,
-            commands::open_mini_player,
-            commands::close_mini_player,
-            commands::set_mini_always_on_top,
-            // Scrobbling commands
-            commands::scrobble_track,
-            commands::skip_track,
-            commands::sync_scrobbles,
-            commands::get_sync_status,
-            commands::get_listening_history,
-            commands::connect_music_service,
-            commands::disconnect_music_service,
-            commands::get_music_service_status,
-            commands::test_music_service_connection,
-            // Settings commands
-            commands::get_settings,
-            commands::update_settings,
-            commands::get_app_info,
-            // AI Playlists
-            commands::set_llm_api_key,
-            commands::clear_llm_api_key,
-            commands::test_llm_connection,
-            commands::generate_ai_playlist,
-            commands::quit_app,
-            commands::set_launch_on_login,
-            // Download commands
-            commands::download_track,
-            commands::download_album,
-            commands::cancel_download,
-            commands::pause_downloads,
-            commands::resume_downloads,
-            commands::get_download_queue,
-            commands::get_download_state,
-            commands::clear_completed_downloads,
-            commands::get_cache_settings,
-            commands::set_cache_settings,
-            commands::get_keep_library_offline,
-            commands::set_keep_library_offline,
-            commands::clear_cache,
-            commands::get_downloaded_tracks,
-            commands::remove_downloaded_track,
-            // Jellyfin playlist commands
-            commands::get_jellyfin_playlists,
-            commands::get_jellyfin_playlist,
-            commands::get_cached_jellyfin_playlist,
-            commands::create_jellyfin_playlist,
-            commands::rename_jellyfin_playlist,
-            commands::delete_jellyfin_playlist,
-            commands::add_tracks_to_jellyfin_playlist,
-            commands::remove_tracks_from_jellyfin_playlist,
-            commands::move_jellyfin_playlist_item,
-            // Shared/imported playlist commands
-            commands::import_playlist,
-            commands::import_playlist_from_jellyfin_link,
-            commands::get_imported_playlists,
-            commands::get_imported_playlist,
-            commands::delete_imported_playlist,
-            // Track stats commands
-            commands::refresh_track_stats,
-            commands::get_server_play_counts,
-            // Developer commands
-            commands::get_developer_info,
-            commands::open_data_directory,
-            commands::open_cache_directory,
-            commands::clear_failed_sync_operations,
-            commands::send_test_notification,
-            // Telemetry get/set/probe are tauri-plugin-telemetry's own
-            // commands, registered by its `.plugin(...)` call above — never
-            // listed here.
-        ]))
+        .invoke_handler(tauri_plugin_telemetry::invoke_handler(
+            tauri::generate_handler![
+                // Jellyfin connection commands
+                commands::login_jellyfin,
+                commands::quick_connect_check,
+                commands::quick_connect_start,
+                commands::quick_connect_status,
+                commands::quick_connect_complete,
+                commands::connect_jellyfin, // deprecated: API key auth
+                commands::disconnect_jellyfin,
+                commands::get_jellyfin_status,
+                commands::test_jellyfin_connection,
+                // OpenSubsonic connection
+                commands::login_subsonic,
+                commands::disconnect_subsonic,
+                // Dual-backend toggle + per-backend status
+                commands::set_active_backend,
+                commands::get_media_backends,
+                // Library commands
+                commands::get_library_albums,
+                commands::get_library_artists,
+                commands::get_album_tracks,
+                commands::get_track_lyrics,
+                commands::get_track_waveform,
+                commands::get_artist_albums,
+                commands::search_library,
+                commands::sync_library,
+                commands::get_stream_url,
+                commands::get_artwork_url,
+                // Cache commands
+                commands::get_cached_albums,
+                commands::get_recently_added_albums,
+                commands::get_cached_artist_albums,
+                commands::get_cached_tracks,
+                commands::get_all_cached_tracks,
+                commands::get_cached_artists,
+                commands::search_cached_library,
+                commands::get_cache_stats,
+                commands::get_pending_sync_operations,
+                commands::get_genre_stats,
+                commands::query_library_view,
+                commands::query_tracks,
+                // Playback commands
+                commands::play_track,
+                commands::play_context,
+                commands::pause,
+                commands::resume,
+                commands::seek,
+                commands::set_volume,
+                commands::get_playback_state,
+                // Queue commands
+                commands::get_queue,
+                commands::add_to_queue,
+                commands::clear_queue,
+                commands::remove_from_queue,
+                commands::reorder_queue,
+                commands::jump_to_queue_index,
+                commands::skip_next,
+                commands::skip_previous,
+                // Shuffle and repeat
+                commands::set_shuffle,
+                commands::set_repeat,
+                // Device selection
+                commands::get_output_devices,
+                commands::set_output_device,
+                // Equalizer commands
+                commands::get_eq_presets,
+                commands::get_eq_status,
+                commands::set_eq_enabled,
+                commands::set_eq_preset,
+                commands::set_eq_bands,
+                commands::save_eq_profile,
+                commands::delete_eq_profile,
+                commands::get_eq_preset_info,
+                commands::reset_eq,
+                // Fade on pause/stop
+                commands::set_fade_settings,
+                // MiniPlayer
+                commands::toggle_mini_player,
+                commands::open_mini_player,
+                commands::close_mini_player,
+                commands::set_mini_always_on_top,
+                // Scrobbling commands
+                commands::scrobble_track,
+                commands::skip_track,
+                commands::sync_scrobbles,
+                commands::get_sync_status,
+                commands::get_listening_history,
+                commands::connect_music_service,
+                commands::disconnect_music_service,
+                commands::get_music_service_status,
+                commands::test_music_service_connection,
+                // Settings commands
+                commands::get_settings,
+                commands::update_settings,
+                commands::get_app_info,
+                // AI Playlists
+                commands::set_llm_api_key,
+                commands::clear_llm_api_key,
+                commands::test_llm_connection,
+                commands::generate_ai_playlist,
+                commands::quit_app,
+                commands::set_launch_on_login,
+                // Download commands
+                commands::download_track,
+                commands::download_album,
+                commands::cancel_download,
+                commands::pause_downloads,
+                commands::resume_downloads,
+                commands::get_download_queue,
+                commands::get_download_state,
+                commands::clear_completed_downloads,
+                commands::get_cache_settings,
+                commands::set_cache_settings,
+                commands::get_keep_library_offline,
+                commands::set_keep_library_offline,
+                commands::clear_cache,
+                commands::get_downloaded_tracks,
+                commands::remove_downloaded_track,
+                // Jellyfin playlist commands
+                commands::get_jellyfin_playlists,
+                commands::get_jellyfin_playlist,
+                commands::get_cached_jellyfin_playlist,
+                commands::create_jellyfin_playlist,
+                commands::rename_jellyfin_playlist,
+                commands::delete_jellyfin_playlist,
+                commands::add_tracks_to_jellyfin_playlist,
+                commands::remove_tracks_from_jellyfin_playlist,
+                commands::move_jellyfin_playlist_item,
+                // Shared/imported playlist commands
+                commands::import_playlist,
+                commands::import_playlist_from_jellyfin_link,
+                commands::get_imported_playlists,
+                commands::get_imported_playlist,
+                commands::delete_imported_playlist,
+                // Track stats commands
+                commands::refresh_track_stats,
+                commands::get_server_play_counts,
+                // Developer commands
+                commands::get_developer_info,
+                commands::open_data_directory,
+                commands::open_cache_directory,
+                commands::clear_failed_sync_operations,
+                commands::send_test_notification,
+                // Telemetry get/set/probe are tauri-plugin-telemetry's own
+                // commands, registered by its `.plugin(...)` call above — never
+                // listed here.
+            ],
+        ))
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
         .run(|app_handle, event| {
             desktop_shell::window::on_run_event_with(app_handle, &event, window::show_active);
             if let tauri::RunEvent::Exit = event {
+                #[cfg(windows)]
+                media_keys::shutdown(app_handle);
+
                 // Tauri exits without unwinding managed state, so nothing
                 // drops the engine: without an explicit shutdown the mpv
                 // subprocess outlives the app and keeps playing.
                 if let Ok(guard) = app_handle.state::<AppState>().audio.try_read()
-                    && let Some(handle) = guard.as_ref() {
-                        handle.shutdown();
-                        std::thread::sleep(std::time::Duration::from_millis(300));
-                    }
+                    && let Some(handle) = guard.as_ref()
+                {
+                    handle.shutdown();
+                    std::thread::sleep(std::time::Duration::from_millis(300));
+                }
                 // `tauri_plugin_telemetry`'s own `on_event` hook takes and
                 // drops the Guard on this same event, flushing the batch
                 // processors — nothing left for this arm to do for telemetry.
@@ -790,32 +730,8 @@ fn emit_download_event(app: &tauri::AppHandle, event: DownloadEvent) {
 
 /// Emit an audio event to the frontend.
 fn emit_audio_event(app: &tauri::AppHandle, event: AudioEvent) {
-    // Feed the macOS system Now Playing surface (Control Center / menu-bar /
-    // lock screen) with full metadata + artwork + position, and keep media keys
-    // routed. Per Apple, updating on every state change is sufficient for
-    // the scrubber; the artwork path is resolved from the on-disk cache.
-    #[cfg(target_os = "macos")]
-    if let AudioEvent::StateChanged {
-        current_track,
-        is_playing,
-        current_time_ms,
-        duration_ms,
-        ..
-    } = &event
-    {
-        let artwork_path = current_track.as_ref().and_then(|t| {
-            app.try_state::<AppState>().and_then(|s| {
-                crate::artwork::cached_artwork_path(&s.artwork_cache_dir, &t.album_jellyfin_id)
-            })
-        });
-        media_keys::update_now_playing(
-            current_track.as_ref(),
-            *is_playing,
-            *current_time_ms,
-            *duration_ms,
-            artwork_path.as_deref(),
-        );
-    }
+    #[cfg(any(target_os = "macos", windows))]
+    media_keys::update_now_playing(app, &event);
 
     // Keep the system tray in sync with the current track.
     if let AudioEvent::StateChanged {

@@ -25,20 +25,9 @@ pub fn keep_library_offline(db: &Database) -> bool {
 
 /// Free bytes on the volume holding `path`.
 pub fn free_disk_bytes(path: &Path) -> Result<u64, AppError> {
-    let c_path = std::ffi::CString::new(path.as_os_str().as_encoded_bytes())
-        .map_err(|e| AppError::InvalidOperation(e.to_string()))?;
-    // SAFETY: `statvfs` writes into the zeroed struct and reads a NUL-terminated path.
-    let stat = unsafe {
-        let mut stat: libc::statvfs = std::mem::zeroed();
-        if libc::statvfs(c_path.as_ptr(), &mut stat) != 0 {
-            return Err(AppError::InvalidOperation(format!(
-                "Could not read free disk space: {}",
-                std::io::Error::last_os_error()
-            )));
-        }
-        stat
-    };
-    Ok(stat.f_bavail as u64 * stat.f_frsize as u64)
+    fs4::available_space(path).map_err(|error| {
+        AppError::InvalidOperation(format!("Could not read free disk space: {error}"))
+    })
 }
 
 /// What downloading the rest of the library needs, against the disk.

@@ -1,0 +1,9 @@
+{
+  "bundle": {
+    "resources": {
+      "target/windows-mpv/mpv.exe": "mpv/mpv.exe",
+      "target/windows-mpv/LICENSE.GPL": "mpv/LICENSE.GPL",
+      "target/windows-mpv/Copyright": "mpv/Copyright"
+    }
+  }
+}

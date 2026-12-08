@@ -15,7 +15,6 @@
 //! - `mpv_playback` - Track loading, seeking, gapless queue management
 
 use std::collections::VecDeque;
-use std::process::Child;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -27,7 +26,10 @@ use serde_json::Value;
 use super::mpv_commands::{apply_eq, handle_command, restart_mpv};
 use super::mpv_events::handle_mpv_event;
 use super::mpv_ipc::MpvIpc;
-use super::mpv_process::{connect_to_mpv, get_socket_path, setup_property_observers, spawn_mpv};
+use super::mpv_process::{
+    MpvChild, cleanup_endpoint, connect_to_mpv, get_socket_path, setup_property_observers,
+    spawn_mpv,
+};
 use super::types::{AudioCommand, AudioEvent, QueueEntrySource, RepeatMode, ReplayGainSettings};
 use crate::models::Track;
 
@@ -629,7 +631,7 @@ fn run_audio_engine<F>(
     super::mpv_process::reap_orphaned_mpv();
 
     let socket_path = get_socket_path();
-    let mut mpv_process: Option<Child> = None;
+    let mut mpv_process: Option<MpvChild> = None;
     let mut mpv: Option<MpvIpc> = None;
     let mut state = EngineState::default();
     let mut last_progress_update = Instant::now();
@@ -782,7 +784,7 @@ fn run_audio_engine<F>(
     if let Some(mut child) = mpv_process {
         let _ = child.wait();
     }
-    let _ = std::fs::remove_file(&socket_path);
+    cleanup_endpoint(&socket_path);
 
     tracing::info!("Audio engine stopped");
 }

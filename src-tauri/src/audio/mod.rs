@@ -33,7 +33,7 @@ mod types;
 /// track, artist or URL), so a silent stop shows its cause in Loki.
 pub(crate) const TARGET: &str = "bragi::audio";
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod engine_tests;
 
 #[cfg(target_os = "macos")]
