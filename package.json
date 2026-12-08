@@ -1,6 +1,6 @@
 {
 	"name": "bragi",
-	"version": "2026.12.1",
+	"version": "2026.12.2",
 	"description": "The desktop player for your own Jellyfin or OpenSubsonic music server, browsable even offline",
 	"type": "module",
 	"packageManager": "pnpm@10.28.0",
