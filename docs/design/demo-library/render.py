@@ -2,13 +2,13 @@
 
 Runs the real front end (vite dev) in headless WebKit with a mocked Tauri IPC
 backend that answers from showcase.py, serving each album's own cover from
-docs/branding/showcase/art/. Output: docs/branding/screenshot-*.png
+docs/design/showcase/art/. Output: docs/design/screenshot-*.png
 
 From the repo root, with node_modules installed:
 
   PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=1 nix shell --impure --expr \
     'with import (builtins.getFlake "nixpkgs") {}; python3.withPackages (p: [p.playwright])' \
-    -c python3 docs/branding/demo-library/render.py
+    -c python3 docs/design/demo-library/render.py
 
 The window is captured at 1440x900 and 2x, then framed, inset 48px, in a
 transparent 1536x996 canvas drawn at 1.2x: 1843 px wide, twice the README's 900. The invented library (library.py, art.py) stays the layout sweep's.
@@ -30,7 +30,7 @@ sys.path.insert(0, str(HERE))
 import showcase  # noqa: E402
 
 ROOT = HERE.parents[2]
-OUT = ROOT / "docs" / "branding"
+OUT = ROOT / "docs" / "design"
 MAC_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15"
 
 WIN_W, WIN_H, MARGIN, DPR = 1440, 900, 48, 2

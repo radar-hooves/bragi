@@ -22,7 +22,7 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-DEMO = ROOT / "docs" / "branding" / "demo-library"
+DEMO = ROOT / "docs" / "design" / "demo-library"
 sys.path.insert(0, str(DEMO))
 import art  # noqa: E402
 import library  # noqa: E402

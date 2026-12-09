@@ -1,7 +1,7 @@
 """The README's library: real albums whose covers and music are free to publish.
 
-Read from docs/branding/showcase/manifest.json, each album's licence and source
-in docs/branding/showcase/CREDITS.md. An artist's image is the cover of their
+Read from docs/design/showcase/manifest.json, each album's licence and source
+in docs/design/showcase/credits.md. An artist's image is the cover of their
 first album, as a server with no artist photo shows it.
 """
 
