@@ -20,7 +20,7 @@
 </div>
 
 <div align="center">
-<img src="docs/branding/screenshot-albums-grid.png" alt="Bragi's album grid, with the album that is playing shown in the sidebar" width="900" />
+<img src="docs/design/screenshot-albums-grid.png" alt="Bragi's album grid, with the album that is playing shown in the sidebar" width="900" />
 </div>
 
 You keep your music on your own server, tagged the way you like it. Bragi is the
@@ -101,7 +101,7 @@ until the service accepts it.
 </table>
 
 <div align="center">
-<img src="docs/branding/screenshot-column-browser.png" width="900" alt="The column browser: an artist and album chosen, with that album's songs listed below" />
+<img src="docs/design/screenshot-column-browser.png" width="900" alt="The column browser: an artist and album chosen, with that album's songs listed below" />
 </div>
 
 ---
@@ -175,7 +175,7 @@ through connecting your server, scrobbling and offline listening.
 | -------------------------------------------------- | ------------------------------------------------------------------ |
 | [Getting Started](docs/getting-started.md)         | Connecting a server, scrobbling, downloads, Offline Mode, updates |
 | [Changelog](CHANGELOG.md)                          | What changed in each release                                       |
-| [Screenshot credits](docs/branding/showcase/CREDITS.md) | The freely licensed albums the screenshots show               |
+| [Screenshot credits](docs/design/showcase/credits.md) | The freely licensed albums the screenshots show               |
 
 ---
 
@@ -219,7 +219,7 @@ cargo test --manifest-path src-tauri/Cargo.toml
 
 _Named after Bragi, the Norse god of poetry and song. Its emblem is the Tónlist rune; *tónlist* is Icelandic for "music"._
 
-Built on [Tauri](https://tauri.app/), [mpv](https://mpv.io/), [Svelte](https://svelte.dev/) and [SQLite](https://sqlite.org/). The albums in the screenshots are by independent artists who release their music freely: [see who](docs/branding/showcase/CREDITS.md).
+Built on [Tauri](https://tauri.app/), [mpv](https://mpv.io/), [Svelte](https://svelte.dev/) and [SQLite](https://sqlite.org/). The albums in the screenshots are by independent artists who release their music freely: [see who](docs/design/showcase/credits.md).
 
 <sub><a href="LICENSE">MIT Licence</a> · <a href="https://github.com/radar-hooves/bragi/issues">Report a bug</a> · <a href="CHANGELOG.md">Changelog</a></sub>
 

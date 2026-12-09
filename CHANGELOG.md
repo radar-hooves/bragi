@@ -80,7 +80,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 ### Fixed
 
 - In a narrow Settings window or at 130% UI zoom, the Disconnect button and the server and telemetry address fields no longer run off the edge of their card; they wrap beneath their label.
-- At small window sizes and at 130% UI zoom, the artist name, "N albums, M songs" line and Play, Shuffle and Download buttons no longer sit on top of each other (the name now clamps to two lines and the buttons drop below it), the top bar folds its controls at the right width under zoom, the full-screen player's transport stays on screen in a short window, and the sidebar, album grids, column browser and settings fields give way instead of overflowing. A layout sweep (`docs/branding/demo-library/sweep.py`) now checks every view at eight window sizes for overlap, overflow and clipping.
+- At small window sizes and at 130% UI zoom, the artist name, "N albums, M songs" line and Play, Shuffle and Download buttons no longer sit on top of each other (the name now clamps to two lines and the buttons drop below it), the top bar folds its controls at the right width under zoom, the full-screen player's transport stays on screen in a short window, and the sidebar, album grids, column browser and settings fields give way instead of overflowing. A layout sweep (`docs/design/demo-library/sweep.py`) now checks every view at eight window sizes for overlap, overflow and clipping.
 
 ## [2026.10.8] - 15/10/2026
 
