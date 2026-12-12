@@ -14,7 +14,6 @@
 		"lint:css:fix": "stylelint --fix \"src/**/*.css\"",
 		"lint:drift": "node scripts/check-ui-drift.mjs",
 		"lint:design": "node scripts/check-design-craft.mjs",
-		"lint:design:live": "node scripts/check-design-craft.mjs --live",
 		"test": "vitest run",
 		"test:run": "vitest run",
 		"test:watch": "vitest",
@@ -28,10 +27,8 @@
 		"@tauri-apps/plugin-process": "^2.4.0",
 		"@tauri-apps/plugin-updater": "^2.14.1",
 		"bits-ui": "^2.21.0",
-		"clsx": "^2.1.1",
 		"mode-watcher": "^1.1.0",
-		"svelte-sonner": "^1.2.3",
-		"tailwind-merge": "^3.6.0"
+		"svelte-sonner": "^1.2.3"
 	},
 	"devDependencies": {
 		"@internationalized/date": "^3.12.0",
@@ -58,6 +55,9 @@
 		"vitest": "^5.1.0"
 	},
 	"pnpm": {
+		"ignoredOptionalDependencies": [
+			"puppeteer"
+		],
 		"comment": "Security overrides for transitive dev/build deps (all patched within their compatible major — a bare >= would jump majors, e.g. cookie 2.x drops the `parse` export SvelteKit needs).",
 		"overrides": {
 			"postcss@<8.5.18": "^8.5.18",
