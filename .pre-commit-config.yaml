@@ -77,6 +77,14 @@ repos:
         files: '^HANDOFF\.html$'
         pass_filenames: true
 
+      - id: check-docs
+        name: 'governance - docs/ keeps one shape'
+        entry: |-
+          bash -c 'command -v "$0" >/dev/null || { echo "$0 is not on this machine, so this gate did not run"; exit 0; }; exec "$0" "$@"' household-precommit-docs
+        language: system
+        files: '(^docs/|\.md$)'
+        pass_filenames: false
+
       - id: check-handoff-closed-trailer
         name: 'governance - Handoff removals name their ids'
         entry: |-
