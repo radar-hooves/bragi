@@ -117,6 +117,7 @@
   .album-list {
     display: flex;
     flex-direction: column;
+
     /* height:100% + overflow-y:auto only engages as a real scroll container
        when an ancestor gives it a bounded height (LibraryContent's albums
        section); embedded in a naturally-flowing page (search results) this

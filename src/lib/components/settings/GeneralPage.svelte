@@ -276,7 +276,7 @@
     color: rgb(var(--p11-overlay-rgb));
     font-size: var(--font-size-sm);
     font-weight: var(--font-weight-bold);
-    text-shadow: 0 1px 2px rgb(var(--p11-shade-rgb) / 0.3);
+    text-shadow: 0 1px 2px rgb(var(--p11-shade-rgb) / 30%);
   }
 
   .always {

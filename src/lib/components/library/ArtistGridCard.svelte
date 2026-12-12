@@ -119,13 +119,14 @@
     transition:
       background-color var(--transition-normal),
       transform var(--transition-spring);
+
     /* Skip rendering when off-screen for better scroll performance */
     content-visibility: auto;
     contain-intrinsic-size: 0 220px; /* Approximate height */
   }
 
   .artist-card:hover {
-    background-color: rgb(var(--p11-overlay-rgb) / 0.04);
+    background-color: rgb(var(--p11-overlay-rgb) / 4%);
   }
 
   .artist-card:active {

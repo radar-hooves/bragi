@@ -535,9 +535,10 @@
     border-radius: 50%;
     cursor: pointer;
     transition: transform var(--transition-fast);
+
     /* Center the thumb on the track */
     margin-top: -5px; /* (14px - 4px) / 2 */
-    box-shadow: 0 0 0 3px var(--p11-bg-surface), 0 1px 3px rgb(var(--p11-shade-rgb) / 0.4);
+    box-shadow: 0 0 0 3px var(--p11-bg-surface), 0 1px 3px rgb(var(--p11-shade-rgb) / 40%);
   }
 
   .eq-slider::-webkit-slider-thumb:hover {
@@ -552,7 +553,7 @@
     border-radius: 50%;
     cursor: pointer;
     transition: transform var(--transition-fast);
-    box-shadow: 0 0 0 3px var(--p11-bg-surface), 0 1px 3px rgb(var(--p11-shade-rgb) / 0.4);
+    box-shadow: 0 0 0 3px var(--p11-bg-surface), 0 1px 3px rgb(var(--p11-shade-rgb) / 40%);
   }
 
   .eq-slider::-moz-range-thumb:hover {
@@ -614,7 +615,6 @@
     border: 1px solid transparent;
     border-radius: var(--radius-sm);
     appearance: textfield;
-    -moz-appearance: textfield;
   }
 
   .band-value:hover {
@@ -629,7 +629,7 @@
 
   .band-value::-webkit-outer-spin-button,
   .band-value::-webkit-inner-spin-button {
-    -webkit-appearance: none;
+    appearance: none;
     margin: 0;
   }
 

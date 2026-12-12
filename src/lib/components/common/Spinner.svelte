@@ -49,10 +49,12 @@
       stroke-dasharray: 1 62.8;
       stroke-dashoffset: 0;
     }
+
     50% {
       stroke-dasharray: 31.4 31.4;
       stroke-dashoffset: -15.7;
     }
+
     100% {
       stroke-dasharray: 1 62.8;
       stroke-dashoffset: -62.8;

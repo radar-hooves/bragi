@@ -3,5 +3,3 @@
 #
 # Skeleton-owned files Bragi keeps its own version of (v2026.11.57 stamp). Each is
 # a departure from the template; .template-parity.json hashes them as they stand.
-
-parity:stylelint.config.js  2026-11-16  until:2026-12-16  radar-hooves/bragi#1  # template's style rules flag 329 existing findings (278 autofixable); adopting them is a separate pass

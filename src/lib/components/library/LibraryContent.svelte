@@ -209,6 +209,7 @@
 
   .artist-split-pane { display: flex; height: 100%; gap: var(--space-md); }
   .artist-list-panel { width: clamp(9rem, 35%, 250px); flex-shrink: 0; overflow: hidden; }
+
   /* ArtistView's own .albums-content scrolls itself — this must not
      also scroll, or the nested overflow containers fight over the wheel. */
   .artist-detail-panel { flex: 1; min-width: 0; overflow: hidden; }
@@ -228,15 +229,15 @@
 
   .retry-btn {
     padding: var(--space-sm) var(--space-lg);
-    background-color: rgb(var(--p11-overlay-rgb) / 0.08);
-    border: 1px solid rgb(var(--p11-overlay-rgb) / 0.1);
+    background-color: rgb(var(--p11-overlay-rgb) / 8%);
+    border: 1px solid rgb(var(--p11-overlay-rgb) / 10%);
     border-radius: var(--radius-full);
     color: var(--p11-text-primary);
     font-size: var(--font-size-md); font-family: var(--font-family);
     cursor: pointer;
     transition: background-color var(--transition-fast), border-color var(--transition-fast);
   }
-  .retry-btn:hover { background-color: rgb(var(--p11-overlay-rgb) / 0.12); border-color: rgb(var(--p11-overlay-rgb) / 0.15); }
+  .retry-btn:hover { background-color: rgb(var(--p11-overlay-rgb) / 12%); border-color: rgb(var(--p11-overlay-rgb) / 15%); }
 
   .empty-title { font-size: var(--font-size-xl); font-weight: var(--font-weight-semibold); color: var(--p11-text-primary); margin-bottom: var(--space-sm); }
   .empty-description { max-width: 400px; color: var(--p11-text-secondary); line-height: var(--line-height-normal); }

@@ -162,7 +162,7 @@
     gap: var(--space-xs);
     padding: var(--space-xs) var(--space-sm);
     background: transparent;
-    border: 1px solid rgb(var(--p11-overlay-rgb) / 0.1);
+    border: 1px solid rgb(var(--p11-overlay-rgb) / 10%);
     border-radius: var(--p11-radius-sm);
     color: var(--p11-text-muted);
     font-size: var(--font-size-xs);
@@ -175,9 +175,9 @@
   }
 
   .clear-btn:hover {
-    background-color: rgb(var(--p11-overlay-rgb) / 0.05);
+    background-color: rgb(var(--p11-overlay-rgb) / 5%);
     color: var(--p11-text-secondary);
-    border-color: rgb(var(--p11-overlay-rgb) / 0.15);
+    border-color: rgb(var(--p11-overlay-rgb) / 15%);
   }
 
   .list-container {
@@ -222,7 +222,7 @@
   .confirm-overlay {
     position: fixed;
     inset: 0;
-    background-color: rgb(var(--p11-shade-rgb) / 0.6);
+    background-color: rgb(var(--p11-shade-rgb) / 60%);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -231,11 +231,11 @@
 
   .confirm-dialog {
     background-color: var(--p11-surface);
-    border: 1px solid rgb(var(--p11-overlay-rgb) / 0.1);
+    border: 1px solid rgb(var(--p11-overlay-rgb) / 10%);
     border-radius: var(--p11-radius-lg);
     padding: var(--space-xl);
     max-width: 360px;
-    box-shadow: 0 8px 32px rgb(var(--p11-shade-rgb) / 0.4);
+    box-shadow: 0 8px 32px rgb(var(--p11-shade-rgb) / 40%);
   }
 
   .confirm-title {
@@ -268,13 +268,13 @@
   }
 
   .confirm-btn.cancel {
-    background: rgb(var(--p11-overlay-rgb) / 0.08);
-    border: 1px solid rgb(var(--p11-overlay-rgb) / 0.1);
+    background: rgb(var(--p11-overlay-rgb) / 8%);
+    border: 1px solid rgb(var(--p11-overlay-rgb) / 10%);
     color: var(--p11-text-primary);
   }
 
   .confirm-btn.cancel:hover {
-    background: rgb(var(--p11-overlay-rgb) / 0.12);
+    background: rgb(var(--p11-overlay-rgb) / 12%);
   }
 
   .confirm-btn.destructive {

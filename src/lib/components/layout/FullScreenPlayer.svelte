@@ -268,7 +268,7 @@
               min="0"
               max="100"
               value={getProgress()}
-              style="--progress: {getProgress()}%"
+              style:--progress="{getProgress()}%"
               oninput={handleSeek}
               aria-label="Seek"
             />
@@ -332,7 +332,7 @@
             min="0"
             max="100"
             value={getPlaybackState().volume * 100}
-            style="--progress: {getPlaybackState().volume * 100}%"
+            style:--progress="{getPlaybackState().volume * 100}%"
             oninput={handleVolume}
             aria-label="Volume"
           />
@@ -410,6 +410,7 @@
     z-index: 200;
     overflow: hidden;
     color: var(--p11-text-primary);
+
     /* Kept mounted (so the blurred backdrop layer stays warm on the GPU); only
        opacity flips on open, which composites instantly instead of building and
        blurring the layer at the moment the user opens it. */
@@ -428,6 +429,7 @@
     position: absolute;
     top: 50%;
     left: 50%;
+
     /* Blur a heavily DOWN-SCALED copy of the art, then scale it up. Blur cost is
        ~ pixels x radius, so blurring at ~32% size costs ~1/10th of a full-size
        blur — this is what makes the overlay open smoothly on WebKitGTK. The 3D
@@ -444,12 +446,13 @@
   .fsp-scrim {
     position: absolute;
     inset: 0;
+
     /* Plain gradient overlay only — NO backdrop-filter (very expensive on
        WebKitGTK: it re-samples everything behind it every frame). */
     background: radial-gradient(
       ellipse at 30% 40%,
-      rgb(var(--p11-shade-rgb) / 0.35),
-      rgb(var(--p11-shade-rgb) / 0.72)
+      rgb(var(--p11-shade-rgb) / 35%),
+      rgb(var(--p11-shade-rgb) / 72%)
     );
   }
 
@@ -465,14 +468,14 @@
     height: 40px;
     border: none;
     border-radius: var(--radius-full);
-    background: rgb(var(--p11-overlay-rgb) / 0.1);
+    background: rgb(var(--p11-overlay-rgb) / 10%);
     color: rgb(var(--p11-overlay-rgb));
     cursor: pointer;
     transition: background var(--transition-fast);
   }
 
   .fsp-close:hover {
-    background: rgb(var(--p11-overlay-rgb) / 0.22);
+    background: rgb(var(--p11-overlay-rgb) / 22%);
   }
 
   .fsp-body {
@@ -488,6 +491,7 @@
   }
 
   /* ── Left column ─────────────────────────────────────────────── */
+
   /* The column fills the window's height; the cover gives up height first, so the
      transport never runs off a short window. */
   .fsp-left {
@@ -512,7 +516,7 @@
     width: min(100%, max(8rem, calc(100cqh - 27rem)));
     border-radius: var(--p11-radius-lg, 12px);
     overflow: hidden;
-    box-shadow: 0 30px 60px rgb(var(--p11-shade-rgb) / 0.5);
+    box-shadow: 0 30px 60px rgb(var(--p11-shade-rgb) / 50%);
   }
 
   .fsp-art img {
@@ -525,7 +529,7 @@
   .fsp-art img.fsp-art-placeholder {
     object-fit: contain;
     padding: 22%;
-    background: rgb(var(--p11-overlay-rgb) / 0.06);
+    background: rgb(var(--p11-overlay-rgb) / 6%);
   }
 
   .fsp-info {
@@ -543,7 +547,7 @@
   .fsp-artist {
     margin: 4px 0 0;
     font-size: var(--font-size-md);
-    color: rgb(var(--p11-overlay-rgb) / 0.7);
+    color: rgb(var(--p11-overlay-rgb) / 70%);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -554,7 +558,7 @@
     display: flex;
     align-items: center;
     gap: var(--space-sm);
-    color: rgb(var(--p11-overlay-rgb) / 0.7);
+    color: rgb(var(--p11-overlay-rgb) / 70%);
   }
 
   .fsp-time {
@@ -574,8 +578,8 @@
       to right,
       var(--p11-accent) 0%,
       var(--p11-accent) var(--progress, 0%),
-      rgb(var(--p11-overlay-rgb) / 0.22) var(--progress, 0%),
-      rgb(var(--p11-overlay-rgb) / 0.22) 100%
+      rgb(var(--p11-overlay-rgb) / 22%) var(--progress, 0%),
+      rgb(var(--p11-overlay-rgb) / 22%) 100%
     );
     cursor: pointer;
   }
@@ -614,7 +618,7 @@
   }
 
   .fsp-mode {
-    color: rgb(var(--p11-overlay-rgb) / 0.6);
+    color: rgb(var(--p11-overlay-rgb) / 60%);
   }
 
   .fsp-mode.active {
@@ -675,6 +679,7 @@
 
   .fsp-line {
     margin: 0;
+
     /* Leaves headroom for the active line's 1.14x scale below so it never
        overflows the column and gets clipped instead of wrapping. */
     max-width: calc(100% / 1.14);
@@ -682,7 +687,7 @@
     font-size: clamp(1.35rem, 2.3vw, 2.1rem);
     font-weight: 700;
     line-height: 1.28;
-    color: rgb(var(--p11-overlay-rgb) / 0.38);
+    color: rgb(var(--p11-overlay-rgb) / 38%);
     transform-origin: left center;
     transition:
       color var(--transition-medium, 200ms) ease,
@@ -690,7 +695,7 @@
   }
 
   .fsp-line.passed {
-    color: rgb(var(--p11-overlay-rgb) / 0.28);
+    color: rgb(var(--p11-overlay-rgb) / 28%);
   }
 
   /* The currently-sung line: bright accent, clearly larger (a GPU transform, so
@@ -698,11 +703,11 @@
   .fsp-line.active {
     color: var(--p11-accent);
     transform: scale(1.14);
-    text-shadow: 0 2px 26px rgb(var(--p11-shade-rgb) / 0.5);
+    text-shadow: 0 2px 26px rgb(var(--p11-shade-rgb) / 50%);
   }
 
   .fsp-lyrics-note {
-    color: rgb(var(--p11-overlay-rgb) / 0.6);
+    color: rgb(var(--p11-overlay-rgb) / 60%);
     font-size: var(--font-size-md);
   }
 
@@ -717,9 +722,9 @@
     align-items: center;
     gap: 2px;
     padding: 4px;
-    background: rgb(var(--p11-shade-rgb) / 0.4);
+    background: rgb(var(--p11-shade-rgb) / 40%);
     backdrop-filter: blur(10px);
-    border: 1px solid rgb(var(--p11-overlay-rgb) / 0.14);
+    border: 1px solid rgb(var(--p11-overlay-rgb) / 14%);
     border-radius: var(--p11-radius-md);
     opacity: 0.55;
     transition: opacity var(--transition-fast);
@@ -739,14 +744,14 @@
     background: transparent;
     border: none;
     border-radius: var(--p11-radius-sm);
-    color: rgb(var(--p11-overlay-rgb) / 0.85);
+    color: rgb(var(--p11-overlay-rgb) / 85%);
     cursor: pointer;
     transition: background-color var(--transition-fast);
   }
 
   .fsp-offset-btn:hover {
-    background: rgb(var(--p11-overlay-rgb) / 0.14);
-    color: rgb(var(--p11-overlay-rgb) / 1);
+    background: rgb(var(--p11-overlay-rgb) / 14%);
+    color: rgb(var(--p11-overlay-rgb) / 100%);
   }
 
   .fsp-offset-value {
@@ -754,7 +759,7 @@
     padding: 0 var(--space-xs);
     background: transparent;
     border: none;
-    color: rgb(var(--p11-overlay-rgb) / 0.85);
+    color: rgb(var(--p11-overlay-rgb) / 85%);
     font: inherit;
     font-size: var(--font-size-sm);
     font-variant-numeric: tabular-nums;
@@ -763,7 +768,7 @@
   }
 
   .fsp-offset-value:hover {
-    color: rgb(var(--p11-overlay-rgb) / 1);
+    color: rgb(var(--p11-overlay-rgb) / 100%);
     text-decoration: underline;
   }
 
@@ -776,10 +781,12 @@
       gap: var(--space-lg);
       padding: var(--space-2xl) var(--space-lg) var(--space-lg);
     }
+
     .fsp-left {
       max-width: 320px;
       margin: 0 auto;
     }
+
     .fsp-art {
       max-width: 240px;
       margin: 0 auto;

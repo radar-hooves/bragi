@@ -225,7 +225,7 @@
     gap: var(--space-lg);
     padding-bottom: var(--space-xl);
     margin-bottom: var(--space-xl);
-    border-bottom: 1px solid rgb(var(--p11-overlay-rgb) / 0.04);
+    border-bottom: 1px solid rgb(var(--p11-overlay-rgb) / 4%);
   }
 
   .album-section:last-child {
@@ -237,6 +237,7 @@
   .album-artwork-container {
     position: relative;
     width: var(--sidebar-width);
+
     /* Stretch to match content height - critical for sticky to work */
     align-self: stretch;
   }
@@ -351,7 +352,7 @@
     content: '';
     flex: 1;
     height: 1px;
-    background-color: rgb(var(--p11-overlay-rgb) / 0.06);
+    background-color: rgb(var(--p11-overlay-rgb) / 6%);
   }
 
   .track-row {
@@ -367,7 +368,7 @@
   }
 
   .track-row:hover {
-    background-color: rgb(var(--p11-overlay-rgb) / 0.04);
+    background-color: rgb(var(--p11-overlay-rgb) / 4%);
   }
 
   .track-row:focus-visible {
@@ -439,6 +440,7 @@
     100% {
       transform: scaleY(0.4);
     }
+
     50% {
       transform: scaleY(1);
     }

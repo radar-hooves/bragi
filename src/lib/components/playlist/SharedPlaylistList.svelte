@@ -133,8 +133,7 @@
     list-style: none;
     margin: 0;
     padding: 0;
-    overflow-y: auto;
-    overflow-x: hidden;
+    overflow: hidden auto;
     width: 100%;
     display: flex;
     flex-direction: column;

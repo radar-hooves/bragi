@@ -94,8 +94,8 @@
     align-items: center;
     gap: var(--space-md);
     padding: var(--space-md) var(--space-lg);
-    background-color: rgb(var(--p11-overlay-rgb) / 0.03);
-    border: 1px solid rgb(var(--p11-overlay-rgb) / 0.04);
+    background-color: rgb(var(--p11-overlay-rgb) / 3%);
+    border: 1px solid rgb(var(--p11-overlay-rgb) / 4%);
     border-radius: var(--p11-radius-md);
     text-align: left;
   }
@@ -134,6 +134,7 @@
     align-items: center;
     gap: var(--space-sm);
     padding: 10px var(--space-xl);
+
     /* Derived from the accent, not a fixed blue: the second stop used to stay
        blue whatever accent was configured. */
     background: linear-gradient(

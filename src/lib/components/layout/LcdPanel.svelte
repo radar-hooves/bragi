@@ -141,7 +141,7 @@
         min="0"
         max="100"
         value={getProgress()}
-        style="--progress: {getProgress()}%"
+        style:--progress="{getProgress()}%"
         oninput={onSeek}
         aria-label="Seek"
       />
@@ -155,6 +155,7 @@
 
 <style>
   /* ── LCD display panel ───────────────────────────────────────── */
+
   /* The top bar's middle column, which sets its width (PlayerBar). */
   .lcd-panel {
     container-type: inline-size;
@@ -200,12 +201,12 @@
   .lcd-menu :global(.track-menu-trigger) {
     width: 22px;
     height: 22px;
-    background-color: rgb(var(--p11-shade-rgb) / 0.55);
+    background-color: rgb(var(--p11-shade-rgb) / 55%);
     color: rgb(var(--p11-overlay-rgb));
   }
 
   .lcd-menu :global(.track-menu-trigger:hover) {
-    background-color: rgb(var(--p11-shade-rgb) / 0.8);
+    background-color: rgb(var(--p11-shade-rgb) / 80%);
     color: rgb(var(--p11-overlay-rgb));
   }
 
@@ -216,7 +217,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgb(var(--p11-shade-rgb) / 0.45);
+    background: rgb(var(--p11-shade-rgb) / 45%);
     color: rgb(var(--p11-overlay-rgb));
     opacity: 0;
     transition: opacity var(--transition-fast);

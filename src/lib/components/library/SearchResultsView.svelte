@@ -113,7 +113,7 @@
     color: var(--p11-text-secondary);
     margin: 0 0 var(--space-sm) 0;
     padding-bottom: var(--space-xs);
-    border-bottom: 1px solid rgb(var(--p11-overlay-rgb) / 0.06);
+    border-bottom: 1px solid rgb(var(--p11-overlay-rgb) / 6%);
   }
 
   .state-container {

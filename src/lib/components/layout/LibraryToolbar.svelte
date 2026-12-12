@@ -250,7 +250,7 @@
   }
 
   .nav-btn:hover:not(:disabled) {
-    background-color: rgb(var(--p11-overlay-rgb) / 0.06);
+    background-color: rgb(var(--p11-overlay-rgb) / 6%);
     color: var(--p11-text-primary);
   }
 
@@ -273,7 +273,7 @@
     gap: var(--space-sm);
   }
 
-  @media (max-width: 640px) {
+  @media (width <= 640px) {
     .toolbar {
       flex-wrap: wrap;
     }
@@ -302,7 +302,7 @@
 
   .toolbar-icon-btn:hover {
     color: var(--p11-text-primary);
-    background-color: rgb(var(--p11-overlay-rgb) / 0.06);
+    background-color: rgb(var(--p11-overlay-rgb) / 6%);
   }
 
   .toolbar-icon-btn.active {
@@ -312,7 +312,7 @@
 
   .view-toggle {
     display: flex;
-    background-color: rgb(var(--p11-overlay-rgb) / 0.06);
+    background-color: rgb(var(--p11-overlay-rgb) / 6%);
     border-radius: var(--p11-radius-sm);
     padding: 2px;
   }
@@ -339,7 +339,7 @@
   }
 
   .view-toggle-btn.active {
-    background-color: rgb(var(--p11-overlay-rgb) / 0.1);
+    background-color: rgb(var(--p11-overlay-rgb) / 10%);
     color: var(--p11-text-primary);
   }
 
@@ -363,7 +363,7 @@
 
   .sort-select {
     appearance: none;
-    background: rgb(var(--p11-overlay-rgb) / 0.06);
+    background: rgb(var(--p11-overlay-rgb) / 6%);
     border: none;
     border-radius: var(--p11-radius-sm);
     padding: 6px 28px 6px 10px;
@@ -375,12 +375,12 @@
   }
 
   .sort-select:hover {
-    background: rgb(var(--p11-overlay-rgb) / 0.1);
+    background: rgb(var(--p11-overlay-rgb) / 10%);
   }
 
   .sort-select:focus {
     outline: none;
-    background: rgb(var(--p11-overlay-rgb) / 0.1);
+    background: rgb(var(--p11-overlay-rgb) / 10%);
   }
 
   .select-wrapper :global(.select-icon) {
@@ -393,7 +393,7 @@
   .toolbar-separator {
     width: 1px;
     height: 20px;
-    background-color: rgb(var(--p11-overlay-rgb) / 0.12);
+    background-color: rgb(var(--p11-overlay-rgb) / 12%);
     margin: 0 var(--space-xs);
   }
 
@@ -401,7 +401,7 @@
     width: 80px;
     height: 4px;
     appearance: none;
-    background: rgb(var(--p11-overlay-rgb) / 0.12);
+    background: rgb(var(--p11-overlay-rgb) / 12%);
     border-radius: var(--radius-full);
     cursor: pointer;
     outline: none;

@@ -226,12 +226,12 @@
     flex-direction: column;
     position: relative;
     width: var(--sidebar-width);
+
     /* Yields to the content on a narrow window, never below the collapsed rail. */
     max-width: max(var(--sidebar-collapsed-width), 38%);
     height: 100%;
     background-color: var(--p11-bg-surface);
     backdrop-filter: blur(20px) saturate(1.4);
-    -webkit-backdrop-filter: blur(20px) saturate(1.4);
     border-right: 1px solid var(--p11-border);
     transition: width var(--transition-normal);
   }
@@ -239,7 +239,6 @@
   /* Disable expensive backdrop-filter on Linux for performance */
   :global([data-platform='linux']) .sidebar {
     backdrop-filter: none;
-    -webkit-backdrop-filter: none;
   }
 
   .sidebar.dragging {
@@ -368,6 +367,7 @@
     display: flex;
     flex-direction: column;
     margin-top: auto;
+
     /* On a short window the artwork crops rather than push the nav out. */
     max-height: 45%;
     min-height: 0;
