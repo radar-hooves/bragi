@@ -371,9 +371,11 @@
   .track-list-container { display: flex; flex-direction: column; width: 100%; height: 100%; }
   .track-table { width: 100%; table-layout: fixed; border-collapse: collapse; border-spacing: 0; }
   .track-table-viewport { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; position: relative; }
+
   /* The viewport holds real DOM focus (roving keyboard nav); the focus ring
      shows on the active row itself (TrackRow's own :global(.active) rule). */
   .track-table-viewport:focus { outline: none; }
+
   /* One table for header + body: a sticky header shares the viewport's own
      scrollbar gutter with tbody, so their column widths can never drift apart
      the way two independently-laid-out tables did. Sticky lives on
@@ -416,11 +418,11 @@
     top: 25%;
     height: 50%;
     width: 1px;
-    background-color: rgb(var(--p11-overlay-rgb) / 0.08);
+    background-color: rgb(var(--p11-overlay-rgb) / 8%);
     transition: background-color var(--transition-fast);
   }
 
-  .col-header:hover::after { background-color: rgb(var(--p11-overlay-rgb) / 0.2); }
+  .col-header:hover::after { background-color: rgb(var(--p11-overlay-rgb) / 20%); }
 
   /* Reorder drop target, same accent-line language as PlaylistView's
      drag-to-reorder indicator. */

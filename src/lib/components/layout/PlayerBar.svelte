@@ -124,6 +124,7 @@
      an auto row lets the logo and artwork size the panel to their own pixels. */
   .top-bar {
     --side-reserve: 312px;
+
     position: relative;
     display: grid;
     grid-template-columns:
@@ -137,6 +138,7 @@
     background-color: var(--p11-bg-surface);
     border-bottom: 1px solid var(--p11-border);
     flex-shrink: 0;
+
     /* Enable window dragging */
     -webkit-app-region: drag;
     app-region: drag;
@@ -153,6 +155,7 @@
   .left-group {
     display: flex;
     align-items: center;
+
     /* Clears the window controls at every width (the macOS traffic lights
        end by 79px, Linux's in-app controls at 96px) and ends the transport
        at the sidebar's edge. */

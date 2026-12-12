@@ -152,13 +152,14 @@
     transition:
       background-color var(--transition-normal),
       transform var(--transition-spring);
+
     /* Skip rendering when off-screen for better scroll performance */
     content-visibility: auto;
     contain-intrinsic-size: 0 240px; /* Approximate height */
   }
 
   .album-card:hover {
-    background-color: rgb(var(--p11-overlay-rgb) / 0.04);
+    background-color: rgb(var(--p11-overlay-rgb) / 4%);
   }
 
   .album-card:active {
@@ -256,7 +257,7 @@
     align-items: flex-end;
     justify-content: space-between;
     padding: var(--space-sm);
-    background: linear-gradient(to top, rgb(var(--p11-shade-rgb) / 0.6) 0%, transparent 60%);
+    background: linear-gradient(to top, rgb(var(--p11-shade-rgb) / 60%) 0%, transparent 60%);
     opacity: 0;
     transition: opacity var(--transition-normal);
     pointer-events: none;
@@ -310,11 +311,11 @@
     justify-content: center;
     width: 40px;
     height: 40px;
-    background-color: rgb(var(--p11-overlay-rgb) / 0.95);
+    background-color: rgb(var(--p11-overlay-rgb) / 95%);
     color: rgb(var(--p11-shade-rgb));
     border-radius: var(--radius-full);
     font-size: var(--font-size-lg);
-    box-shadow: 0 4px 12px rgb(var(--p11-shade-rgb) / 0.4);
+    box-shadow: 0 4px 12px rgb(var(--p11-shade-rgb) / 40%);
     transition: transform var(--transition-spring);
     padding-left: 2px;
   }

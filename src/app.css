@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import '@poodle64/design-tokens/tokens.tw.css';
 @import '@poodle64/design-tokens/tokens.css';
+
 /* Required, not optional. Every component in @poodle64/ui is written against the
    shadcn semantic colour names, and this stylesheet is what maps those names to
    --ds-* tokens AND registers them with Tailwind. Without it, bg-card / bg-muted
@@ -10,6 +11,7 @@
    re-import any of them: a second copy is a fork that survives the day the
    package's own version changes. */
 @import '@poodle64/ui/styles.css';
+
 /* Tailwind's content scanner skips node_modules, so the package's own component
    classes are never compiled without this. No build error, no lint hit — just
    components that render unstyled. */
@@ -32,7 +34,6 @@
   --ds-color-primary: oklch(0.522 0.177 255.8);
   --ds-color-primary-foreground: oklch(1 0 0);
   --ds-color-ring: oklch(0.522 0.177 255.8);
-
   --ds-color-background: oklch(0.985 0 0);
   --ds-color-foreground: oklch(0.218 0 0);
   --ds-color-surface-1: oklch(0.955 0 0);
@@ -58,7 +59,6 @@
   --chart-3: oklch(0.666 0.157 58.3);
   --chart-4: oklch(0.577 0.215 27.3);
   --chart-5: oklch(0.541 0.247 293);
-
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.218 0 0);
   --sidebar-primary: oklch(0.522 0.177 255.8);
@@ -73,7 +73,6 @@
   --ds-color-primary: oklch(0.647 0.152 257.2);
   --ds-color-primary-foreground: oklch(1 0 0);
   --ds-color-ring: oklch(0.647 0.152 257.2);
-
   --ds-color-background: oklch(0.2 0 0);
   --ds-color-foreground: oklch(0.955 0 0);
   --ds-color-surface-1: oklch(0.285 0 0);
@@ -83,15 +82,12 @@
   --ds-color-border: oklch(0.285 0 0);
   --ds-color-border-strong: oklch(0.285 0 0);
   --ds-color-destructive: oklch(0.663 0.224 28.3);
-
   --accent: var(--p11-accent-bg);
-
   --chart-1: oklch(0.647 0.152 257.2);
   --chart-2: oklch(0.679 0.124 149.9);
   --chart-3: oklch(0.782 0.171 67.2);
   --chart-4: oklch(0.663 0.224 28.3);
   --chart-5: oklch(0.709 0.159 293.5);
-
   --sidebar: oklch(0.2 0 0);
   --sidebar-foreground: oklch(0.955 0 0);
   --sidebar-primary: oklch(0.647 0.152 257.2);
@@ -128,6 +124,7 @@
        src/lib/styles/tokens.css. It was dead CSS, not a fallback. */
     @apply border-border;
   }
+
   body {
     @apply bg-background text-foreground;
   }

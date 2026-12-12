@@ -335,6 +335,7 @@
     max-height: 100%;
     filter: blur(4px);
     opacity: 0.25;
+
     /* The box is the picture itself (not the panel), so the mask feathers
        wherever the image really ends, in proportion at any window size. */
     mask-image:
@@ -353,8 +354,8 @@
     inset: 0;
     background: linear-gradient(
       to bottom,
-      rgba(var(--p11-bg-primary-rgb, 18, 18, 18), 0.2) 0%,
-      rgba(var(--p11-bg-primary-rgb, 18, 18, 18), 0.6) 70%,
+      rgb(var(--p11-bg-primary-rgb, 18, 18, 18), 0.2) 0%,
+      rgb(var(--p11-bg-primary-rgb, 18, 18, 18), 0.6) 70%,
       var(--p11-bg-primary) 100%
     );
   }

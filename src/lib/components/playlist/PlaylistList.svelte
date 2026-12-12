@@ -442,8 +442,7 @@
     list-style: none;
     margin: 0;
     padding: 0;
-    overflow-y: auto;
-    overflow-x: hidden;
+    overflow: hidden auto;
     width: 100%;
     display: flex;
     flex-direction: column;
@@ -502,6 +501,7 @@
     width: 28px;
     height: 28px;
     flex-shrink: 0;
+
     /* Round + clip so the 2x2 mini-collage reads as a small cover thumbnail. */
     border-radius: var(--p11-radius-sm);
     overflow: hidden;

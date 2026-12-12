@@ -299,6 +299,7 @@
     100% {
       transform: scaleY(0.4);
     }
+
     50% {
       transform: scaleY(1);
     }

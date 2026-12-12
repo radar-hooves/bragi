@@ -62,10 +62,10 @@
   .status-bar {
     flex-shrink: 0;
     padding: var(--space-sm) var(--space-md);
-    border-top: 1px solid rgb(var(--p11-overlay-rgb) / 0.06);
+    border-top: 1px solid rgb(var(--p11-overlay-rgb) / 6%);
     font-size: var(--font-size-xs);
     color: var(--p11-text-muted);
     text-align: center;
-    background-color: rgb(var(--p11-shade-rgb) / 0.15);
+    background-color: rgb(var(--p11-shade-rgb) / 15%);
   }
 </style>

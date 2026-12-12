@@ -333,7 +333,7 @@
             {:else}
               <div
                 class="flat-tile"
-                style="--tile-hue: {hashHue(genre.name)}"
+                style:--tile-hue="{hashHue(genre.name)}"
                 aria-hidden="true"
               >
                 <span class="flat-tile-glyph">{genre.name.slice(0, 2).toUpperCase()}</span>
@@ -381,6 +381,7 @@
     overflow-y: auto;
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(var(--grid-tile-size, 200px), 100%), 1fr));
+
     /* Square tiles, so a row never takes its height from its longest name. */
     grid-auto-rows: min-content;
     gap: var(--space-md);
@@ -496,9 +497,9 @@
     inset: 0;
     background: linear-gradient(
       to top,
-      rgb(var(--p11-shade-rgb) / 0.82) 0%,
-      rgb(var(--p11-shade-rgb) / 0.45) 38%,
-      rgb(var(--p11-shade-rgb) / 0) 68%
+      rgb(var(--p11-shade-rgb) / 82%) 0%,
+      rgb(var(--p11-shade-rgb) / 45%) 38%,
+      rgb(var(--p11-shade-rgb) / 0%) 68%
     );
     pointer-events: none;
   }
@@ -522,6 +523,7 @@
     line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
+
     /* User-tagged genres can be arbitrarily long and need not contain spaces. */
     overflow-wrap: anywhere;
     min-width: 0;
@@ -574,6 +576,7 @@
 
   .genres-table-scroll {
     flex: 1;
+
     /* Six columns do not fit a narrow window. Scroll the table inside its own
        container rather than clipping the last column out of reach — the page
        itself must never scroll horizontally. */
@@ -647,7 +650,7 @@
   }
 
   .genre-row:nth-child(even) {
-    background-color: rgb(var(--p11-overlay-rgb) / 0.02);
+    background-color: rgb(var(--p11-overlay-rgb) / 2%);
   }
 
   .genre-row:hover {

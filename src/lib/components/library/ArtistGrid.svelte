@@ -180,8 +180,7 @@
 <style>
   .artist-grid-viewport {
     height: 100%;
-    overflow-y: auto;
-    overflow-x: hidden;
+    overflow: hidden auto;
   }
 
   /* Roving keyboard focus — see gridSelection.svelte.ts. */

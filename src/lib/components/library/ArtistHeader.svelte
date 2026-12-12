@@ -130,6 +130,7 @@
     z-index: 1;
     flex-shrink: 0;
     container-type: inline-size;
+
     /* On a very short pane the header scrolls rather than cut off its actions. */
     max-height: 60%;
     overflow-y: auto;
@@ -163,7 +164,8 @@
     margin: 0;
     max-width: 100%;
     letter-spacing: -0.02em;
-    text-shadow: 0 2px 12px rgb(var(--p11-shade-rgb) / 0.4);
+    text-shadow: 0 2px 12px rgb(var(--p11-shade-rgb) / 40%);
+
     /* Artist names can be arbitrarily long and need not contain spaces. */
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -176,7 +178,7 @@
   .artist-stats {
     font-size: var(--font-size-md);
     color: var(--p11-text-secondary);
-    text-shadow: 0 2px 8px rgb(var(--p11-shade-rgb) / 0.3);
+    text-shadow: 0 2px 8px rgb(var(--p11-shade-rgb) / 30%);
     white-space: nowrap;
   }
 
@@ -197,7 +199,7 @@
     font-family: var(--font-family);
     font-weight: var(--font-weight-medium);
     color: var(--p11-text-primary);
-    background: rgb(var(--p11-overlay-rgb) / 0.1);
+    background: rgb(var(--p11-overlay-rgb) / 10%);
     border: none;
     border-radius: var(--radius-full);
     cursor: pointer;
@@ -207,7 +209,7 @@
   }
 
   .action-btn:hover:not(:disabled) {
-    background: rgb(var(--p11-overlay-rgb) / 0.15);
+    background: rgb(var(--p11-overlay-rgb) / 15%);
   }
 
   .action-btn:active:not(:disabled) {

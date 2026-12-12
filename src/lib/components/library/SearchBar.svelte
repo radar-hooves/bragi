@@ -177,14 +177,15 @@
 
   .search-popup.visible {
     display: block;
-    animation: searchFadeIn var(--transition-fast) ease-out;
+    animation: search-fade-in var(--transition-fast) ease-out;
   }
 
-  @keyframes searchFadeIn {
+  @keyframes search-fade-in {
     from {
       opacity: 0;
       transform: translateY(-8px);
     }
+
     to {
       opacity: 1;
       transform: translateY(0);
@@ -244,7 +245,7 @@
     justify-content: center;
     width: 18px;
     height: 18px;
-    background-color: rgb(var(--p11-overlay-rgb) / 0.1);
+    background-color: rgb(var(--p11-overlay-rgb) / 10%);
     border: none;
     border-radius: var(--radius-full);
     color: var(--p11-text-secondary);
@@ -257,15 +258,15 @@
   }
 
   .clear-btn:hover {
-    background-color: rgb(var(--p11-overlay-rgb) / 0.2);
+    background-color: rgb(var(--p11-overlay-rgb) / 20%);
     color: var(--p11-text-primary);
   }
 
   :root:not(.dark) .clear-btn {
-    background-color: rgb(var(--p11-shade-rgb) / 0.1);
+    background-color: rgb(var(--p11-shade-rgb) / 10%);
   }
 
   :root:not(.dark) .clear-btn:hover {
-    background-color: rgb(var(--p11-shade-rgb) / 0.2);
+    background-color: rgb(var(--p11-shade-rgb) / 20%);
   }
 </style>

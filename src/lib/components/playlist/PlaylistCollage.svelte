@@ -67,9 +67,11 @@
     gap: 1px;
     width: 100%;
     height: 100%;
+
     /* Every row shares the height evenly so single-row layouts (1 and 2 covers)
        fill the box instead of collapsing to the images' intrinsic height. */
     grid-auto-rows: 1fr;
+
     /* The 1px gap over a border-coloured backdrop gives Jellyfin-like seams. */
     background: var(--p11-border);
     overflow: hidden;

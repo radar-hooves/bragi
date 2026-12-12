@@ -96,7 +96,7 @@
   });
 </script>
 
-<div class="wf" style="--wf-height: {height}px" bind:clientWidth={width}>
+<div class="wf" style:--wf-height="{height}px" bind:clientWidth={width}>
   <canvas bind:this={canvas} class="wf-canvas" aria-hidden="true"></canvas>
   <input
     type="range"
@@ -148,7 +148,7 @@
     height: var(--wf-height);
     border-radius: var(--radius-full);
     background: rgb(var(--p11-overlay-rgb));
-    box-shadow: 0 0 4px rgb(var(--p11-shade-rgb) / 0.5);
+    box-shadow: 0 0 4px rgb(var(--p11-shade-rgb) / 50%);
   }
 
   .wf-range:focus-visible {

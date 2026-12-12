@@ -87,7 +87,7 @@
     width: 26px;
     height: 26px;
     padding: 0;
-    background-color: rgb(var(--p11-overlay-rgb) / 0.85);
+    background-color: rgb(var(--p11-overlay-rgb) / 85%);
     border: none;
     border-radius: var(--radius-full);
     color: rgb(var(--p11-shade-rgb));

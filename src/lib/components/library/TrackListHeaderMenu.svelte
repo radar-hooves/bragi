@@ -91,7 +91,7 @@
   }
 
   .menu-item:hover {
-    background-color: rgb(var(--p11-overlay-rgb) / 0.06);
+    background-color: rgb(var(--p11-overlay-rgb) / 6%);
   }
 
   .menu-item input[type='checkbox'] {

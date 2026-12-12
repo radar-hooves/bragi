@@ -832,6 +832,7 @@
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+
     /* Clip the collage tiles to the box's rounded corners. */
     overflow: hidden;
   }
@@ -1022,6 +1023,7 @@
   .track-header,
   .track-row {
     display: grid;
+
     /* grid-template-columns is set inline (`gridTemplate`) — the active
        column set, in order, each sized from its stored/fixed width or a
        flexible share. */
@@ -1204,6 +1206,7 @@
     100% {
       transform: scaleY(0.4);
     }
+
     50% {
       transform: scaleY(1);
     }
