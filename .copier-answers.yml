@@ -1,4 +1,4 @@
-_commit: v2026.12.22
+_commit: v2026.12.33
 _src_path: gh:radar-hooves/app-factory
 bundle_identifier: com.poodle64.bragi
 dark_first: true
@@ -9,4 +9,3 @@ frontend_port: 1420
 project_name: bragi
 project_title: Bragi
 skeleton: desktop
-team_name: Bragi

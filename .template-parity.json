@@ -26,7 +26,7 @@
     ".github/workflows/change.yaml": "f823284a43a55577ff5afc126cf66712d448374b35397f87de17c4bd83567188",
     ".gitignore": "1a7373c9fa0251c8522d4f26b1afe311096e07c1aeb376f849500f3a00f62772",
     ".npmrc": "93d7b61d9d1758fdd82288796ffff0cbf7da54b37525d7b00ff8d5adf7fca13e",
-    ".pre-commit-config.yaml": "7d99712ec7880d35f7d6605de84a863fcb47e841094e3f148c28f71a6fefde51",
+    ".pre-commit-config.yaml": "e021f18d2d0036c0d2523bfe0e83dc24f9718a9e95fbc374279430119cf903dc",
     ".vscode/extensions.json": "ee700d5d6cbe41ce9c2e6b3d4c0c047e23e8f956e39592994416cc01af317f14",
     "components.json": "8f4cb621a73e8c3596a5d94076eae3f5e7fae328ed87221400082fc4b98d9794",
     "renovate.json": "1b353a597256da092789a0f31dd33b545c609c31ee754846b77eaabbeeaf8801",
@@ -56,7 +56,7 @@
   },
   "omitted": {},
   "template": {
-    "commit": "10584911f4240ec7423d9ae4ac0bc452c7723105"
+    "commit": "16b7181825952fe287dc6dc2ae3af0f129b118c7"
   },
   "variants": {}
 }
