@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+## [2026.12.3] - 18/12/2026
+
+### Fixed
+
+- The first window fits a 1080p or laptop screen, including scaled displays, instead of opening 1920 px wide (#21).
+
 ## [2026.12.2] - 09/12/2026
 
 ### Added
