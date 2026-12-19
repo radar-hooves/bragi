@@ -195,7 +195,10 @@ Before your first commit, run `pre-commit install` so the hooks run. The househo
 <summary><strong>Requirements</strong></summary>
 
 - macOS 11 or later, or Linux
-- Rust (via [rustup](https://rustup.rs/)), Node.js 22 and pnpm
+- Rust (via [rustup](https://rustup.rs/)), Node.js 24 and pnpm (the frontend tests fail on Node 22)
+- On Debian or Ubuntu, the system libraries Tauri needs for `cargo clippy` and `cargo test`, as its [prerequisites](https://v2.tauri.app/start/prerequisites/#linux) list them, plus Bragi's keyring and audio libraries:
+  `sudo apt install build-essential pkg-config cmake curl wget file libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev libsecret-1-dev libasound2-dev`
+- `git commit` needs `user.name` and `user.email` set
 - mpv on your `PATH`
 - Or [Nix](https://nixos.org/) with flakes: `nix develop` gives the whole toolchain, and `direnv allow` loads it on entering the folder
 
