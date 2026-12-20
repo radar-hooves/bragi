@@ -120,10 +120,11 @@ fn ensure_x11_backend() {
     // Respect an explicit backend list with no Wayland token in it; but unset
     // OR any list containing a "wayland" token (e.g. "wayland,x11") falls
     // through to the re-exec (see doc comment).
-    if let Ok(v) = std::env::var("GDK_BACKEND") {
-        if !v.is_empty() && !gdk_backend_requests_wayland(&v) {
-            return;
-        }
+    if let Ok(v) = std::env::var("GDK_BACKEND")
+        && !v.is_empty()
+        && !gdk_backend_requests_wayland(&v)
+    {
+        return;
     }
     let Ok(exe) = std::env::current_exe() else {
         return;
