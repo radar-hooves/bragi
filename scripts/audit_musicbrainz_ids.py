@@ -12,7 +12,7 @@ Usage:
 If no directory is specified, defaults to the Jellyfin music library path.
 
 Requirements:
-    nix shell nixpkgs#python312Packages.mutagen
+    uv run --python 3.15 --with mutagen scripts/audit_musicbrainz_ids.py
 """
 
 import argparse
@@ -25,7 +25,7 @@ try:
     from mutagen import File
 except ImportError:
     print(
-        "ERROR: mutagen not installed. Run: nix shell nixpkgs#python312Packages.mutagen"
+        "ERROR: mutagen not installed. Run: uv run --python 3.15 --with mutagen scripts/audit_musicbrainz_ids.py"
     )
     sys.exit(1)
 

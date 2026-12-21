@@ -11,7 +11,7 @@ Usage:
     python clean_metadata_cruft.py --artist "Trivium"  # Single artist
 
 Requirements:
-    nix shell nixpkgs#python312Packages.mutagen
+    uv run --python 3.15 --with mutagen scripts/clean_metadata_cruft.py
 """
 
 import argparse
@@ -25,7 +25,7 @@ try:
     from mutagen.id3 import ID3
 except ImportError:
     print(
-        "ERROR: mutagen not installed. Run: nix shell nixpkgs#python312Packages.mutagen"
+        "ERROR: mutagen not installed. Run: uv run --python 3.15 --with mutagen scripts/clean_metadata_cruft.py"
     )
     sys.exit(1)
 
