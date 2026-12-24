@@ -25,7 +25,7 @@ pub struct AppState {
     /// Active media-server client — Jellyfin or OpenSubsonic, initialised
     /// when the user configures a server. Enum-dispatched via `MediaClient`.
     pub media: Arc<RwLock<Option<MediaClient>>>,
-    /// Music service client for scrobbling and listening history.
+    /// Music service client for scrobbling.
     pub music_service: Arc<RwLock<Option<MusicServiceClient>>>,
     /// Audio engine handle for controlling playback.
     /// Optional because audio is initialised after frontend signals ready.

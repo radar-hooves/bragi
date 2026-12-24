@@ -14,7 +14,7 @@ import { untrack } from 'svelte';
 import { createSelection, type Selection } from './selection.svelte';
 import { createListKeyboard } from './listKeyboard';
 
-export interface GridSelectionOptions<T> {
+interface GridSelectionOptions<T> {
   getItems: () => T[];
   getId: (item: T) => string;
   getLabel: (item: T) => string;
@@ -27,7 +27,7 @@ export interface GridSelectionOptions<T> {
   virtual?: { readonly start: number; readonly end: number; scrollToIndex: (index: number, align?: 'start' | 'center') => void };
 }
 
-export interface GridSelection<T> {
+interface GridSelection<T> {
   readonly selection: Selection;
   handleKeyDown: (event: KeyboardEvent) => void;
   /** Plain opens, ⌘/Shift select instead. */

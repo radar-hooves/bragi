@@ -11,7 +11,7 @@
 import { performLibrarySearch, type SearchContext } from './search';
 import type { RankedSearchResults } from './searchRanking';
 
-export interface SearchSession {
+interface SearchSession {
   /** The newest query's ranked results, or null while search is dismissed. */
   readonly results: RankedSearchResults | null;
   /** A request for the newest query is in flight. */

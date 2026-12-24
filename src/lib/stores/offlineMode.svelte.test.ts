@@ -10,7 +10,6 @@ vi.mock('#lib/services/tauri.js', () => ({
 
 const {
   getOfflineMode,
-  getNetworkReachable,
   getEffectiveOffline,
   setOfflineMode,
   setNetworkReachable,
@@ -38,7 +37,6 @@ describe('getEffectiveOffline', () => {
   it('is offline when connectivity is lost, even though the user never toggled the manual setting', () => {
     setNetworkReachable(false);
     expect(getOfflineMode()).toBe(false);
-    expect(getNetworkReachable()).toBe(false);
     expect(getEffectiveOffline()).toBe(true);
   });
 

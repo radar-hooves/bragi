@@ -1,5 +1,5 @@
-import type { Album, Artist, Track } from '#lib/types/models.js';
-import type { AlbumsSort, ArtistsSort, RecentlyAddedSort, TracksSort } from '#lib/stores/ui.svelte.js';
+import type { Album, Artist } from '#lib/types/models.js';
+import type { AlbumsSort, ArtistsSort, RecentlyAddedSort } from '#lib/stores/ui.svelte.js';
 import { compareArtistNames, compareFolded } from '#lib/utils/ordering.js';
 
 export interface SortOption {
@@ -58,7 +58,6 @@ export const tracksSortOptions: SortOption[] = [
 // Each sort function caches its last result by input reference + sort key.
 let albumsSortCache: { ref: unknown; sort: string; result: Album[] } = { ref: null, sort: '', result: [] };
 let artistsSortCache: { ref: unknown; sort: string; result: Artist[] } = { ref: null, sort: '', result: [] };
-let tracksSortCache: { ref: unknown; sort: string; result: Track[] } = { ref: null, sort: '', result: [] };
 let recentlyAddedSortCache: { ref: unknown; sort: string; result: Album[] } = { ref: null, sort: '', result: [] };
 
 export function sortAlbums(albums: Album[], sort: AlbumsSort): Album[] {
@@ -137,35 +136,5 @@ export function sortArtists(artists: Artist[], sort: ArtistsSort): Artist[] {
       break;
   }
   artistsSortCache = { ref: artists, sort, result: sorted };
-  return sorted;
-}
-
-export function sortTracks(tracks: Track[], sort: TracksSort): Track[] {
-  if (tracks === tracksSortCache.ref && sort === tracksSortCache.sort) return tracksSortCache.result;
-  const sorted = [...tracks];
-  switch (sort) {
-    case 'track-number':
-      sorted.sort((a, b) => compareFolded(a.albumName, b.albumName) || a.discNumber - b.discNumber || a.trackNumber - b.trackNumber);
-      break;
-    case 'name-asc':
-      sorted.sort((a, b) => compareFolded(a.name, b.name));
-      break;
-    case 'name-desc':
-      sorted.sort((a, b) => compareFolded(b.name, a.name));
-      break;
-    case 'artist-asc':
-      sorted.sort((a, b) => compareArtistNames(a.artistName, b.artistName) || compareFolded(a.name, b.name));
-      break;
-    case 'album-asc':
-      sorted.sort((a, b) => compareFolded(a.albumName, b.albumName) || a.discNumber - b.discNumber || a.trackNumber - b.trackNumber);
-      break;
-    case 'duration-asc':
-      sorted.sort((a, b) => a.durationMs - b.durationMs);
-      break;
-    case 'duration-desc':
-      sorted.sort((a, b) => b.durationMs - a.durationMs);
-      break;
-  }
-  tracksSortCache = { ref: tracks, sort, result: sorted };
   return sorted;
 }

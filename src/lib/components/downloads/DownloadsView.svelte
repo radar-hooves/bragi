@@ -29,7 +29,6 @@
   let isClearing = $state(false);
   let showClearConfirm = $state(false);
   let editingCacheSize = $state(false);
-  let newCacheSize = $state(getCacheSettings().maxSizeBytes / (1024 * 1024 * 1024));
 
   // Predefined cache size options in GB
   const cacheSizeOptions = [5, 10, 20, 50, 100];

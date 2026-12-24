@@ -882,60 +882,6 @@ fn natural_end_under_repeat_one_replays_and_credits() {
     );
 }
 
-/// With queue [A, B] at position 0, `Play{track: C, clear_queue: false}` must
-/// insert C after the current position, yielding [A, C, B], and move to it.
-#[test]
-fn play_without_clear_queue_inserts_after_current() {
-    let idle = Arc::new(AtomicBool::new(false));
-    let (socket_path, _log, ipc) = start_fake_mpv(Arc::clone(&idle));
-
-    let mut state = make_state_n(2, 0);
-    let events: Arc<Mutex<Vec<AudioEvent>>> = Arc::new(Mutex::new(Vec::new()));
-    let cb = make_callback(Arc::clone(&events));
-
-    let is_running = Arc::new(AtomicBool::new(true));
-    let mut mpv_opt: Option<MpvIpc> = Some(ipc);
-    let mut mpv_process: Option<std::process::Child> = None;
-
-    let (track_c, url_c) = make_track(99);
-    let c_id = track_c.jellyfin_id.clone();
-
-    handle_command(
-        AudioCommand::Play {
-            track: track_c,
-            stream_url: url_c,
-            clear_queue: false,
-        },
-        &mut state,
-        &mut mpv_opt,
-        &mut mpv_process,
-        &socket_path,
-        &cb,
-        &is_running,
-    );
-
-    let ids: Vec<&str> = state
-        .queue
-        .iter()
-        .map(|q| q.track.jellyfin_id.as_str())
-        .collect();
-    assert_eq!(
-        ids,
-        vec!["track-0", "track-99", "track-1"],
-        "queue must be [A, C, B] after Play{{clear_queue:false}}"
-    );
-    assert_eq!(
-        state.queue_position,
-        Some(1),
-        "queue_position must advance to C at index 1"
-    );
-    assert_eq!(
-        state.current_track.as_ref().map(|t| t.jellyfin_id.as_str()),
-        Some(c_id.as_str()),
-        "current_track must be C"
-    );
-}
-
 // ============================================================================
 // Up Next panel: JumpToQueueIndex, the one queue-navigation
 // path the double-click/Return activation shares with SkipNext/SkipPrevious,
@@ -1141,7 +1087,7 @@ fn play_context_builds_whole_queue_and_plays_start_index() {
 /// Tracks before `start_index` land in the queue, so Previous can navigate
 /// back into the context a row was played from (Apple Music/Spotify: playing
 /// a row from the middle of a list still lets you step back through what came
-/// before it) — the old Play + AddToQueue dance never queued them at all.
+/// before it).
 #[test]
 fn play_context_keeps_prior_tracks_reachable_by_previous() {
     let idle = Arc::new(AtomicBool::new(false));

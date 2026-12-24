@@ -22,8 +22,3 @@ export function openFullScreenPlayer(): void {
 export function closeFullScreenPlayer(): void {
   visible = false;
 }
-
-/** Toggle the full-screen player. */
-export function toggleFullScreenPlayer(): void {
-  visible = !visible;
-}

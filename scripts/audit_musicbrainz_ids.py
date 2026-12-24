@@ -6,13 +6,11 @@ Scans a music directory and reports which files are missing MusicBrainz track ID
 grouped by artist for easy identification.
 
 Usage:
-    python audit_musicbrainz_ids.py [music_directory]
-    python audit_musicbrainz_ids.py -v  # Verbose - print as files are found
-
-If no directory is specified, defaults to the Jellyfin music library path.
+    python audit_musicbrainz_ids.py <music_directory>
+    python audit_musicbrainz_ids.py <music_directory> -v  # Verbose - print as files are found
 
 Requirements:
-    uv run --python 3.15 --with mutagen scripts/audit_musicbrainz_ids.py
+    uv run --python 3.15 --with mutagen scripts/audit_musicbrainz_ids.py <music_directory>
 """
 
 import argparse
@@ -28,8 +26,6 @@ except ImportError:
         "ERROR: mutagen not installed. Run: uv run --python 3.15 --with mutagen scripts/audit_musicbrainz_ids.py"
     )
     sys.exit(1)
-
-DEFAULT_MUSIC_DIR = "~/Library/Application Support/Mountain Duck/Volumes.noindex/reservoir.localized/servarr/media/music"
 
 AUDIO_EXTENSIONS = {".mp3", ".flac", ".m4a", ".ogg", ".opus", ".wma", ".wav"}
 
@@ -163,9 +159,7 @@ def main():
     )
     parser.add_argument(
         "music_dir",
-        nargs="?",
-        default=DEFAULT_MUSIC_DIR,
-        help=f"Music directory to scan (default: {DEFAULT_MUSIC_DIR})",
+        help="Music directory to scan",
     )
     parser.add_argument(
         "--json",

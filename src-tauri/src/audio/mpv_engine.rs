@@ -30,7 +30,7 @@ use super::mpv_process::{
     MpvChild, cleanup_endpoint, connect_to_mpv, get_socket_path, setup_property_observers,
     spawn_mpv,
 };
-use super::types::{AudioCommand, AudioEvent, QueueEntrySource, RepeatMode, ReplayGainSettings};
+use super::types::{AudioCommand, AudioEvent, QueueEntrySource, RepeatMode};
 use crate::models::Track;
 
 /// Interval for progress updates during playback.
@@ -106,9 +106,6 @@ pub(crate) struct EngineState {
     pub(crate) shuffle: bool,
     /// Repeat mode.
     pub(crate) repeat: RepeatMode,
-
-    /// ReplayGain settings.
-    pub(crate) replay_gain: ReplayGainSettings,
 
     /// Whether the equalizer is enabled.
     pub(crate) eq_enabled: bool,
@@ -222,8 +219,8 @@ pub(crate) struct QueuedTrack {
 /// Where a [`QueuedTrack`] entry came from.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum QueueSource {
-    /// Part of a played context (`Play`/`PlayContext` — a Songs table, an
-    /// album, a playlist, ...).
+    /// Part of a played context (`PlayContext` — a Songs table, an album,
+    /// a playlist, ...).
     Context,
     /// Explicitly queued by the user (`AddToQueue` — Play Next / Add to
     /// Queue), independent of whatever context is currently playing.
@@ -262,7 +259,6 @@ impl Default for EngineState {
             volume: 1.0,
             shuffle: false,
             repeat: RepeatMode::Off,
-            replay_gain: ReplayGainSettings::default(),
             eq_enabled: false,
             eq_bands: vec![0; 18],
             track_start_time: None,
@@ -383,102 +379,9 @@ impl EngineState {
         let final_span = end_ms.saturating_sub(self.span_start_ms);
         self.listened_ms.saturating_add(final_span).min(end_ms)
     }
-
-    /// Calculate effective volume with ReplayGain adjustment.
-    ///
-    /// Uses industry-standard limiting:
-    /// - Maximum gain boost capped at +6dB (matches Spotify, Apple Music, YouTube)
-    /// - Soft limiting above 0dB to prevent harsh clipping
-    /// - Tracks with extreme values (>+12dB) logged as outliers
-    pub(crate) fn adjusted_volume(&self) -> f32 {
-        // Industry standard: max boost of +6dB (matches Spotify, Apple Music, YouTube)
-        const MAX_GAIN_BOOST_DB: f32 = 6.0;
-        // Outlier threshold for logging (likely bad metadata)
-        const OUTLIER_THRESHOLD_DB: f32 = 12.0;
-
-        let track_name = self
-            .current_track
-            .as_ref()
-            .map(|t| t.name.as_str())
-            .unwrap_or("none");
-
-        if !self.replay_gain.enabled {
-            tracing::debug!(
-                "ReplayGain disabled, using raw volume {:.0}% for '{}'",
-                self.volume * 100.0,
-                track_name
-            );
-            return self.volume;
-        }
-
-        let track_gain_db = self
-            .current_track
-            .as_ref()
-            .and_then(|t| t.normalization_gain_db);
-
-        let Some(gain_db) = track_gain_db else {
-            tracing::debug!(
-                "No normalization data for '{}', using raw volume {:.0}%",
-                track_name,
-                self.volume * 100.0
-            );
-            return self.volume;
-        };
-
-        if !gain_db.is_finite() {
-            tracing::warn!(
-                "Invalid normalization value for '{}', using raw volume",
-                track_name
-            );
-            return self.volume;
-        }
-
-        // Log outliers (likely bad metadata from analyser)
-        if gain_db > OUTLIER_THRESHOLD_DB {
-            tracing::warn!(
-                "Outlier normalization value {:.1}dB for '{}' (capping at +{}dB)",
-                gain_db,
-                track_name,
-                MAX_GAIN_BOOST_DB
-            );
-        }
-
-        // Calculate total gain with pre-amp, then clamp boost to industry standard
-        let total_gain_db = gain_db + self.replay_gain.pre_amp_db;
-        let clamped_gain_db = total_gain_db.min(MAX_GAIN_BOOST_DB);
-
-        // Convert to linear gain
-        let linear_gain = 10_f32.powf(clamped_gain_db / 20.0);
-        let adjusted = self.volume * linear_gain;
-
-        // Apply soft limiting if prevent_clipping is enabled
-        // Uses a simple soft knee at 0dB (volume = 1.0)
-        let final_volume = if self.replay_gain.prevent_clipping && adjusted > 1.0 {
-            // Soft limiting: compress values above 1.0 using sqrt curve
-            // This provides gentler limiting than hard clipping
-            // At 2.0 input -> ~1.41 output, at 4.0 input -> ~2.0 output
-            1.0 + (adjusted - 1.0).sqrt() * 0.5
-        } else {
-            adjusted
-        }
-        .min(2.0); // Hard ceiling at 200% to prevent extreme values
-
-        tracing::debug!(
-            "ReplayGain for '{}': gain={:.1}dB (clamped={:.1}dB), preamp={:.1}dB, volume {:.0}% -> {:.0}%",
-            track_name,
-            gain_db,
-            clamped_gain_db,
-            self.replay_gain.pre_amp_db,
-            self.volume * 100.0,
-            final_volume * 100.0
-        );
-
-        final_volume
-    }
 }
 
-/// Abort any in-progress fade and restore mpv's volume to the current base
-/// (ReplayGain-adjusted) level.
+/// Abort any in-progress fade and restore mpv to the user's volume.
 ///
 /// Called by any user intent (play, skip, seek, resume) and by the event paths
 /// that supersede a fade (gapless transition, natural end, stream failure), so
@@ -486,7 +389,7 @@ impl EngineState {
 /// pause/stop pointing at the wrong track.
 pub(crate) fn cancel_fade(state: &mut EngineState, ipc: &MpvIpc) {
     if state.active_fade.take().is_some() {
-        let base = (state.adjusted_volume() * 100.0) as i64;
+        let base = (state.volume * 100.0) as i64;
         let _ = ipc.set_property("volume", Value::Number(base.into()));
     }
 }
@@ -495,8 +398,8 @@ pub(crate) fn cancel_fade(state: &mut EngineState, ipc: &MpvIpc) {
 /// Mirrors the loop-driven, directly-callable shape of
 /// `attempt_stream_recovery`.
 ///
-/// The base volume is recomputed from `adjusted_volume()` each tick so a
-/// concurrent `SetVolume`/`SetReplayGain` self-corrects within the ramp. A
+/// The base volume is read from `state.volume` each tick so a concurrent
+/// `SetVolume` self-corrects within the ramp. A
 /// `duration_ms` of 0 completes instantly. On completion the fade finalises per
 /// kind (PauseOut pauses mpv, ResumeIn just restores volume, StopOut stops mpv
 /// and clears playback state) and always restores the base volume so the next
@@ -515,7 +418,7 @@ where
         (fade.start.elapsed().as_millis() as f64 / fade.duration_ms as f64).clamp(0.0, 1.0)
     };
 
-    let base = state.adjusted_volume() as f64 * 100.0;
+    let base = state.volume as f64 * 100.0;
 
     if progress < 1.0 {
         let factor = match kind {

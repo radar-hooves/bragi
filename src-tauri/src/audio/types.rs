@@ -10,21 +10,14 @@ use crate::models::{PlaybackState, QueueState, Track};
 #[derive(Debug, Clone)]
 #[allow(clippy::large_enum_variant)]
 pub enum AudioCommand {
-    /// Start playing a track, optionally clearing the queue first.
-    Play {
-        track: Track,
-        stream_url: String,
-        clear_queue: bool,
-    },
     /// Replace the queue with `tracks` (in order) and start playing the entry
     /// at `start_index`, atomically — the one mechanism every "play this row,
     /// queuing the rest of the list" entry point goes through.
     ///
-    /// Unlike `Play` + a follow-up `AddToQueue`, this is a single engine
-    /// operation: no window where the queue holds only the just-started track,
-    /// and tracks BEFORE `start_index` are kept in the queue too (so Previous
-    /// can navigate back into the context the row was played from, matching
-    /// Apple Music/Spotify — the two-call dance only ever sent the tail).
+    /// A single engine operation: the queue never holds only the just-started
+    /// track, and tracks BEFORE `start_index` are kept in the queue too, so
+    /// Previous can navigate back into the context the row was played from
+    /// (matching Apple Music/Spotify).
     ///
     /// Any not-yet-played `UserQueued` entry (Play Next / Add to Queue) ahead
     /// of the current position survives into the new queue, right after the
@@ -47,9 +40,8 @@ pub enum AudioCommand {
     /// Toggle between pause and resume.
     TogglePlayPause,
     /// Stop playback and clear position.
-    // The handler and its StopOut fade are built and tested, but no UI
-    // sends it: the `stop` Tauri command it served was never invoked.
-    #[allow(dead_code)]
+    // Sent by the Windows media Stop key.
+    #[cfg_attr(not(windows), allow(dead_code))]
     Stop,
     /// Seek to a position in milliseconds.
     Seek(u64),
@@ -89,11 +81,6 @@ pub enum AudioCommand {
     /// position is refreshed from mpv itself before the snapshot is taken, so
     /// a stalled mpv cannot masquerade as advancing playback.
     QuerySnapshot(std::sync::mpsc::Sender<(PlaybackState, QueueState)>),
-    /// Set ReplayGain settings.
-    // Engine handler is built, but no command sends it: the saved
-    // replay_gain_* settings are never pushed to the engine.
-    #[allow(dead_code)]
-    SetReplayGain(ReplayGainSettings),
     /// Enable or disable the equalizer.
     SetEqEnabled(bool),
     /// Set the equalizer preset by name (see `audio::eq::EqPreset`).
@@ -123,8 +110,8 @@ pub enum QueueInsertPosition {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum QueueEntrySource {
-    /// Part of a played context (`Play`/`PlayContext` — a Songs table, an
-    /// album, a playlist, ...).
+    /// Part of a played context (`PlayContext` — a Songs table, an album,
+    /// a playlist, ...).
     Context,
     /// Explicitly queued by the user (`AddToQueue` — Play Next / Add to
     /// Queue), independent of whatever context is currently playing.
@@ -200,46 +187,6 @@ pub enum AudioEvent {
     #[serde(rename_all = "camelCase")]
     #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     DevicesChanged { devices: Vec<AudioDevice> },
-}
-
-/// ReplayGain mode preference.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
-#[serde(rename_all = "lowercase")]
-pub enum ReplayGainMode {
-    /// Normalise each track individually.
-    #[default]
-    Track,
-    /// Preserve album dynamics.
-    Album,
-    /// ReplayGain disabled.
-    Off,
-}
-
-/// ReplayGain settings.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ReplayGainSettings {
-    /// Whether ReplayGain is enabled.
-    pub enabled: bool,
-    /// Track or album mode.
-    pub mode: ReplayGainMode,
-    /// Additional gain adjustment in dB.
-    pub pre_amp_db: f32,
-    /// Whether to prevent clipping.
-    pub prevent_clipping: bool,
-}
-
-impl Default for ReplayGainSettings {
-    fn default() -> Self {
-        Self {
-            // Off by default: Jellyfin's NormalizationGain values produced
-            // near-silent playback on some tracks.
-            enabled: false,
-            mode: ReplayGainMode::Track,
-            pre_amp_db: 0.0,
-            prevent_clipping: true,
-        }
-    }
 }
 
 /// Audio output device information.

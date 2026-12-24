@@ -83,7 +83,7 @@ export async function selectImportedPlaylist(playlistId: string): Promise<void> 
 }
 
 /** Load one imported playlist's detail, re-resolving tracks against the local library. */
-export async function loadImportedPlaylist(playlistId: string): Promise<void> {
+async function loadImportedPlaylist(playlistId: string): Promise<void> {
   latestRequestedPlaylistId = playlistId;
   importedPlaylistState.isLoading = true;
   importedPlaylistState.error = null;

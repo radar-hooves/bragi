@@ -22,8 +22,8 @@ pub struct CachedTrackStats {
 impl Database {
     /// Upsert track stats from the scrobble server.
     ///
-    /// Uses MAX(existing, new) for counts to avoid regression from
-    /// optimistic local increments that the scrobble server hasn't processed yet.
+    /// Uses MAX(existing, new), so a stale server response never lowers a
+    /// cached count or moves a timestamp backwards.
     pub fn upsert_track_stats(
         &self,
         stats: &HashMap<String, CachedTrackStats>,
@@ -82,48 +82,6 @@ impl Database {
                 map.insert(mbid, stats);
             }
             Ok(map)
-        })
-    }
-
-    /// Increment play count for a single track (optimistic local update).
-    #[allow(dead_code)] // Optimistic local count, never wired to the scrobble path since dd12a8e
-    pub fn increment_play_count(
-        &self,
-        track_mbid: &str,
-        played_at: i64,
-    ) -> Result<(), DatabaseError> {
-        self.with_conn(|conn| {
-            conn.execute(
-                "INSERT INTO track_stats (track_mbid, play_count, skip_count, last_played_at, last_skipped_at, fetched_at)
-                 VALUES (?1, 1, 0, ?2, 0, strftime('%s', 'now'))
-                 ON CONFLICT(track_mbid) DO UPDATE SET
-                     play_count = track_stats.play_count + 1,
-                     last_played_at = MAX(track_stats.last_played_at, ?2),
-                     fetched_at = strftime('%s', 'now')",
-                rusqlite::params![track_mbid, played_at],
-            )?;
-            Ok(())
-        })
-    }
-
-    /// Increment skip count for a single track (optimistic local update).
-    #[allow(dead_code)] // As increment_play_count: never wired to the skip path
-    pub fn increment_skip_count(
-        &self,
-        track_mbid: &str,
-        skipped_at: i64,
-    ) -> Result<(), DatabaseError> {
-        self.with_conn(|conn| {
-            conn.execute(
-                "INSERT INTO track_stats (track_mbid, play_count, skip_count, last_played_at, last_skipped_at, fetched_at)
-                 VALUES (?1, 0, 1, 0, ?2, strftime('%s', 'now'))
-                 ON CONFLICT(track_mbid) DO UPDATE SET
-                     skip_count = track_stats.skip_count + 1,
-                     last_skipped_at = MAX(track_stats.last_skipped_at, ?2),
-                     fetched_at = strftime('%s', 'now')",
-                rusqlite::params![track_mbid, skipped_at],
-            )?;
-            Ok(())
         })
     }
 
@@ -200,51 +158,23 @@ mod tests {
         );
         db.upsert_track_stats(&stats).unwrap();
 
-        // Increment locally (now play_count=11)
-        db.increment_play_count("mbid-1", 1100).unwrap();
-
-        // The scrobble server still returns 10 (hasn't processed the local scrobble yet)
+        // A stale response carries lower values
         let mut stale_stats = HashMap::new();
         stale_stats.insert(
             "mbid-1".to_string(),
             CachedTrackStats {
-                play_count: 10,
+                play_count: 9,
                 skip_count: 3,
-                last_played_at: 1000,
+                last_played_at: 900,
                 last_skipped_at: 500,
             },
         );
         db.upsert_track_stats(&stale_stats).unwrap();
 
-        // MAX should keep 11, not regress to 10
+        // MAX keeps the higher values
         let result = db.get_all_track_stats().unwrap();
-        assert_eq!(result["mbid-1"].play_count, 11);
-        assert_eq!(result["mbid-1"].last_played_at, 1100);
-    }
-
-    #[test]
-    fn test_increment_play_count() {
-        let db = Database::open_in_memory().unwrap();
-
-        db.increment_play_count("mbid-1", 1000).unwrap();
-        db.increment_play_count("mbid-1", 2000).unwrap();
-
-        let result = db.get_all_track_stats().unwrap();
-        assert_eq!(result["mbid-1"].play_count, 2);
-        assert_eq!(result["mbid-1"].last_played_at, 2000);
-        assert_eq!(result["mbid-1"].skip_count, 0);
-    }
-
-    #[test]
-    fn test_increment_skip_count() {
-        let db = Database::open_in_memory().unwrap();
-
-        db.increment_skip_count("mbid-1", 500).unwrap();
-
-        let result = db.get_all_track_stats().unwrap();
-        assert_eq!(result["mbid-1"].skip_count, 1);
-        assert_eq!(result["mbid-1"].last_skipped_at, 500);
-        assert_eq!(result["mbid-1"].play_count, 0);
+        assert_eq!(result["mbid-1"].play_count, 10);
+        assert_eq!(result["mbid-1"].last_played_at, 1000);
     }
 
     #[test]

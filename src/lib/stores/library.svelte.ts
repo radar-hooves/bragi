@@ -18,8 +18,6 @@ interface LibraryState {
   isSyncing: boolean;
   /** Count of in-flight first-load syncs; `isSyncing = syncingCount > 0`. */
   syncingCount: number;
-  lastSyncedAt: string | null;
-  error: string | null;
 }
 
 const initialLibraryState: LibraryState = {
@@ -29,8 +27,6 @@ const initialLibraryState: LibraryState = {
   isLoading: false,
   isSyncing: false,
   syncingCount: 0,
-  lastSyncedAt: null,
-  error: null,
 };
 
 let libraryState = $state<LibraryState>({ ...initialLibraryState });
@@ -43,26 +39,6 @@ export function getLibraryVersion(): number {
 /** Get the library state */
 export function getLibraryState(): LibraryState {
   return libraryState;
-}
-
-/** Total album count */
-export function getAlbumCount(): number {
-  return libraryState.albums.length;
-}
-
-/** Total artist count */
-export function getArtistCount(): number {
-  return libraryState.artists.length;
-}
-
-/** Total track count */
-export function getTrackCount(): number {
-  return libraryState.tracks.length;
-}
-
-/** Whether library is empty */
-export function getIsEmpty(): boolean {
-  return libraryState.albums.length === 0 && libraryState.artists.length === 0;
 }
 
 // Memoisation caches for offline-filtered getters.
@@ -111,12 +87,11 @@ export function getOfflineFilteredArtists(): Artist[] {
 // Actions
 export function setLibraryLoading(isLoading: boolean): void {
   libraryState.isLoading = isLoading;
-  libraryState.error = null;
 }
 
 /**
  * Mark the start of a first-load sync. Deliberately does NOT touch
- * `isLoading`/`error`; the `set*` actions clear `isLoading` when cache rows land
+ * `isLoading`; the `set*` actions clear `isLoading` when cache rows land
  * but a background first sync may still be in flight, which this tracks.
  * Reference-counted so overlapping backend syncs don't clear each other early.
  */
@@ -131,36 +106,22 @@ export function endSyncing(): void {
   libraryState.isSyncing = libraryState.syncingCount > 0;
 }
 
-export function setLibraryError(error: string): void {
-  libraryState.isLoading = false;
-  libraryState.error = error;
-}
-
 export function setAlbums(albums: Album[]): void {
   libraryState.albums = albums;
   libraryState.isLoading = false;
-  libraryState.error = null;
   libraryVersion++;
 }
 
 export function setArtists(artists: Artist[]): void {
   libraryState.artists = artists;
   libraryState.isLoading = false;
-  libraryState.error = null;
   libraryVersion++;
 }
 
 export function setTracks(tracks: Track[]): void {
   libraryState.tracks = tracks;
   libraryState.isLoading = false;
-  libraryState.error = null;
   libraryVersion++;
-}
-
-export function setLibrarySynced(syncedAt: string): void {
-  libraryState.lastSyncedAt = syncedAt;
-  libraryState.isLoading = false;
-  libraryState.error = null;
 }
 
 /**
@@ -202,8 +163,4 @@ export function markTrackRemoved(trackId: string): void {
   }
 
   libraryVersion++;
-}
-
-export function clearLibrary(): void {
-  Object.assign(libraryState, initialLibraryState);
 }

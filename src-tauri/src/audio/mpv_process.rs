@@ -84,8 +84,7 @@ pub(crate) fn spawn_mpv(socket_path: &Path, device_name: Option<&str>) -> Result
         // window refills.
         "--cache-pause-wait=2",
         "--cache-pause-initial=yes",
-        // Disable mpv's ReplayGain - we handle normalization via Jellyfin's API metadata
-        // (using adjusted_volume() with normalization_gain_db from Jellyfin)
+        // Tracks play at the user's volume: no loudness normalisation is applied
         "--replaygain=no",
         &format!("--input-ipc-server={}", socket_path.display()),
     ]);

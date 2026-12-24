@@ -47,13 +47,6 @@ pub(crate) fn toggle_mini(app: &tauri::AppHandle) -> tauri::Result<()> {
     }
 }
 
-/// Open the MiniPlayer (idempotent — focuses it if already open) and hide the
-/// main window.
-#[tauri::command]
-pub async fn open_mini_player(app: tauri::AppHandle) -> CommandResult<()> {
-    open_mini_player_inner(&app).map_err(CommandError::msg)
-}
-
 /// Close the MiniPlayer and restore the main window.
 #[tauri::command]
 pub async fn close_mini_player(app: tauri::AppHandle) -> CommandResult<()> {

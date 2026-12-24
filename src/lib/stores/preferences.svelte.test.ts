@@ -2,8 +2,7 @@
 // before load, an immediate apply on every setter (no "save" step), and a
 // debounced write that accumulates every field changed inside the window
 // (not just the last one) and retries anything a failed write left
-// unconfirmed — the mechanism that replaced GeneralPage/PlaybackPage/AiPage's
-// per-page onMount+effect+"loaded" boilerplate and AiPage's old Save button.
+// unconfirmed.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { flushSync } from 'svelte';
 // The same file src-tauri/src/commands/settings.rs's
@@ -36,12 +35,12 @@ vi.mock('svelte-sonner', () => ({
 const {
   getPreferences,
   loadPreferences,
-  setGaplessPlayback,
-  setReplayGainPreamp,
   setScrobbleEnabled,
   setScrobbleThreshold,
   setSongNotificationsEnabled,
-  setCrossfadeDuration,
+  setCloseToTray,
+  setDownloadBitrate,
+  setRecentlyAddedDays,
   setStartupLaunchOnLogin,
   setFadeSettings,
   setLlmHasApiKey,
@@ -54,10 +53,6 @@ const LOADED_FIXTURE = {
   closeToTray: false,
   minimiseToTray: true,
   playCountSource: 'earworm' as const,
-  crossfadeDuration: 5000,
-  gaplessPlayback: false,
-  replayGainMode: 'album' as const,
-  replayGainPreamp: 3,
   scrobbleEnabled: false,
   scrobbleThreshold: 80,
   aiPlaylistEnabled: true,
@@ -107,7 +102,7 @@ describe('preferences store', () => {
     const prefs = getPreferences();
     expect(prefs.aiPlaylistEnabled).toBe(true);
     expect(prefs.llmProvider).toBe('openai');
-    expect(prefs.crossfadeDuration).toBe(5000);
+    expect(prefs.downloadBitrate).toBe(320);
     expect(prefs.downloadFormat).toBe('flac');
     expect(prefs.librarySyncInterval).toBe(3600);
     expect(prefs.recentlyAddedDays).toBe(14);
@@ -128,10 +123,10 @@ describe('preferences store', () => {
     getSettings.mockResolvedValue(LOADED_FIXTURE);
     await loadPreferences();
 
-    setGaplessPlayback(true);
+    setCloseToTray(true);
     flushSync();
 
-    expect(getPreferences().gaplessPlayback).toBe(true);
+    expect(getPreferences().closeToTray).toBe(true);
     expect(updateSettings).not.toHaveBeenCalled(); // still inside the debounce window
   });
 
@@ -139,11 +134,11 @@ describe('preferences store', () => {
     getSettings.mockResolvedValue(LOADED_FIXTURE);
     await loadPreferences();
 
-    setReplayGainPreamp(7);
+    setDownloadBitrate(192);
     await settle();
 
     expect(updateSettings).toHaveBeenCalledTimes(1);
-    expect(updateSettings).toHaveBeenCalledWith({ replayGainPreamp: 7 });
+    expect(updateSettings).toHaveBeenCalledWith({ downloadBitrate: 192 });
   });
 
   it('coalesces rapid changes to the SAME field into a single debounced write of the final value', async () => {
@@ -167,13 +162,13 @@ describe('preferences store', () => {
 
     setSongNotificationsEnabled(false);
     flushSync();
-    setCrossfadeDuration(9000);
+    setRecentlyAddedDays(90);
     await settle();
 
     expect(updateSettings).toHaveBeenCalledTimes(1);
     expect(updateSettings).toHaveBeenCalledWith({
       songNotificationsEnabled: false,
-      crossfadeDuration: 9000,
+      recentlyAddedDays: 90,
     });
   });
 
@@ -188,13 +183,13 @@ describe('preferences store', () => {
     expect(updateSettings).toHaveBeenCalledTimes(1);
     expect(getPreferences().songNotificationsEnabled).toBe(false); // still applied locally
 
-    setCrossfadeDuration(9000); // any later change re-triggers a retry
+    setRecentlyAddedDays(90); // any later change re-triggers a retry
     await settle();
 
     expect(updateSettings).toHaveBeenCalledTimes(2);
     expect(updateSettings).toHaveBeenLastCalledWith({
       songNotificationsEnabled: false,
-      crossfadeDuration: 9000,
+      recentlyAddedDays: 90,
     });
   });
 

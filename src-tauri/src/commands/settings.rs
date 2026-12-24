@@ -7,7 +7,6 @@ use std::collections::HashMap;
 use std::str::FromStr;
 use std::sync::atomic::Ordering;
 
-use crate::audio::ReplayGainMode;
 use crate::db::settings::keys;
 use crate::downloads::DownloadFormat;
 use crate::error::{CommandError, CommandResult};
@@ -78,11 +77,7 @@ fn default_track_list_view_columns() -> HashMap<String, TrackListViewColumns> {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AppSettings {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub jellyfin_server_url: Option<String>,
     pub offline_mode: bool,
-    pub replay_gain_mode: ReplayGainMode,
-    pub crossfade_duration: u32,
     /// Pause/stop/resume volume fade enabled. Read-only here; writes go
     /// through `set_fade_settings`, not `update_settings`.
     pub fade_enabled: bool,
@@ -92,7 +87,6 @@ pub struct AppSettings {
     /// be pulled earlier (positive) or later (negative); a single global value.
     pub lyrics_offset_ms: i32,
     // Playback preferences
-    pub volume: f64,
     pub shuffle: bool,
     pub repeat_mode: String,
     // UI layout state
@@ -128,10 +122,6 @@ pub struct AppSettings {
     pub theme: String,
     /// Accent colour preference.
     pub accent_colour: String,
-    /// Gapless playback enabled.
-    pub gapless_playback: bool,
-    /// ReplayGain preamp adjustment in dB (-12 to +12).
-    pub replay_gain_preamp: f32,
     /// Scrobbling enabled.
     pub scrobble_enabled: bool,
     /// Scrobble threshold as percentage (25-90).
@@ -192,14 +182,10 @@ pub struct AppSettings {
 impl Default for AppSettings {
     fn default() -> Self {
         Self {
-            jellyfin_server_url: None,
             offline_mode: false,
-            replay_gain_mode: ReplayGainMode::Track,
-            crossfade_duration: 0,
             fade_enabled: true,    // Fade on pause/stop on by default
             fade_duration_ms: 400, // 400ms ramp default
             lyrics_offset_ms: 0,   // No lyrics timing correction by default
-            volume: 1.0,
             shuffle: false,
             repeat_mode: "off".to_string(),
             sidebar_collapsed: false,
@@ -227,11 +213,9 @@ impl Default for AppSettings {
             library_sync_interval: 0, // Manual only by default
             grid_tile_sizes: default_grid_tile_sizes(),
             // Follows the system appearance by default (Apple Music/macOS
-            // convention), with an explicit override in Settings > Appearance.
+            // convention), with an explicit override in Settings > General.
             theme: "system".to_string(),
             accent_colour: "blue".to_string(),
-            gapless_playback: true,                  // Enabled by default
-            replay_gain_preamp: 0.0,                 // No adjustment by default
             scrobble_enabled: true,                  // Enabled by default
             scrobble_threshold: 50,                  // 50% default
             ui_zoom_level: 100,                      // 100% default
@@ -264,12 +248,8 @@ impl Default for AppSettings {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SettingsUpdate {
-    pub jellyfin_server_url: Option<String>,
     pub offline_mode: Option<bool>,
-    pub replay_gain_mode: Option<ReplayGainMode>,
-    pub crossfade_duration: Option<u32>,
     // Playback preferences
-    pub volume: Option<f64>,
     pub shuffle: Option<bool>,
     pub repeat_mode: Option<String>,
     // Lyrics
@@ -299,9 +279,6 @@ pub struct SettingsUpdate {
     pub grid_tile_sizes: Option<HashMap<String, u32>>,
     pub theme: Option<String>,
     pub accent_colour: Option<String>,
-    // Playback
-    pub gapless_playback: Option<bool>,
-    pub replay_gain_preamp: Option<f32>,
     // Scrobbling
     pub scrobble_enabled: Option<bool>,
     pub scrobble_threshold: Option<u32>,
@@ -402,17 +379,10 @@ pub async fn get_settings(state: tauri::State<'_, AppState>) -> CommandResult<Ap
     };
 
     Ok(AppSettings {
-        jellyfin_server_url: all.get(keys::JELLYFIN_SERVER_URL).cloned(),
         offline_mode: parsed(&all, keys::OFFLINE_MODE, d.offline_mode),
-        replay_gain_mode: all
-            .get(keys::REPLAYGAIN_MODE)
-            .and_then(|v| serde_json::from_value(v.as_str().into()).ok())
-            .unwrap_or(d.replay_gain_mode),
-        crossfade_duration: parsed(&all, keys::CROSSFADE_DURATION, d.crossfade_duration),
         fade_enabled: parsed(&all, keys::FADE_ENABLED, d.fade_enabled),
         fade_duration_ms: parsed(&all, keys::FADE_DURATION_MS, d.fade_duration_ms),
         lyrics_offset_ms: parsed(&all, keys::LYRICS_OFFSET_MS, d.lyrics_offset_ms),
-        volume: parsed(&all, keys::VOLUME, d.volume),
         shuffle: parsed(&all, keys::SHUFFLE, d.shuffle),
         repeat_mode: text(&all, keys::REPEAT_MODE, d.repeat_mode, any),
         sidebar_collapsed: parsed(&all, keys::SIDEBAR_COLLAPSED, d.sidebar_collapsed),
@@ -445,8 +415,6 @@ pub async fn get_settings(state: tauri::State<'_, AppState>) -> CommandResult<Ap
         grid_tile_sizes: json(&all, keys::GRID_TILE_SIZES, d.grid_tile_sizes)?,
         theme: text(&all, keys::THEME, d.theme, any),
         accent_colour: text(&all, keys::ACCENT_COLOUR, d.accent_colour, any),
-        gapless_playback: parsed(&all, keys::GAPLESS_PLAYBACK, d.gapless_playback),
-        replay_gain_preamp: parsed(&all, keys::REPLAYGAIN_PREAMP, d.replay_gain_preamp),
         scrobble_enabled: parsed(&all, keys::SCROBBLE_ENABLED, d.scrobble_enabled),
         scrobble_threshold: parsed(&all, keys::SCROBBLE_THRESHOLD, d.scrobble_threshold),
         ui_zoom_level: parsed(&all, keys::UI_ZOOM_LEVEL, d.ui_zoom_level),
@@ -519,10 +487,7 @@ pub async fn update_settings(
         }
 
     put! {
-        keys::JELLYFIN_SERVER_URL => jellyfin_server_url,
         keys::OFFLINE_MODE => offline_mode,
-        keys::CROSSFADE_DURATION => crossfade_duration,
-        keys::VOLUME => volume,
         keys::SHUFFLE => shuffle,
         keys::REPEAT_MODE => repeat_mode,
         keys::LYRICS_OFFSET_MS => lyrics_offset_ms,
@@ -543,8 +508,6 @@ pub async fn update_settings(
         keys::LIBRARY_SYNC_INTERVAL => library_sync_interval,
         keys::THEME => theme,
         keys::ACCENT_COLOUR => accent_colour,
-        keys::GAPLESS_PLAYBACK => gapless_playback,
-        keys::REPLAYGAIN_PREAMP => replay_gain_preamp,
         keys::SCROBBLE_ENABLED => scrobble_enabled,
         keys::SCROBBLE_THRESHOLD => scrobble_threshold,
         keys::UI_ZOOM_LEVEL => ui_zoom_level,
@@ -566,15 +529,6 @@ pub async fn update_settings(
         keys::TRACK_LIST_VIEW_COLUMNS => track_list_view_columns,
         keys::PLAYLIST_TRACK_COLUMNS => playlist_track_columns,
         keys::GRID_TILE_SIZES => grid_tile_sizes,
-    }
-
-    if let Some(mode) = s.replay_gain_mode {
-        let mode_str = match mode {
-            ReplayGainMode::Track => "track",
-            ReplayGainMode::Album => "album",
-            ReplayGainMode::Off => "off",
-        };
-        u.push((keys::REPLAYGAIN_MODE, mode_str.to_string()));
     }
 
     // Tray-behaviour toggles also update the lock-free atomic cache the
@@ -690,7 +644,7 @@ pub async fn set_launch_on_login(
     Ok(())
 }
 
-/// Application info for About page.
+/// Application info for the About dialog.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AppInfo {

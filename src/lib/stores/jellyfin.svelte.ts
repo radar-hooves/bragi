@@ -10,7 +10,7 @@ type BackendKind = 'jellyfin' | 'opensubsonic';
  * Prepends `https://` when no scheme is present (bare hostnames like
  * `jellyfin.example.com`) and strips trailing slashes.
  */
-export function normaliseServerUrl(raw: string): string {
+function normaliseServerUrl(raw: string): string {
   let url = raw.trim().replace(/\/+$/, '');
   if (url && !url.includes('://')) {
     url = `https://${url}`;
@@ -42,7 +42,7 @@ export function isCleartextServerUrl(raw: string): boolean {
 }
 
 /** Auth method tab for Jellyfin login */
-export type JellyfinAuthTab = 'quick-connect' | 'password';
+type JellyfinAuthTab = 'quick-connect' | 'password';
 
 /** Form state for Jellyfin connection (persists across component lifecycle) */
 interface JellyfinFormState {
@@ -58,8 +58,6 @@ interface JellyfinFormState {
 /** Jellyfin connection state */
 interface JellyfinState {
   status: ConnectionStatus;
-  isLoading: boolean;
-  lastError: string | null;
   /** Quick Connect code displayed to the user (null when inactive). */
   quickConnectCode: string | null;
   /** Quick Connect secret used for polling (null when inactive). */
@@ -93,8 +91,6 @@ const initialState: JellyfinState = {
   status: {
     connected: false,
   },
-  isLoading: false,
-  lastError: null,
   quickConnectCode: null,
   quickConnectSecret: null,
   authExpired: false,
@@ -217,21 +213,10 @@ export async function resumeAfterReconnect(): Promise<void> {
  * Log in to a Jellyfin server using username and password.
  */
 export async function loginJellyfin(serverUrl: string, username: string, password: string): Promise<void> {
-  jellyfinState.isLoading = true;
-  jellyfinState.lastError = null;
-
-  try {
-    const url = normaliseServerUrl(serverUrl);
-    await invoke('login_jellyfin', { serverUrl: url, username, password });
-    await refreshJellyfinStatus();
-    await announceConnectionChange('connected');
-  } catch (e) {
-    const error = e instanceof Error ? e.message : String(e);
-    jellyfinState.lastError = error;
-    throw e;
-  } finally {
-    jellyfinState.isLoading = false;
-  }
+  const url = normaliseServerUrl(serverUrl);
+  await invoke('login_jellyfin', { serverUrl: url, username, password });
+  await refreshJellyfinStatus();
+  await announceConnectionChange('connected');
 }
 
 /**
@@ -242,21 +227,10 @@ export async function loginJellyfin(serverUrl: string, username: string, passwor
  * enum, exactly as they do for Jellyfin.
  */
 export async function loginSubsonic(serverUrl: string, username: string, password: string): Promise<void> {
-  jellyfinState.isLoading = true;
-  jellyfinState.lastError = null;
-
-  try {
-    const url = normaliseServerUrl(serverUrl);
-    await invoke('login_subsonic', { serverUrl: url, username, password });
-    await refreshJellyfinStatus();
-    await announceConnectionChange('connected');
-  } catch (e) {
-    const error = e instanceof Error ? e.message : String(e);
-    jellyfinState.lastError = error;
-    throw e;
-  } finally {
-    jellyfinState.isLoading = false;
-  }
+  const url = normaliseServerUrl(serverUrl);
+  await invoke('login_subsonic', { serverUrl: url, username, password });
+  await refreshJellyfinStatus();
+  await announceConnectionChange('connected');
 }
 
 /**
@@ -272,22 +246,11 @@ export async function checkQuickConnect(serverUrl: string): Promise<boolean> {
  * Initiate a Quick Connect session. Stores the code and secret in state.
  */
 export async function startQuickConnect(serverUrl: string): Promise<QuickConnectInfo> {
-  jellyfinState.isLoading = true;
-  jellyfinState.lastError = null;
-
-  try {
-    const url = normaliseServerUrl(serverUrl);
-    const info = await invoke<QuickConnectInfo>('quick_connect_start', { serverUrl: url });
-    jellyfinState.quickConnectCode = info.code;
-    jellyfinState.quickConnectSecret = info.secret;
-    return info;
-  } catch (e) {
-    const error = e instanceof Error ? e.message : String(e);
-    jellyfinState.lastError = error;
-    throw e;
-  } finally {
-    jellyfinState.isLoading = false;
-  }
+  const url = normaliseServerUrl(serverUrl);
+  const info = await invoke<QuickConnectInfo>('quick_connect_start', { serverUrl: url });
+  jellyfinState.quickConnectCode = info.code;
+  jellyfinState.quickConnectSecret = info.secret;
+  return info;
 }
 
 /**
@@ -302,23 +265,12 @@ export async function pollQuickConnect(serverUrl: string, secret: string): Promi
  * Complete Quick Connect authentication and connect.
  */
 export async function completeQuickConnect(serverUrl: string, secret: string): Promise<void> {
-  jellyfinState.isLoading = true;
-  jellyfinState.lastError = null;
-
-  try {
-    const url = normaliseServerUrl(serverUrl);
-    await invoke('quick_connect_complete', { serverUrl: url, secret });
-    jellyfinState.quickConnectCode = null;
-    jellyfinState.quickConnectSecret = null;
-    await refreshJellyfinStatus();
-    await announceConnectionChange('connected');
-  } catch (e) {
-    const error = e instanceof Error ? e.message : String(e);
-    jellyfinState.lastError = error;
-    throw e;
-  } finally {
-    jellyfinState.isLoading = false;
-  }
+  const url = normaliseServerUrl(serverUrl);
+  await invoke('quick_connect_complete', { serverUrl: url, secret });
+  jellyfinState.quickConnectCode = null;
+  jellyfinState.quickConnectSecret = null;
+  await refreshJellyfinStatus();
+  await announceConnectionChange('connected');
 }
 
 /**
@@ -327,7 +279,6 @@ export async function completeQuickConnect(serverUrl: string, secret: string): P
 export function cancelQuickConnect(): void {
   jellyfinState.quickConnectCode = null;
   jellyfinState.quickConnectSecret = null;
-  jellyfinState.lastError = null;
 }
 
 /**
@@ -380,18 +331,11 @@ export async function disconnectJellyfin(): Promise<void> {
   // would dismiss a genuinely-expired active session's prompt while the backend
   // latch stays closed, permanently suppressing it (review).
   const wasActive = getActiveBackend() === 'jellyfin';
-  try {
-    await invoke('disconnect_jellyfin');
-    jellyfinState.lastError = null;
-    jellyfinState.quickConnectCode = null;
-    jellyfinState.quickConnectSecret = null;
-    await refreshJellyfinStatus();
-    await announceConnectionChange(wasActive ? 'disconnected' : 'changed');
-  } catch (e) {
-    const error = e instanceof Error ? e.message : String(e);
-    jellyfinState.lastError = error;
-    throw e;
-  }
+  await invoke('disconnect_jellyfin');
+  jellyfinState.quickConnectCode = null;
+  jellyfinState.quickConnectSecret = null;
+  await refreshJellyfinStatus();
+  await announceConnectionChange(wasActive ? 'disconnected' : 'changed');
 }
 
 /**
@@ -406,16 +350,9 @@ export async function disconnectSubsonic(): Promise<void> {
   // See disconnectJellyfin: only clear the expired UI when the disconnected
   // backend was the active one (mirrors the backend re-arming its latch).
   const wasActive = getActiveBackend() === 'opensubsonic';
-  try {
-    await invoke('disconnect_subsonic');
-    jellyfinState.lastError = null;
-    await refreshJellyfinStatus();
-    await announceConnectionChange(wasActive ? 'disconnected' : 'changed');
-  } catch (e) {
-    const error = e instanceof Error ? e.message : String(e);
-    jellyfinState.lastError = error;
-    throw e;
-  }
+  await invoke('disconnect_subsonic');
+  await refreshJellyfinStatus();
+  await announceConnectionChange(wasActive ? 'disconnected' : 'changed');
 }
 
 /**

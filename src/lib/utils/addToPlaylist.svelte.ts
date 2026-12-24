@@ -13,7 +13,7 @@ import type { JellyfinPlaylist } from '#lib/types/models.js';
 import { getCachedJellyfinPlaylist, getJellyfinPlaylist } from '#lib/services/tauri.js';
 import { addTracksToJellyfinPlaylist, getJellyfinPlaylistState } from '#lib/stores/jellyfinPlaylist.svelte.js';
 
-export type AddDuplicateChoice = 'add' | 'skip' | 'cancel';
+type AddDuplicateChoice = 'add' | 'skip' | 'cancel';
 
 interface AddDuplicateDialogState {
   open: boolean;

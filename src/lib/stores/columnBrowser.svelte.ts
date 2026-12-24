@@ -3,7 +3,7 @@ import type { ColumnBrowserData } from '#lib/services/tauri.js';
 import { queryLibraryView } from '#lib/services/tauri.js';
 import { getOfflineMode } from './offlineMode.svelte';
 
-export interface ColumnBrowserState {
+interface ColumnBrowserState {
   selectedGenres: Set<string>;
   selectedArtists: Set<string>;
   selectedAlbums: Set<string>;
@@ -141,12 +141,6 @@ export function clearAlbumSelection(): void {
   columnBrowserState.selectedAlbums = new Set();
 }
 
-export function clearAllSelections(): void {
-  columnBrowserState.selectedGenres = new Set();
-  columnBrowserState.selectedArtists = new Set();
-  columnBrowserState.selectedAlbums = new Set();
-}
-
 /**
  * What the main view is currently showing, expressed in column-browser terms.
  *
@@ -156,7 +150,7 @@ export function clearAllSelections(): void {
  * `artistName` and its tracks' `artistName` always agree; selecting both an
  * album and its artist can never filter the track list to nothing.
  */
-export interface ColumnBrowserSelection {
+interface ColumnBrowserSelection {
   genre?: string | null;
   artist?: string | null;
   albumId?: string | null;

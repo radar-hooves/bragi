@@ -393,15 +393,6 @@ pub async fn delete_eq_profile(
     all_presets(&state.db)
 }
 
-/// Get information about a specific preset.
-#[tauri::command]
-pub async fn get_eq_preset_info(preset_name: String) -> CommandResult<EqPresetInfo> {
-    let preset = EqPreset::from_str(&preset_name)
-        .ok_or_else(|| format!("Invalid preset name: {}", preset_name))?;
-
-    Ok(EqPresetInfo::from(&preset))
-}
-
 /// Reset the equalizer to flat (no adjustment).
 /// Persists the reset to the database.
 #[tauri::command]

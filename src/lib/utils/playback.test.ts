@@ -25,7 +25,7 @@ vi.mock('#lib/services/tauri.js', () => ({
 }));
 
 const { startPlayback, playTrackFromList, shuffleAndPlay, togglePlayPause } = await import('./playback');
-const { getPlaybackState, updatePlaybackState, setCurrentTrack, setPlaying } = await import('#lib/stores/player.svelte.js');
+const { getPlaybackState, updatePlaybackState, setPlaying } = await import('#lib/stores/player.svelte.js');
 
 function track(id: string): Track {
   return {
@@ -132,12 +132,12 @@ describe('togglePlayPause', () => {
   beforeEach(() => {
     pause.mockClear();
     resume.mockClear();
-    setCurrentTrack(track('now-playing'));
+    updatePlaybackState({ currentTrack: track('now-playing') });
     setPlaying(false);
   });
 
   it('does nothing with no track loaded — the Space bar is a no-op, not an error toast', async () => {
-    setCurrentTrack(null);
+    updatePlaybackState({ currentTrack: null });
     await togglePlayPause();
     expect(pause).not.toHaveBeenCalled();
     expect(resume).not.toHaveBeenCalled();

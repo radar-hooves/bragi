@@ -183,59 +183,6 @@ pub struct SkipResponse {
     pub message: Option<String>,
 }
 
-/// A single entry in listening history.
-///
-/// Serialised to the frontend as camelCase. Can be populated from either
-/// the ListenBrainz `/1/user/{user_name}/listens` response or the scrobble server's
-/// client API. Uses aliases to accept snake_case from APIs.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ListenHistoryEntry {
-    /// MusicBrainz track ID.
-    #[serde(alias = "track_mbid", skip_serializing_if = "Option::is_none")]
-    pub track_mbid: Option<String>,
-
-    /// Artist name.
-    #[serde(alias = "artist_name")]
-    pub artist_name: String,
-
-    /// Track name.
-    #[serde(alias = "track_name")]
-    pub track_name: String,
-
-    /// Album name.
-    #[serde(alias = "album_name", skip_serializing_if = "Option::is_none")]
-    pub album_name: Option<String>,
-
-    /// When the track was listened to (ISO 8601).
-    #[serde(alias = "listened_at")]
-    pub listened_at: String,
-
-    /// Duration played in milliseconds.
-    #[serde(alias = "duration_ms")]
-    pub duration_ms: u64,
-
-    /// Jellyfin ID for artwork/correlation.
-    #[serde(alias = "jellyfin_id", skip_serializing_if = "Option::is_none")]
-    pub jellyfin_id: Option<String>,
-}
-
-/// Response from the listening history endpoint.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct ListenHistoryResponse {
-    /// List of recent listens.
-    pub items: Vec<ListenHistoryEntry>,
-
-    /// Total number of listens (for pagination).
-    pub total: u64,
-
-    /// Number of items requested.
-    pub limit: u32,
-
-    /// Offset from start.
-    pub offset: u32,
-}
-
 /// Sync status for the UI.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

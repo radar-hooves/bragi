@@ -1,12 +1,11 @@
 //! Scrobble and skip sync endpoints for the music service client.
 //!
 //! Bulk sync operations combining scrobble import and skip recording.
-//! Also provides listening history retrieval via the ListenBrainz-compatible API.
 
 use url::Url;
 
-use super::client::{MusicServiceClient, ScrobbleSyncOutcome, transport_detail};
-use super::models::{ListenHistoryEntry, ListenHistoryResponse, ScrobbleRequest, SkipRequest};
+use super::client::{MusicServiceClient, ScrobbleSyncOutcome};
+use super::models::{ScrobbleRequest, SkipRequest};
 use crate::error::AppError;
 
 impl MusicServiceClient {
@@ -70,76 +69,5 @@ impl MusicServiceClient {
         }
 
         Ok((scrobble_outcome, total_skips_synced))
-    }
-
-    /// Get listening history using a cloned client (static version).
-    ///
-    /// Uses the ListenBrainz `/1/user/{user_name}/listens` endpoint.
-    /// The user_name "bragi" is used as a placeholder (single-user model).
-    pub async fn get_history_with_client(
-        http: &reqwest_middleware::ClientWithMiddleware,
-        base_url: &Url,
-        limit: u32,
-        _offset: u32,
-    ) -> Result<ListenHistoryResponse, AppError> {
-        let mut url = Self::endpoint_from_base(base_url, "1/user/bragi/listens")?;
-        url.query_pairs_mut()
-            .append_pair("count", &limit.to_string());
-
-        let response = http.get(url).send().await.map_err(|e| {
-            AppError::Network(format!("Failed to get history: {}", transport_detail(&e)))
-        })?;
-
-        if response.status().is_success() {
-            let lb_response: serde_json::Value = response.json().await.map_err(|e| {
-                AppError::Network(format!(
-                    "Failed to parse response: {}",
-                    transport_detail(&e)
-                ))
-            })?;
-
-            let empty = vec![];
-            let listens = lb_response["payload"]["listens"]
-                .as_array()
-                .unwrap_or(&empty);
-
-            let items: Vec<ListenHistoryEntry> = listens
-                .iter()
-                .filter_map(|listen| {
-                    let metadata = &listen["track_metadata"];
-                    let additional = &metadata["additional_info"];
-                    Some(ListenHistoryEntry {
-                        track_mbid: additional["recording_mbid"].as_str().map(|s| s.to_string()),
-                        artist_name: metadata["artist_name"].as_str()?.to_string(),
-                        track_name: metadata["track_name"].as_str()?.to_string(),
-                        album_name: metadata["release_name"].as_str().map(|s| s.to_string()),
-                        listened_at: chrono::DateTime::from_timestamp(
-                            listen["listened_at"].as_i64().unwrap_or(0),
-                            0,
-                        )
-                        .map(|dt| dt.to_rfc3339())
-                        .unwrap_or_default(),
-                        duration_ms: additional["duration_ms"].as_u64().unwrap_or(0),
-                        jellyfin_id: None,
-                    })
-                })
-                .collect();
-
-            let count = lb_response["payload"]["count"].as_u64().unwrap_or(0);
-
-            Ok(ListenHistoryResponse {
-                total: count,
-                items,
-                limit,
-                offset: 0,
-            })
-        } else if response.status() == reqwest::StatusCode::UNAUTHORIZED {
-            Err(AppError::Auth("Invalid API token".to_string()))
-        } else {
-            Err(AppError::Network(format!(
-                "Get history failed with status {}",
-                response.status()
-            )))
-        }
     }
 }

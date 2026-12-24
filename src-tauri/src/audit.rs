@@ -2,8 +2,9 @@
 //!
 //! [`TARGET`] is one entry in `ALLOWED_TARGETS` (`lib.rs`), beside the scrobble
 //! and audio engine targets; the telemetry crate and plugin add their own,
-//! command spans among them, a few of which carry track names, searches and
-//! playlist names. The four events here carry none of that content.
+//! command spans among them, a few of which carry search queries, playlist names
+//! and ids, and, while scrobbling is on, album and artist ids. The four events
+//! here carry none of that content.
 //!
 //! Their boundary is structural, not a redaction pass: `detail` is `&'static str`
 //! so an error string can never be passed as one, and an endpoint is trimmed to

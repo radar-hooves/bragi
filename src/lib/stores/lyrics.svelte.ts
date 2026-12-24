@@ -45,7 +45,7 @@ function persistLyricsOffset(): void {
 }
 
 /** Set the offset to an absolute value (clamped) and persist. */
-export function setLyricsOffsetMs(value: number): void {
+function setLyricsOffsetMs(value: number): void {
   offsetMs = Math.max(LYRICS_OFFSET_MIN_MS, Math.min(LYRICS_OFFSET_MAX_MS, Math.round(value)));
   persistLyricsOffset();
 }

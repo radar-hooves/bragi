@@ -66,9 +66,9 @@ mod tests {
         for (dir, value) in [("a", "first"), ("b", "second")] {
             let home =
                 std::env::temp_dir().join(format!("bragi-cred-dir-{}-{dir}", std::process::id()));
-            // FIXME: Audit that the environment access only happens in single-threaded code.
+            // SAFETY: ENV is held, so no other test writes the environment meanwhile.
             unsafe { std::env::set_var("HOME", &home) };
-            // FIXME: Audit that the environment access only happens in single-threaded code.
+            // SAFETY: ENV is held, so no other test writes the environment meanwhile.
             unsafe { std::env::set_var("XDG_DATA_HOME", home.join(".local/share")) };
             let path = dirs::data_dir()
                 .expect("data dir")
@@ -91,9 +91,9 @@ mod tests {
         let _guard = ENV.lock().unwrap_or_else(|e| e.into_inner());
         let home = std::env::temp_dir().join(format!("bragi-cred-test-{}", std::process::id()));
         let data = home.join(".local/share");
-        // FIXME: Audit that the environment access only happens in single-threaded code.
+        // SAFETY: ENV is held, so no other test writes the environment meanwhile.
         unsafe { std::env::set_var("HOME", &home) };
-        // FIXME: Audit that the environment access only happens in single-threaded code.
+        // SAFETY: ENV is held, so no other test writes the environment meanwhile.
         unsafe { std::env::set_var("XDG_DATA_HOME", &data) };
         let path = dirs::data_dir()
             .expect("data dir")

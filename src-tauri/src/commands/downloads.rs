@@ -394,59 +394,6 @@ pub async fn clear_cache(state: tauri::State<'_, AppState>) -> CommandResult<()>
         .map_err(|e| CommandError::from(format!("Failed to clear cache: {}", e)))
 }
 
-/// Get all downloaded tracks.
-#[tauri::command]
-pub async fn get_downloaded_tracks(state: tauri::State<'_, AppState>) -> CommandResult<Vec<Track>> {
-    state
-        .db
-        .get_cached_tracks()
-        .map_err(|e| CommandError::from(format!("Failed to get downloaded tracks: {}", e)))
-}
-
-/// Remove a downloaded track from cache.
-#[tauri::command]
-pub async fn remove_downloaded_track(
-    state: tauri::State<'_, AppState>,
-    track_id: String,
-) -> CommandResult<()> {
-    // Validate track ID before processing
-    validate_jellyfin_id(&track_id, "track").map_err(|e| format!("Invalid track ID: {}", e))?;
-
-    tracing::info!("Removing downloaded track: {}", track_id);
-
-    // Get the cached file path
-    let track = state
-        .db
-        .get_track(&track_id)
-        .map_err(|e| format!("Failed to get track: {}", e))?
-        .ok_or_else(|| "Track not found".to_string())?;
-
-    if let Some(file_path) = track.cached_file_path {
-        // Delete the file - handle NotFound gracefully (TOCTOU safe)
-        let path = std::path::PathBuf::from(&file_path);
-        match tokio::fs::remove_file(&path).await {
-            Ok(()) => {
-                tracing::debug!("Deleted cached file: {}", file_path);
-            }
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-                // File already gone, that's fine
-                tracing::debug!("Cached file already deleted: {}", file_path);
-            }
-            Err(e) => {
-                return Err(format!("Failed to delete cached file: {}", e).into());
-            }
-        }
-    }
-
-    // Clear from database
-    state
-        .db
-        .clear_track_cached_path(&track_id)
-        .map_err(|e| format!("Failed to clear track cache path: {}", e))?;
-
-    Ok(())
-}
-
 #[cfg(test)]
 mod tests {
     use std::time::Duration;

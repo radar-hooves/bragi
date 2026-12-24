@@ -7,7 +7,7 @@
  * Australian date format, 24-hour time, em space separator for readability.
  * Month is not zero-padded; year is four digits.
  */
-export function formatTimestamp(ms: number): string {
+function formatTimestamp(ms: number): string {
   const d = new Date(ms);
   const day = String(d.getDate());
   const month = String(d.getMonth() + 1);

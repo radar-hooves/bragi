@@ -15,7 +15,7 @@ import type { ColumnDef } from '#lib/components/library/trackColumns.js';
 const RESIZE_EDGE_PX = 6;
 const MIN_COL_WIDTH = 40;
 
-export interface ColumnHeaderOptions {
+interface ColumnHeaderOptions {
   getColumns: () => ColumnDef[];
   getWidths: () => Record<string, number>;
   onWidthsChange: (widths: Record<string, number>) => void;
@@ -27,7 +27,7 @@ export interface ColumnHeaderOptions {
   measureFitWidth: (col: ColumnDef) => number;
 }
 
-export interface ColumnHeader {
+interface ColumnHeader {
   readonly resizing: boolean;
   readonly dragOverColId: string | null;
   /** Every column's live-drag width override, keyed by column id — only

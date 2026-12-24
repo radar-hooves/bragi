@@ -8,67 +8,13 @@ use crate::error::{CommandError, CommandResult};
 use crate::models::{PlaybackState, QueueState, Track};
 use crate::state::AppState;
 
-/// Play a specific track.
-///
-/// Uses the cached file path if available (offline playback), otherwise
-/// generates a proxy URL to stream from Jellyfin.
-/// If `clear_queue` is true, clears the queue first.
-#[tauri::command]
-pub async fn play_track(
-    state: tauri::State<'_, AppState>,
-    track: Track,
-    clear_queue: Option<bool>,
-) -> CommandResult<()> {
-    tauri_plugin_telemetry::traced_with_span(
-        tracing::info_span!(
-            target: tauri_plugin_telemetry::COMMAND_SPAN_TARGET,
-            "ipc_command",
-            command = "play_track",
-            outcome = tracing::field::Empty,
-            track_id = %track.jellyfin_id,
-            track_name = %track.name,
-        ),
-        async move {
-            tracing::info!("play_track command called for: {}", track.name);
-
-            let stream_url = if let Some(ref path) = track.cached_file_path {
-                tracing::debug!("Using cached file: {}", path);
-                format!("file://{}", path)
-            } else {
-                let (proxy_port, proxy_token) = state.proxy_endpoint().await?;
-                let jellyfin = state.media.read().await;
-                let client = jellyfin
-                    .as_ref()
-                    .ok_or_else(|| "Jellyfin not configured and track is not cached".to_string())?;
-                let url = client.get_stream_url(&track.jellyfin_id, proxy_port, &proxy_token);
-                // Redact the `?tk=<token>` secret before logging.
-                tracing::debug!("Stream URL: {}", crate::proxy::redact_stream_url(&url));
-                url
-            };
-
-            state
-                .get_audio()
-                .await?
-                .send(AudioCommand::Play {
-                    track,
-                    stream_url,
-                    clear_queue: clear_queue.unwrap_or(true),
-                })
-                .map_err(CommandError::msg)
-        },
-    )
-    .await
-}
-
 /// Play a full context (a Songs table, an album, a playlist, ...), replacing
 /// the queue with `tracks` in order and starting playback at `start_index`.
 ///
-/// The one mechanism every "play this row" entry point goes through: unlike
-/// the old `play_track(clear_queue: true)` + `add_to_queue` two-call dance,
-/// this resolves every stream URL up front and sends a single
+/// The one mechanism every "play this row" entry point goes through: it
+/// resolves every stream URL up front and sends a single
 /// `AudioCommand::PlayContext`, so the engine either has the whole context or
-/// none of it — no window where the queue holds only the track that was
-/// double-clicked — and tracks before `start_index` are kept too, so Previous
+/// none of it, and tracks before `start_index` are kept too, so Previous
 /// can navigate back into the context. `shuffle` is the caller's current
 /// shuffle preference; the engine applies it while building the queue rather
 /// than the caller issuing a separate `set_shuffle` afterwards, which would

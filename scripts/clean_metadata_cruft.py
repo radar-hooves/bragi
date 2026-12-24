@@ -6,12 +6,12 @@ Removes Windows Media, Zune, iTunes, and other legacy tags that pollute
 music libraries, while preserving essential metadata and MusicBrainz IDs.
 
 Usage:
-    python clean_metadata_cruft.py [music_directory]
-    python clean_metadata_cruft.py --dry-run  # Preview without changes
-    python clean_metadata_cruft.py --artist "Trivium"  # Single artist
+    python clean_metadata_cruft.py <music_directory>
+    python clean_metadata_cruft.py <music_directory> --dry-run  # Preview without changes
+    python clean_metadata_cruft.py <music_directory> --artist "Trivium"  # Single artist
 
 Requirements:
-    uv run --python 3.15 --with mutagen scripts/clean_metadata_cruft.py
+    uv run --python 3.15 --with mutagen scripts/clean_metadata_cruft.py <music_directory>
 """
 
 import argparse
@@ -28,8 +28,6 @@ except ImportError:
         "ERROR: mutagen not installed. Run: uv run --python 3.15 --with mutagen scripts/clean_metadata_cruft.py"
     )
     sys.exit(1)
-
-DEFAULT_MUSIC_DIR = "~/Library/Application Support/Mountain Duck/Volumes.noindex/reservoir.localized/servarr/media/music"
 
 AUDIO_EXTENSIONS = {".mp3"}  # Only MP3 for now (ID3 tags)
 
@@ -228,9 +226,7 @@ def main():
     )
     parser.add_argument(
         "music_dir",
-        nargs="?",
-        default=DEFAULT_MUSIC_DIR,
-        help=f"Music directory to clean (default: {DEFAULT_MUSIC_DIR})",
+        help="Music directory to clean",
     )
     parser.add_argument(
         "--dry-run",

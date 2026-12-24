@@ -12,8 +12,8 @@ use crate::audit;
 use crate::db::{Database, ScrobblePayload, SkipPayload, SyncOperation, keys};
 use crate::error::CommandResult;
 use crate::services::{
-    ListenHistoryEntry, MusicServiceClient, MusicServiceCredentials, ScrobbleRequest, SkipRequest,
-    SyncStatus, clear_music_service_credentials, store_music_service_credentials,
+    MusicServiceClient, MusicServiceCredentials, ScrobbleRequest, SkipRequest, SyncStatus,
+    clear_music_service_credentials, store_music_service_credentials,
 };
 use crate::state::AppState;
 
@@ -942,37 +942,6 @@ pub async fn get_sync_status(state: tauri::State<'_, AppState>) -> CommandResult
         last_sync_at: None,
         last_error: None,
     })
-}
-
-/// Get listening history from the music service.
-#[tauri::command]
-pub async fn get_listening_history(
-    state: tauri::State<'_, AppState>,
-    limit: Option<u32>,
-    offset: Option<u32>,
-) -> CommandResult<Vec<ListenHistoryEntry>> {
-    // Extract client info without holding the lock during the HTTP request
-    let maybe_client = {
-        let client = state.music_service.read().await;
-        client.as_ref().map(|service| service.clone_for_request())
-    };
-
-    let (http_client, base_url) = match maybe_client {
-        Some(client_info) => client_info,
-        None => {
-            return Err("Music service not configured".into());
-        }
-    };
-
-    let limit = limit.unwrap_or(50);
-    let offset = offset.unwrap_or(0);
-
-    let response =
-        MusicServiceClient::get_history_with_client(&http_client, &base_url, limit, offset)
-            .await
-            .map_err(|e| format!("Failed to get history: {}", e))?;
-
-    Ok(response.items)
 }
 
 /// Connect to the music service.

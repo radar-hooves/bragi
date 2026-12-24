@@ -1,7 +1,7 @@
 // The one settings store for everyday preference toggles: notifications,
-// startup/tray behaviour, playback (crossfade/gapless/ReplayGain/scrobbling),
+// startup/tray behaviour, playback (fade/scrobbling),
 // downloads, library sync/recently-added, and AI-playlist configuration
-// (excluding the API key, which is a credential and stays local to AiPage).
+// (excluding the API key, which is a credential and stays local to AiPlaylistsSection).
 // Loaded once at each window's boot (loadPreferences());
 // every setter applies immediately and a single generic effect accumulates
 // whatever changed into a debounced batch write, retrying anything a failed
@@ -26,10 +26,6 @@ type GenericKey =
   | 'closeToTray'
   | 'minimiseToTray'
   | 'playCountSource'
-  | 'crossfadeDuration'
-  | 'gaplessPlayback'
-  | 'replayGainMode'
-  | 'replayGainPreamp'
   | 'scrobbleEnabled'
   | 'scrobbleThreshold'
   | 'aiPlaylistEnabled'
@@ -48,12 +44,12 @@ type GenericKey =
 type DedicatedKey = 'startupLaunchOnLogin' | 'fadeEnabled' | 'fadeDurationMs';
 
 /** Server-computed, never written by us: whether a key is in the keyring for
- * the selected provider. Cached here purely so AiPage does not need its own
+ * the selected provider. Cached here purely so AiPlaylistsSection does not need its own
  * `getSettings()` round trip on mount; kept fresh by `setLlmHasApiKey` after a
  * save/clear/test. */
 type ReadOnlyKey = 'llmHasApiKey';
 
-export type Preferences = Pick<AppSettings, GenericKey | DedicatedKey | ReadOnlyKey>;
+type Preferences = Pick<AppSettings, GenericKey | DedicatedKey | ReadOnlyKey>;
 
 const DEFAULTS: Preferences = {
   songNotificationsEnabled: false,
@@ -61,10 +57,6 @@ const DEFAULTS: Preferences = {
   closeToTray: true,
   minimiseToTray: false,
   playCountSource: 'auto',
-  crossfadeDuration: 0,
-  gaplessPlayback: true,
-  replayGainMode: 'track',
-  replayGainPreamp: 0,
   scrobbleEnabled: true,
   scrobbleThreshold: 50,
   aiPlaylistEnabled: false,
@@ -190,10 +182,6 @@ export async function loadPreferences(): Promise<void> {
       closeToTray: settings.closeToTray,
       minimiseToTray: settings.minimiseToTray,
       playCountSource: settings.playCountSource,
-      crossfadeDuration: settings.crossfadeDuration,
-      gaplessPlayback: settings.gaplessPlayback,
-      replayGainMode: settings.replayGainMode,
-      replayGainPreamp: settings.replayGainPreamp,
       scrobbleEnabled: settings.scrobbleEnabled,
       scrobbleThreshold: settings.scrobbleThreshold,
       aiPlaylistEnabled: settings.aiPlaylistEnabled,
@@ -239,22 +227,6 @@ export function setMinimiseToTray(value: boolean): void {
 
 export function setPlayCountSource(value: Preferences['playCountSource']): void {
   prefs.playCountSource = value;
-}
-
-export function setCrossfadeDuration(ms: number): void {
-  prefs.crossfadeDuration = ms;
-}
-
-export function setGaplessPlayback(value: boolean): void {
-  prefs.gaplessPlayback = value;
-}
-
-export function setReplayGainMode(value: Preferences['replayGainMode']): void {
-  prefs.replayGainMode = value;
-}
-
-export function setReplayGainPreamp(value: number): void {
-  prefs.replayGainPreamp = value;
 }
 
 export function setScrobbleEnabled(value: boolean): void {
@@ -307,7 +279,7 @@ export function setRecentlyAddedDays(value: number): void {
   prefs.recentlyAddedDays = value;
 }
 
-/** Read-only cache, refreshed by AiPage after a key save/clear/test — never
+/** Read-only cache, refreshed by AiPlaylistsSection after a key save/clear/test — never
  * sent to `updateSettings` (see `NON_GENERIC_KEYS`). */
 export function setLlmHasApiKey(value: boolean): void {
   prefs.llmHasApiKey = value;
@@ -328,7 +300,7 @@ export async function setStartupLaunchOnLogin(value: boolean): Promise<void> {
   }
 }
 
-/** Pause/stop fade applies live to the running audio engine, so it goes
+/** The pause and resume fade applies live to the running audio engine, so it goes
  * through its own command rather than the generic batch above. Reverts both
  * fields and rethrows if the engine refuses. */
 export async function setFadeSettings(enabled: boolean, durationMs: number): Promise<void> {

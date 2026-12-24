@@ -18,11 +18,6 @@ let queueState = $state<QueueState>({ ...initialQueueState });
  * listener in `#lib/services/events.js`.
  */
 
-/** Get the full queue state */
-export function getQueueState(): QueueState {
-  return queueState;
-}
-
 /** Current track in the queue */
 export function getCurrentQueueTrack(): Track | null {
   return queueState.currentIndex >= 0 && queueState.currentIndex < queueState.tracks.length
@@ -61,11 +56,6 @@ export function getUpcomingQueueEntries(): QueueEntry[] {
   return entries;
 }
 
-/** Previous tracks (before current) */
-export function getPreviousTracks(): Track[] {
-  return queueState.currentIndex > 0 ? queueState.tracks.slice(0, queueState.currentIndex) : [];
-}
-
 /**
  * Whether there is a next track. Under repeat-all the engine wraps back to
  * the start (`resolve_manual_next_position`), so Next stays enabled at the
@@ -83,11 +73,6 @@ export function getHasPrevious(): boolean {
   if (queueState.tracks.length === 0 || queueState.currentIndex < 0) return false;
   if (getPlaybackState().repeat === 'all') return true;
   return queueState.currentIndex > 0;
-}
-
-/** Total queue length */
-export function getQueueLength(): number {
-  return queueState.tracks.length;
 }
 
 /** Replace the queue state wholesale — called only from the `queue-changed` event handler. */

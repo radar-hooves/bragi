@@ -8,12 +8,12 @@
  * reorder) — this only owns the pointer-tracking arithmetic.
  */
 
-export interface ReorderDragOptions {
+interface ReorderDragOptions {
   /** Commits a resolved reorder — `from`/`to` are real, distinct indices. */
   onReorder: (from: number, to: number) => void;
 }
 
-export interface ReorderDrag {
+interface ReorderDrag {
   readonly draggingIndex: number | null;
   /** The insertion GAP in the current array where the dragged row will land (0..length) — not a row index. */
   readonly dropIndex: number | null;

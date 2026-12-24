@@ -42,5 +42,4 @@ pub use devices::query_mpv_devices;
 pub use mpv_engine::{AudioEngineHandle, start_audio_engine};
 pub use types::{
     AudioCommand, AudioDevice, AudioEvent, QueueEntrySource, QueueInsertPosition, RepeatMode,
-    ReplayGainMode,
 };

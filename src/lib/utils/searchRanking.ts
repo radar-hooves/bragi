@@ -13,13 +13,13 @@
 import type { Album, Artist, Track } from '#lib/types/models.js';
 import { compareArtistNames, compareFolded, fold, stripLeadingArticle } from './ordering';
 
-export interface SearchResultSet {
+interface SearchResultSet {
   tracks: Track[];
   albums: Album[];
   artists: Artist[];
 }
 
-export type TopResult =
+type TopResult =
   | { type: 'track'; item: Track }
   | { type: 'album'; item: Album }
   | { type: 'artist'; item: Artist };
@@ -59,7 +59,6 @@ function matchTier(name: string, foldedQuery: string, stripArticle: boolean): Ma
 
 function rank<T>(
   items: T[],
-  foldedQuery: string,
   tierOf: (item: T) => MatchTier,
   compare: (a: T, b: T) => number
 ): T[] {
@@ -89,11 +88,10 @@ export function rankSearchResults(query: string, results: SearchResultSet): Rank
   const foldedQuery = fold(query.trim());
   if (!foldedQuery) return { tracks: [], albums: [], artists: [], topResult: null };
 
-  const tracks = rank(results.tracks, foldedQuery, (t) => trackTier(t, foldedQuery), (a, b) => compareFolded(a.name, b.name));
-  const albums = rank(results.albums, foldedQuery, (a) => albumTier(a, foldedQuery), (a, b) => compareFolded(a.name, b.name));
+  const tracks = rank(results.tracks, (t) => trackTier(t, foldedQuery), (a, b) => compareFolded(a.name, b.name));
+  const albums = rank(results.albums, (a) => albumTier(a, foldedQuery), (a, b) => compareFolded(a.name, b.name));
   const artists = rank(
     results.artists,
-    foldedQuery,
     (a) => artistTier(a, foldedQuery),
     (a, b) => compareArtistNames(a.name, b.name, a.sortName, b.sortName)
   );

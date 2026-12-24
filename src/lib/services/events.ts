@@ -5,13 +5,7 @@
 
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import {
-  getPlaybackState,
-  updatePlaybackState,
-  setCurrentTrack,
-  setPlaying,
-  setCurrentTime,
-} from '#lib/stores/player.svelte.js';
+import { updatePlaybackState } from '#lib/stores/player.svelte.js';
 import { setQueueState } from '#lib/stores/queue.svelte.js';
 import {
   scrobbleTrack,
@@ -47,7 +41,7 @@ import {
 } from '#lib/stores/jellyfin.svelte.js';
 import { handleSyncStarted, handleSyncCompleted, handleSyncFailed } from '#lib/stores/syncStatus.svelte.js';
 import { setNetworkReachable } from '#lib/stores/offlineMode.svelte.js';
-import type { Track, PlaybackState, QueueEntrySource } from '#lib/types/models.js';
+import type { Track, QueueEntrySource } from '#lib/types/models.js';
 import type {
   ScrobbleData,
   SkipData,
@@ -58,7 +52,6 @@ import type {
   DownloadQueueChangedEvent,
   DownloadStateChangedEvent,
   CacheEvictedEvent,
-  AudioDevice,
   AudioDevicesChangedEvent,
   LibrarySyncStartedEvent,
   LibrarySyncCompletedEvent,
@@ -109,13 +102,6 @@ interface PlaybackErrorEvent {
   type: 'error';
   message: string;
 }
-
-type PlaybackEvent =
-  | StateChangedEvent
-  | ProgressEvent
-  | QueueChangedEvent
-  | TrackFinishedEvent
-  | PlaybackErrorEvent;
 
 /** Unlisten functions for cleanup */
 let unlisteners: UnlistenFn[] = [];
@@ -572,7 +558,7 @@ async function setupSyncEventListeners(reloadLibrary: boolean): Promise<void> {
   const unlistenSyncFailed = await listen<LibrarySyncFailedEvent>(
     'library-sync-failed',
     (event) => {
-      handleSyncFailed(event.payload.backend, event.payload.error);
+      handleSyncFailed(event.payload.backend);
     }
   );
   unlisteners.push(unlistenSyncFailed);

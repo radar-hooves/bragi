@@ -17,14 +17,11 @@ vi.mock('#lib/services/tauri.js', () => ({
 }));
 
 const {
-  getQueueState,
   getCurrentQueueTrack,
   getUpcomingTracks,
   getUpcomingQueueEntries,
-  getPreviousTracks,
   getHasNext,
   getHasPrevious,
-  getQueueLength,
   setQueueState,
 } = await import('./queue.svelte');
 
@@ -83,11 +80,10 @@ describe('queue store', () => {
     const sources = contextSources(tracks);
     setQueueState({ tracks, currentIndex: 1, sources });
 
-    expect(getQueueState()).toEqual({ tracks, currentIndex: 1, sources });
     expect(getCurrentQueueTrack()?.jellyfinId).toBe('b');
     expect(getUpcomingTracks().map((t) => t.jellyfinId)).toEqual(['c']);
-    expect(getPreviousTracks().map((t) => t.jellyfinId)).toEqual(['a']);
-    expect(getQueueLength()).toBe(3);
+    expect(getUpcomingQueueEntries()).toEqual([{ track: tracks[2], source: 'context', index: 2 }]);
+    expect(getHasPrevious()).toBe(true);
   });
 
   it('getCurrentQueueTrack is null on an empty or unset queue', () => {

@@ -130,20 +130,11 @@ pub mod keys {
     /// Library sync interval in seconds (0 = manual only).
     pub const LIBRARY_SYNC_INTERVAL: &str = "library_sync_interval";
 
-    /// Volume level (0.0 to 1.0).
-    pub const VOLUME: &str = "volume";
-
     /// Shuffle enabled.
     pub const SHUFFLE: &str = "shuffle";
 
     /// Repeat mode (off, all, one).
     pub const REPEAT_MODE: &str = "repeat_mode";
-
-    /// ReplayGain mode (track, album).
-    pub const REPLAYGAIN_MODE: &str = "replaygain_mode";
-
-    /// ReplayGain pre-amp (dB).
-    pub const REPLAYGAIN_PREAMP: &str = "replaygain_preamp";
 
     /// Maximum cache size for downloaded audio (bytes).
     pub const CACHE_SIZE_LIMIT: &str = "cache_size_limit";
@@ -154,17 +145,11 @@ pub mod keys {
     /// Device ID for this installation.
     pub const DEVICE_ID: &str = "device_id";
 
-    /// Jellyfin server URL.
-    pub const JELLYFIN_SERVER_URL: &str = "jellyfin_server_url";
-
     /// Active media-server backend (`jellyfin` | `opensubsonic`).
     pub const SERVER_TYPE: &str = "server_type";
 
     /// Offline mode enabled.
     pub const OFFLINE_MODE: &str = "offline_mode";
-
-    /// Crossfade duration in milliseconds.
-    pub const CROSSFADE_DURATION: &str = "crossfade_duration";
 
     // UI layout state
     /// Whether the sidebar is collapsed.
@@ -238,9 +223,6 @@ pub mod keys {
 
     /// Accent colour preference.
     pub const ACCENT_COLOUR: &str = "accent_colour";
-
-    /// Gapless playback enabled.
-    pub const GAPLESS_PLAYBACK: &str = "gapless_playback";
 
     /// Scrobbling enabled.
     pub const SCROBBLE_ENABLED: &str = "scrobble_enabled";

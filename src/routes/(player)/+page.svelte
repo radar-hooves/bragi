@@ -36,7 +36,7 @@
   import { AddToJellyfinPlaylistDialog, AddDuplicateTracksDialog } from '#lib/components/playlist/index.js';
 
   import {
-    sortAlbums, sortArtists, sortTracks,
+    sortAlbums, sortArtists,
     albumsSortOptions, artistsSortOptions, genresSortOptions, artistAlbumsSortOptions, tracksSortOptions,
     recentlyAddedSortOptions,
   } from '#lib/utils/sorting.js';
@@ -423,7 +423,7 @@
 
   const footerData = $derived.by((): StatusBarData | null => {
     const section = ui.currentSection;
-    if (!librarySections.has(section) || isNotConnected || lib.isLoading || lib.error) return null;
+    if (!librarySections.has(section) || isNotConnected || lib.isLoading) return null;
     // Read the reactive triggers (array refs + selection) here so the footer
     // still recomputes when they change, but run the heavy per-element
     // iteration under untrack(): reading 23k+ deeply-reactive tracks inside a
@@ -482,7 +482,6 @@
       isLoading={lib.isLoading}
       isSyncing={lib.isSyncing}
       {isNotConnected}
-      error={lib.error}
       isSearching={search.searching}
       libraryEmpty={lib.albums.length === 0 && lib.artists.length === 0}
       {isShowingSearchResults}

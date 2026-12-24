@@ -22,7 +22,7 @@
   import ArtistAlbumSection from './ArtistAlbumSection.svelte';
   import ArtistHeader from './ArtistHeader.svelte';
 
-  export type AlbumSortOption = 'year-desc' | 'year-asc' | 'name-asc' | 'name-desc';
+  type AlbumSortOption = 'year-desc' | 'year-asc' | 'name-asc' | 'name-desc';
 
   interface Props {
     artist: Artist | null;

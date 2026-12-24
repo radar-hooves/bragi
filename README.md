@@ -11,7 +11,7 @@
 **[Download for macOS, Linux and Windows](https://github.com/radar-hooves/bragi/releases/latest)**
 
 [![Tauri](https://img.shields.io/badge/Tauri-2-24C8D8?style=flat-square&logo=tauri&logoColor=white)](https://tauri.app/)
-[![Rust](https://img.shields.io/badge/Rust-2021-DEA584?style=flat-square&logo=rust&logoColor=white)](https://www.rust-lang.org/)
+[![Rust](https://img.shields.io/badge/Rust-2024-DEA584?style=flat-square&logo=rust&logoColor=white)](https://www.rust-lang.org/)
 [![Svelte](https://img.shields.io/badge/Svelte-5-FF3E00?style=flat-square&logo=svelte&logoColor=white)](https://svelte.dev/)
 [![Licence](https://img.shields.io/badge/Licence-MIT-blue?style=flat-square)](LICENSE)
 
@@ -62,7 +62,7 @@ until the service accepts it.
 **Plays it properly**
 
 - mpv underneath: FLAC, Opus, AAC, MP3 and the rest
-- Gapless playback, crossfade, fade on pause, ReplayGain and an equaliser
+- Gapless playback, fade on pause and an equaliser
 - Choose the output device, and keep playing when headphones come and go
 - On macOS, media keys, Control Centre and the lock screen
 
@@ -108,17 +108,18 @@ until the service accepts it.
 
 ## Installation
 
-> On macOS, Bragi checks for new versions and installs them in the app.
+> On macOS and Windows, Bragi checks for new versions and installs them in the app.
 
 ### macOS
 
 Bragi is not notarised by Apple, so macOS refuses to open it the first time.
 You allow it once; after that it opens like any other app.
 
-1. Open the `.dmg` for your Mac (`aarch64` for Apple Silicon, `x64` for Intel) and drag Bragi to **Applications**
-2. Open Bragi from **Applications**. macOS says it cannot open it; close that message
-3. Allow it:
-   - **macOS 15 Sequoia and later:** open **System Settings > Privacy & Security**, scroll to **Security**, click **Open Anyway** (offered for about an hour after step 2), and enter your login password
+1. Install [mpv](https://mpv.io/), which Bragi plays through: `brew install mpv` with [Homebrew](https://brew.sh/)
+2. Open the `.dmg` for your Mac (`aarch64` for Apple Silicon, `x64` for Intel) and drag Bragi to **Applications**
+3. Open Bragi from **Applications**. macOS says it cannot open it; close that message
+4. Allow it:
+   - **macOS 15 Sequoia and later:** open **System Settings > Privacy & Security**, scroll to **Security**, click **Open Anyway** (offered for about an hour after step 3), and enter your login password
    - **macOS 13 and 14:** Control-click Bragi in **Applications**, choose **Open**, then click **Open**
    - **macOS 11 and 12:** the same Control-click and **Open**, or **Open Anyway** in **System Preferences > Security & Privacy > General**
 
@@ -161,7 +162,7 @@ through connecting your server, scrobbling and offline listening.
 
 | Layer    | Choice         | Why                                                    |
 | -------- | -------------- | ------------------------------------------------------ |
-| Shell    | Tauri 2        | A native window and small binaries on macOS and Linux  |
+| Shell    | Tauri 2        | A native window and small binaries on every desktop    |
 | Backend  | Rust           | The sync, the cache, the scrobble queue and the player |
 | Frontend | Svelte 5       | A reactive interface over a large library              |
 | Audio    | mpv            | Every codec, gapless playback and device control       |

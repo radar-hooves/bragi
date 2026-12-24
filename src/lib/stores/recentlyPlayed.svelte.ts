@@ -29,11 +29,6 @@ export function getRecentlyPlayedTracks(): Track[] {
   return recentlyPlayedState.entries.map((entry) => entry.track);
 }
 
-/** Get entry count */
-export function getRecentlyPlayedCount(): number {
-  return recentlyPlayedState.entries.length;
-}
-
 // Persist to SQLite (debounced)
 let saveTimeout: ReturnType<typeof setTimeout> | null = null;
 

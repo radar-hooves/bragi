@@ -22,7 +22,6 @@
   // virtualiser, which windows on a single fixed stride.
   const ROW_HEIGHT = 36;
   let viewportElement: HTMLDivElement | undefined = $state();
-  let innerElement: HTMLDivElement | undefined = $state();
 
   const virtual = createVirtualList({
     count: () => rows.length,
@@ -180,7 +179,6 @@
       >
         <div
           class="up-next-window"
-          bind:this={innerElement}
           style:transform={virtual.windowing ? `translateY(${virtual.padStart}px)` : undefined}
         >
           {#each visibleRows as row (row.key)}

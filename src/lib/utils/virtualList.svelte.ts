@@ -15,7 +15,7 @@
 
 import { getSavedScrollTop, saveScrollTop } from './scrollMemory.svelte';
 
-export interface VirtualListOptions {
+interface VirtualListOptions {
   /** Total item count. Read on every recompute, so a live count is fine. */
   count: () => number;
   /** Columns per row; omit for a plain single-column list. */
@@ -41,7 +41,7 @@ export interface VirtualListOptions {
   leadingOffset?: () => number;
 }
 
-export interface VirtualList {
+interface VirtualList {
   readonly windowing: boolean;
   readonly start: number;
   readonly end: number;

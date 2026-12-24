@@ -14,5 +14,5 @@ pub use credentials::{
     MusicServiceCredentials, clear_music_service_credentials, load_music_service_credentials,
     store_music_service_credentials,
 };
-pub use models::{ListenHistoryEntry, ScrobbleRequest, SkipRequest, SyncStatus};
+pub use models::{ScrobbleRequest, SkipRequest, SyncStatus};
 pub use sync_scheduler::{perform_sync_with_metrics, start_sync_scheduler};

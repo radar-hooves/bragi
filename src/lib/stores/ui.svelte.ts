@@ -43,10 +43,10 @@ const GRID_VIEW_IDS: GridViewId[] = ['albums', 'artists', 'genres', 'recentlyAdd
  * playlist/view rather than sharing one global layout, and Bragi's single shared
  * layout was leaking between views (Recently Played had to
  * force-inject a column the user could never actually hide there). */
-export type TrackListViewId = 'songs' | 'recentlyPlayed' | 'search';
+type TrackListViewId = 'songs' | 'recentlyPlayed' | 'search';
 const TRACK_LIST_VIEW_IDS: TrackListViewId[] = ['songs', 'recentlyPlayed', 'search'];
 
-export interface TrackListViewColumnState {
+interface TrackListViewColumnState {
   /** Visible column IDs, in display order. */
   columns: string[];
   /** Custom pixel widths, keyed by column ID; a column without an entry uses
@@ -97,7 +97,6 @@ interface UIState {
   playlistColumns: Record<string, TrackListViewColumnState>;
   gridTileSizes: Record<GridViewId, number>;
   searchQuery: string;
-  isSearching: boolean;
   // Sort preferences
   albumsSort: AlbumsSort;
   artistsSort: ArtistsSort;
@@ -148,7 +147,6 @@ const initialUIState: UIState = {
   playlistColumns: {},
   gridTileSizes: defaultGridTileSizes(),
   searchQuery: '',
-  isSearching: false,
   albumsSort: 'year-desc',
   artistsSort: 'name-asc',
   genresSort: 'name-asc',
@@ -255,11 +253,6 @@ export function getUiState(): UIState {
   return uiState;
 }
 
-/** Whether the sidebar is expanded */
-export function getSidebarExpanded(): boolean {
-  return !uiState.sidebarCollapsed;
-}
-
 /** Whether search is active */
 export function getHasSearchQuery(): boolean {
   return uiState.searchQuery.trim().length > 0;
@@ -328,10 +321,6 @@ export function toggleSidebar(): void {
   uiState.sidebarCollapsed = !uiState.sidebarCollapsed;
 }
 
-export function setSidebarCollapsed(collapsed: boolean): void {
-  uiState.sidebarCollapsed = collapsed;
-}
-
 export function setViewMode(viewMode: ViewMode): void {
   uiState.viewMode = viewMode;
 }
@@ -361,13 +350,8 @@ export function setSearchQuery(searchQuery: string): void {
   uiState.searchQuery = searchQuery;
 }
 
-export function setIsSearching(isSearching: boolean): void {
-  uiState.isSearching = isSearching;
-}
-
 export function clearSearch(): void {
   uiState.searchQuery = '';
-  uiState.isSearching = false;
 }
 
 export function setColumnBrowserHeight(height: number): void {
@@ -635,11 +619,6 @@ export function getGridTileSize(view: GridViewId): number {
 
 export function setGridTileSize(view: GridViewId, size: number): void {
   uiState.gridTileSizes[view] = clampGridTileSize(size);
-}
-
-export function setColumnBrowserColumns(columns: ColumnBrowserColumn[]): void {
-  const validColumns = columns.length > 0 ? columns : DEFAULT_COLUMN_BROWSER_COLUMNS;
-  uiState.columnBrowserColumns = validColumns;
 }
 
 export function toggleColumnBrowserColumn(column: ColumnBrowserColumn): void {

@@ -1,4 +1,4 @@
-import type { PlaybackState, Track } from '#lib/types/models.js';
+import type { PlaybackState } from '#lib/types/models.js';
 import { getSettings, updateSettings, setShuffle, setRepeat } from '#lib/services/tauri.js';
 import { reportTransportError } from '#lib/utils/transportError.js';
 
@@ -88,11 +88,6 @@ export function getCurrentTimeFormatted(): string {
   return formatDuration(playbackState.currentTimeMs);
 }
 
-/** Formatted total duration (mm:ss) */
-export function getDurationFormatted(): string {
-  return formatDuration(playbackState.durationMs);
-}
-
 /** Formatted remaining time (mm:ss) */
 export function getRemainingTimeFormatted(): string {
   return formatDuration(Math.max(0, playbackState.durationMs - playbackState.currentTimeMs));
@@ -111,12 +106,6 @@ function formatDuration(ms: number): string {
 }
 
 // Actions
-export function setCurrentTrack(track: Track | null): void {
-  playbackState.currentTrack = track;
-  playbackState.currentTimeMs = 0;
-  playbackState.durationMs = track?.durationMs ?? 0;
-}
-
 export function setPlaying(isPlaying: boolean): void {
   playbackState.isPlaying = isPlaying;
 }

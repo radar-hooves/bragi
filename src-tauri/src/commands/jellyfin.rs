@@ -1,7 +1,7 @@
 //! Jellyfin connection management commands.
 //!
 //! Handles connecting to and disconnecting from a Jellyfin server.
-//! Supports username/password login, Quick Connect, and (deprecated) API key auth.
+//! Supports username/password login and Quick Connect.
 
 use crate::audit;
 use crate::error::{CommandError, CommandResult};
@@ -228,33 +228,6 @@ pub async fn quick_connect_complete(
         })?;
 
     finalise_connection(&state, credentials, "quick_connect", &cid).await
-}
-
-// ---------------------------------------------------------------------------
-// API key connection (deprecated)
-// ---------------------------------------------------------------------------
-
-/// Connect to a Jellyfin server using an API key.
-///
-/// **Deprecated**: Use `login_jellyfin` (username/password) or Quick Connect instead.
-/// This command is retained for backward compatibility but is no longer exposed in the GUI.
-#[tauri::command]
-pub async fn connect_jellyfin(
-    state: tauri::State<'_, AppState>,
-    server_url: String,
-    api_key: String,
-    user_id: String,
-) -> CommandResult<()> {
-    let cid = audit::correlation_id();
-    audit::log_connection_event("jellyfin", "connect_attempt", &server_url, &cid);
-
-    let credentials = JellyfinCredentials {
-        server_url,
-        api_key,
-        user_id,
-    };
-
-    finalise_connection(&state, credentials, "api_key", &cid).await
 }
 
 // ---------------------------------------------------------------------------

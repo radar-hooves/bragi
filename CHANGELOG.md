@@ -15,6 +15,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - Settings is a window of its own, with five tabs: General, Playback, Library, Downloads and Services. Telemetry, diagnostics, files, the sync queue and the shortcut list are under Advanced on General; version, licence and library counts are behind the info button. UI scale applies to the player, not to Settings.
 - The tray menu gains Settings…, and Show Window is now Show Bragi.
 
+### Removed
+
+- The Crossfade, Gapless playback, Volume normalisation and Preamp settings, which never changed the sound. Playback is always gapless.
+
+### Fixed
+
+- With scrobbling off, a finished track is no longer sent to the scrobble service as a skip, and telemetry leaves out the ids that name what is playing. Listens queued while it was on are still sent.
+- After a session expires, Reconnect opens the sign-in form with the server address filled in.
+- The chosen option of System, Light and Dark is highlighted in both themes.
+- On macOS, a window no longer grows by the height of its title bar at each restart.
+- In the light theme, the artist page has no dark band across its header.
+
 ## [2026.12.3] - 18/12/2026
 
 ### Fixed

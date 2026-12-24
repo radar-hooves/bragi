@@ -51,11 +51,11 @@ use tauri_plugin_telemetry::TelemetryStore;
 /// `telemetry::client`, `telemetry::process` — a crash, a caught error, an
 /// HTTP client span and the process sampler) and beyond the plugin's own
 /// command-span target, which `init` adds automatically. A curated few
-/// commands carry an argument that explains the work — a library query, a
-/// track played, a playlist touched — because the user's own listening history
-/// may reach the user's own stack; see
-/// `tauri_plugin_telemetry`'s own `span` module doc for which ones and why a
-/// credential-bearing command never does.
+/// command spans carry an argument that explains the work — a search query, a
+/// playlist's name or id, and, while scrobbling is on, an album or artist id —
+/// because the user's own listening history may reach the user's own stack; see
+/// `tauri_plugin_telemetry`'s own `span` module doc for why a
+/// credential-bearing command carries none.
 const ALLOWED_TARGETS: &[&str] = &[audit::TARGET, commands::SCROBBLE_TARGET, audio::TARGET];
 
 /// Holds the device watcher handle for graceful shutdown.
@@ -565,7 +565,6 @@ pub fn run() {
                 commands::quick_connect_start,
                 commands::quick_connect_status,
                 commands::quick_connect_complete,
-                commands::connect_jellyfin, // deprecated: API key auth
                 commands::disconnect_jellyfin,
                 commands::get_jellyfin_status,
                 commands::test_jellyfin_connection,
@@ -576,15 +575,12 @@ pub fn run() {
                 commands::set_active_backend,
                 commands::get_media_backends,
                 // Library commands
-                commands::get_library_albums,
-                commands::get_library_artists,
                 commands::get_album_tracks,
                 commands::get_track_lyrics,
                 commands::get_track_waveform,
                 commands::get_artist_albums,
                 commands::search_library,
                 commands::sync_library,
-                commands::get_stream_url,
                 commands::get_artwork_url,
                 // Cache commands
                 commands::get_cached_albums,
@@ -600,7 +596,6 @@ pub fn run() {
                 commands::query_library_view,
                 commands::query_tracks,
                 // Playback commands
-                commands::play_track,
                 commands::play_context,
                 commands::pause,
                 commands::resume,
@@ -630,13 +625,11 @@ pub fn run() {
                 commands::set_eq_bands,
                 commands::save_eq_profile,
                 commands::delete_eq_profile,
-                commands::get_eq_preset_info,
                 commands::reset_eq,
                 // Fade on pause/stop
                 commands::set_fade_settings,
                 // MiniPlayer
                 commands::toggle_mini_player,
-                commands::open_mini_player,
                 commands::close_mini_player,
                 commands::set_mini_always_on_top,
                 // Scrobbling commands
@@ -644,7 +637,6 @@ pub fn run() {
                 commands::skip_track,
                 commands::sync_scrobbles,
                 commands::get_sync_status,
-                commands::get_listening_history,
                 commands::connect_music_service,
                 commands::disconnect_music_service,
                 commands::get_music_service_status,
@@ -675,8 +667,6 @@ pub fn run() {
                 commands::get_keep_library_offline,
                 commands::set_keep_library_offline,
                 commands::clear_cache,
-                commands::get_downloaded_tracks,
-                commands::remove_downloaded_track,
                 // Jellyfin playlist commands
                 commands::get_jellyfin_playlists,
                 commands::get_jellyfin_playlist,
@@ -793,8 +783,8 @@ mod tests {
     /// literal at the `tauri_plugin_telemetry::init` call site: a target a
     /// module defines but nobody adds to this list silently stays on stderr
     /// forever. The plugin's own command-span target needs no entry here —
-    /// `init` adds it automatically — so `audit::TARGET` and
-    /// `commands::SCROBBLE_TARGET` are bragi's whole list.
+    /// `init` adds it automatically — so `audit::TARGET`,
+    /// `commands::SCROBBLE_TARGET` and `audio::TARGET` are bragi's whole list.
     #[test]
     fn every_allow_listed_target_is_wired_in() {
         assert!(ALLOWED_TARGETS.contains(&crate::audit::TARGET));

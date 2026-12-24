@@ -38,8 +38,6 @@
     }
   });
 
-  const showProgress = $derived(download.status === 'downloading' || download.status === 'pending');
-
   const showCancel = $derived(download.status === 'pending' || download.status === 'downloading');
 </script>
 

@@ -30,11 +30,6 @@ export function getOfflineMode(): boolean {
   return offlineModeState;
 }
 
-/** Get the backend's last-known automatic network reachability. */
-export function getNetworkReachable(): boolean {
-  return networkReachableState;
-}
-
 /**
  * Whether network-only features should stand down right now: the user chose
  * Offline Mode, or the backend can't reach any configured server. Library

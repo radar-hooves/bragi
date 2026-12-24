@@ -78,16 +78,6 @@ export function getJellyfinPlaylistState(): JellyfinPlaylistState {
   return jellyfinPlaylistState;
 }
 
-/** Whether playlists are available (not loading and no error). */
-export function getJellyfinPlaylistsAvailable(): boolean {
-  return !jellyfinPlaylistState.isLoading && jellyfinPlaylistState.error === null;
-}
-
-/** Playlist count. */
-export function getJellyfinPlaylistCount(): number {
-  return jellyfinPlaylistState.playlists.length;
-}
-
 // ============================================================================
 // Actions
 // ============================================================================
@@ -155,7 +145,7 @@ export async function loadJellyfinPlaylists(): Promise<void> {
  *   the background, updating the view only if the fresh copy actually differs.
  * - Only a genuine cold load (nothing cached) shows the loading spinner.
  */
-export async function loadJellyfinPlaylist(playlistId: string): Promise<void> {
+async function loadJellyfinPlaylist(playlistId: string): Promise<void> {
   latestRequestedPlaylistId = playlistId;
 
   // Already showing this playlist — nothing to do.

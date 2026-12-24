@@ -29,7 +29,6 @@ interface SyncStatusState {
   syncingBackends: SvelteSet<string>;
   lastResult: 'success' | 'error' | 'skipped' | null;
   lastMetrics: SyncMetrics | null;
-  lastError: string | null;
   /** Unix seconds, refreshed after a successful, non-skipped sync. */
   lastSyncedAt: number | null;
 }
@@ -38,7 +37,6 @@ let state = $state<SyncStatusState>({
   syncingBackends: new SvelteSet(),
   lastResult: null,
   lastMetrics: null,
-  lastError: null,
   lastSyncedAt: null,
 });
 
@@ -53,10 +51,6 @@ export function getLastSyncResult(): 'success' | 'error' | 'skipped' | null {
 
 export function getLastSyncMetrics(): SyncMetrics | null {
   return state.lastMetrics;
-}
-
-export function getLastSyncError(): string | null {
-  return state.lastError;
 }
 
 export function getLastSyncedAt(): number | null {
@@ -78,7 +72,6 @@ export function handleSyncStarted(backend: string): void {
 export async function handleSyncCompleted(backend: string, metrics: SyncMetrics, reloadLibrary = true): Promise<void> {
   state.syncingBackends.delete(backend);
   state.lastMetrics = metrics;
-  state.lastError = null;
   state.lastResult = metrics.skipped ? 'skipped' : 'success';
 
   if (metrics.skipped) return;
@@ -101,8 +94,7 @@ export async function handleSyncCompleted(backend: string, metrics: SyncMetrics,
   }
 }
 
-export function handleSyncFailed(backend: string, error: string): void {
+export function handleSyncFailed(backend: string): void {
   state.syncingBackends.delete(backend);
   state.lastResult = 'error';
-  state.lastError = error;
 }

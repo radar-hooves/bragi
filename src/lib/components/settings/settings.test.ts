@@ -7,7 +7,7 @@ const state = { connected: true, keyed: true, expired: null as 'jellyfin' | 'ope
 const backend = () => ({ connected: state.connected, serverUrl: 'https://music.example.net' });
 const commands: Record<string, () => unknown> = {
   get_settings: () => ({
-    crossfadeDuration: 3000, fadeEnabled: true, fadeDurationMs: 300, replayGainMode: 'track', replayGainPreamp: 0,
+    fadeEnabled: true, fadeDurationMs: 300,
     scrobbleEnabled: true, scrobbleThreshold: 50, downloadFormat: 'mp3', downloadBitrate: 256,
     llmProvider: 'openai', llmModel: '', llmBaseUrl: '', llmSystemPrompt: '', llmMaxTokens: 1024,
     librarySyncInterval: 0, recentlyAddedDays: 30, playCountSource: 'auto', themeMode: 'system', lastLibrarySync: null,
@@ -96,9 +96,12 @@ describe('Settings tabs', () => {
     await boot();
     render(PlaybackPage);
     await expectRows(
-      'Crossfade|Crossfade duration|Gapless playback|Fade on pause|Fade duration|Volume normalisation|Preamp|' +
-        'Enable equalizer|Bands|Preset|Custom profile|Reset to flat'
+      'Fade on pause|Fade duration|Enable equalizer|Bands|Preset|Custom profile|Reset to flat'
     );
+    for (const gone of ['Crossfade', 'Crossfade duration', 'Gapless playback', 'Volume normalisation', 'Preamp']) {
+      expect(screen.queryByText(gone)).not.toBeInTheDocument();
+    }
+    expect(screen.queryByText('Volume')).not.toBeInTheDocument();
     expect(screen.getAllByRole('slider', { name: /Gain for/ })).toHaveLength(10);
   });
 

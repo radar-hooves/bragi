@@ -114,7 +114,7 @@ export const allColumns: Record<string, ColumnDef> = {
  * (Title) is pinned first exactly like Finder's Name column and Apple
  * Music's Song Name column, and Time is Bragi's own standing product
  * decision (kept as-is here — not something this pass revisits). */
-export const ALWAYS_COLUMNS = ['title', 'time'];
+const ALWAYS_COLUMNS = ['title', 'time'];
 
 /** The one column that can never be hidden or dragged to a different
  * position — every reference list view (Finder, Mail, Apple Music) pins its
@@ -138,7 +138,7 @@ export function resolveActiveColumns(visibleColumns: string[]): ColumnDef[] {
   return result;
 }
 
-export function colWidth(col: ColumnDef, columnWidths: Record<string, number>): string | undefined {
+function colWidth(col: ColumnDef, columnWidths: Record<string, number>): string | undefined {
   const px = columnWidths[col.id];
   if (px) return `${px}px`;
   if (col.fixedWidth) return `${col.fixedWidth}px`;

@@ -16,7 +16,7 @@
 import { fold } from './ordering';
 import type { Selection } from './selection.svelte';
 
-export interface ListKeyboardOptions {
+interface ListKeyboardOptions {
   /** The list's current visual order — read fresh on every key press. */
   getIds: () => string[];
   selection: Selection;
@@ -32,7 +32,7 @@ export interface ListKeyboardOptions {
   revealIndex?: (index: number) => void;
 }
 
-export interface ListKeyboard {
+interface ListKeyboard {
   handleKeyDown: (event: KeyboardEvent) => void;
 }
 

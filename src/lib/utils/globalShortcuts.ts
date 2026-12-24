@@ -2,7 +2,7 @@
  * The one global keyboard-shortcut layer, mounted once in the player's
  * layout: Quit, MiniPlayer, column browser, reveal-in-library,
  * back/forward, play/pause, focus-search and UI zoom all live here, and every
- * one of them backs off a focused text field. Settings > General > Keyboard shortcuts
+ * one of them backs off a focused text field. Settings > General > Advanced
  * documents Space (play/pause), ⌘/Ctrl+F (focus search) and the zoom trio
  * alongside the rest; this is what actually implements them.
  *
@@ -119,7 +119,7 @@ export function handleGlobalShortcut(event: KeyboardEvent, actions: GlobalShortc
     return true;
   }
 
-  // ⌘F — focus the library search field (documented in Settings, never wired).
+  // ⌘F — focus the library search field.
   if (mod && event.key === 'f') {
     event.preventDefault();
     actions.focusSearch();

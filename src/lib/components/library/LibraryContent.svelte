@@ -18,7 +18,6 @@
     isLoading: boolean;
     isSyncing: boolean;
     isNotConnected: boolean;
-    error: string | null;
     isSearching: boolean;
     libraryEmpty: boolean;
     isShowingSearchResults: boolean;
@@ -66,7 +65,7 @@
   }
 
   let {
-    currentSection, isLoading, isSyncing, isNotConnected, error, isSearching,
+    currentSection, isLoading, isSyncing, isNotConnected, isSearching,
     libraryEmpty, isShowingSearchResults, searchQuery,
     viewMode, artistViewMode, genreViewMode, genresSort, columnBrowserVisible, artistAlbumsSort,
     displayedAlbums, displayedArtists, displayedTracks, selectedArtist,
@@ -99,11 +98,6 @@
   <div class="state-container"><Spinner size={48} /><p class="state-text">Loading library...</p></div>
 {:else if isNotConnected}
   <WelcomeScreen {onGoToSettings} />
-{:else if error}
-  <div class="state-container">
-    <p class="error-message">{error}</p>
-    <button class="retry-btn" onclick={onLoadLibrary}>Try again</button>
-  </div>
 {:else if isSearching}
   <div class="state-container"><Spinner size={32} /><p class="state-text">Searching...</p></div>
 {:else if libraryEmpty && isSyncing}
@@ -222,7 +216,6 @@
   }
   .state-text { margin-top: var(--space-lg); color: var(--p11-text-secondary); }
   .state-subtext { margin-top: var(--space-sm); max-width: 360px; color: var(--p11-text-muted); font-size: var(--font-size-sm); line-height: var(--line-height-normal); }
-  .error-message { color: var(--p11-error); margin-bottom: var(--space-lg); }
 
   .retry-btn {
     padding: var(--space-sm) var(--space-lg);

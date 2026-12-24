@@ -11,7 +11,7 @@
  * app-wide shared state.
  */
 
-export interface SelectionModifiers {
+interface SelectionModifiers {
   shiftKey: boolean;
   metaKey: boolean;
   ctrlKey: boolean;

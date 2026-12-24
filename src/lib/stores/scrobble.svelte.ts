@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { announceConnectionChange } from '#lib/services/tauri.js';
-import type { SyncStatus, MusicServiceStatus, ScrobbleData, SkipData, ListenHistoryEntry } from '#lib/types/tauri.js';
+import type { SyncStatus, MusicServiceStatus, ScrobbleData, SkipData } from '#lib/types/tauri.js';
 import { incrementPlayCount, incrementSkipCount } from '#lib/stores/trackMetadata.svelte.js';
 
 /** Form state for music service connection (persists across component lifecycle) */
@@ -15,9 +15,6 @@ interface MusicServiceFormState {
 interface ScrobbleState {
   syncStatus: SyncStatus;
   serviceStatus: MusicServiceStatus;
-  listeningHistory: ListenHistoryEntry[];
-  isLoading: boolean;
-  lastError: string | null;
   /** Whether scrobbling is enabled (user setting). */
   scrobbleEnabled: boolean;
   /** Scrobble threshold percentage (25-90, user setting). */
@@ -42,9 +39,6 @@ const initialState: ScrobbleState = {
   serviceStatus: {
     connected: false,
   },
-  listeningHistory: [],
-  isLoading: false,
-  lastError: null,
   scrobbleEnabled: true,
   scrobbleThreshold: 50,
   form: { ...initialFormState },
@@ -83,18 +77,16 @@ export function getScrobbleEnabled(): boolean {
 }
 
 /** Scrobble threshold percentage (25-90) */
-export function getScrobbleThreshold(): number {
+function getScrobbleThreshold(): number {
   return scrobbleState.scrobbleThreshold;
 }
 
-/** Update scrobble settings (called from PlaybackPage when user changes settings) */
+/** Update scrobble settings (called by the preferences store) */
 export function setScrobbleSettings(enabled: boolean, threshold: number): void {
   scrobbleState.scrobbleEnabled = enabled;
   scrobbleState.scrobbleThreshold = threshold;
 }
 
-// Default threshold: 50% of track or 4 minutes, whichever is less
-const DEFAULT_SCROBBLE_THRESHOLD_PERCENT = 0.5;
 const SCROBBLE_THRESHOLD_MS = 4 * 60 * 1000; // 4 minutes
 
 /**
@@ -123,9 +115,7 @@ export async function scrobbleTrack(data: ScrobbleData): Promise<boolean> {
     await refreshSyncStatus();
     return result;
   } catch (e) {
-    const error = e instanceof Error ? e.message : String(e);
-    console.error('Failed to scrobble track:', error);
-    scrobbleState.lastError = error;
+    console.error('Failed to scrobble track:', e instanceof Error ? e.message : String(e));
     return false;
   }
 }
@@ -141,9 +131,7 @@ export async function skipTrack(data: SkipData): Promise<boolean> {
     await refreshSyncStatus();
     return result;
   } catch (e) {
-    const error = e instanceof Error ? e.message : String(e);
-    console.error('Failed to record skip:', error);
-    scrobbleState.lastError = error;
+    console.error('Failed to record skip:', e instanceof Error ? e.message : String(e));
     return false;
   }
 }
@@ -152,19 +140,13 @@ export async function skipTrack(data: SkipData): Promise<boolean> {
  * Sync pending scrobbles to the music service.
  */
 export async function syncScrobbles(): Promise<number> {
-  scrobbleState.isLoading = true;
-
   try {
     const synced = await invoke<number>('sync_scrobbles');
     await refreshSyncStatus();
     return synced;
   } catch (e) {
-    const error = e instanceof Error ? e.message : String(e);
-    console.error('Failed to sync scrobbles:', error);
-    scrobbleState.lastError = error;
+    console.error('Failed to sync scrobbles:', e instanceof Error ? e.message : String(e));
     throw e;
-  } finally {
-    scrobbleState.isLoading = false;
   }
 }
 
@@ -193,64 +175,27 @@ export async function refreshServiceStatus(): Promise<void> {
 }
 
 /**
- * Load listening history from music service.
- */
-export async function loadListeningHistory(limit: number = 50, offset: number = 0): Promise<void> {
-  scrobbleState.isLoading = true;
-
-  try {
-    const history = await invoke<ListenHistoryEntry[]>('get_listening_history', {
-      limit,
-      offset,
-    });
-    scrobbleState.listeningHistory = history;
-  } catch (e) {
-    const error = e instanceof Error ? e.message : String(e);
-    console.error('Failed to load listening history:', error);
-    scrobbleState.lastError = error;
-  } finally {
-    scrobbleState.isLoading = false;
-  }
-}
-
-/**
  * Connect to music service.
  */
 export async function connectMusicService(serviceUrl: string, apiToken: string): Promise<void> {
-  scrobbleState.isLoading = true;
-
-  try {
-    await invoke('connect_music_service', { serviceUrl, apiToken });
-    await refreshServiceStatus();
-    await refreshSyncStatus();
-    await announceConnectionChange('scrobble');
-  } catch (e) {
-    const error = e instanceof Error ? e.message : String(e);
-    scrobbleState.lastError = error;
-    throw e;
-  } finally {
-    scrobbleState.isLoading = false;
-  }
+  await invoke('connect_music_service', { serviceUrl, apiToken });
+  await refreshServiceStatus();
+  await refreshSyncStatus();
+  await announceConnectionChange('scrobble');
 }
 
 /**
  * Disconnect from music service.
  */
 export async function disconnectMusicService(): Promise<void> {
-  try {
-    await invoke('disconnect_music_service');
-    scrobbleState.serviceStatus = { connected: false };
-    scrobbleState.syncStatus = {
-      isConfigured: false,
-      isOnline: false,
-      pendingCount: scrobbleState.syncStatus.pendingCount,
-    };
-    await announceConnectionChange('scrobble');
-  } catch (e) {
-    const error = e instanceof Error ? e.message : String(e);
-    scrobbleState.lastError = error;
-    throw e;
-  }
+  await invoke('disconnect_music_service');
+  scrobbleState.serviceStatus = { connected: false };
+  scrobbleState.syncStatus = {
+    isConfigured: false,
+    isOnline: false,
+    pendingCount: scrobbleState.syncStatus.pendingCount,
+  };
+  await announceConnectionChange('scrobble');
 }
 
 /**

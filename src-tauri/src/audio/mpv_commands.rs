@@ -84,44 +84,6 @@ pub(crate) fn handle_command<F>(
     tracing::debug!("Handling command: {:?}", std::mem::discriminant(&command));
 
     match command {
-        AudioCommand::Play {
-            track,
-            stream_url,
-            clear_queue,
-        } => {
-            tracing::info!("AudioCommand::Play received for: {}", track.name);
-            // A new play supersedes any in-progress fade — restore volume and
-            // discard a deferred pause/stop before loading.
-            cancel_fade(state, ipc);
-            if clear_queue {
-                state.queue.clear();
-                state.original_queue_order.clear();
-            }
-
-            // Add track to queue
-            let queued = QueuedTrack {
-                track: track.clone(),
-                stream_url: stream_url.clone(),
-                source: QueueSource::Context,
-            };
-
-            if clear_queue || state.queue.is_empty() {
-                state.queue.push(queued);
-                state.original_queue_order.push(0);
-                state.queue_position = Some(0);
-            } else {
-                // Play-now-keep-queue: insert after the current track and
-                // move to it, so the playing track is always IN the queue and
-                // gapless pre-buffering tags entries with real positions.
-                let insert_idx = state.queue_position.map_or(0, |pos| pos + 1);
-                state.queue.insert(insert_idx, queued);
-                state.original_queue_order.insert(insert_idx, insert_idx);
-                state.queue_position = Some(insert_idx);
-            }
-
-            play_track(state, &track, &stream_url, event_callback, ipc);
-        }
-
         AudioCommand::PlayContext {
             tracks,
             start_index,
@@ -258,7 +220,7 @@ pub(crate) fn handle_command<F>(
             let volume = volume.clamp(0.0, 1.0);
             state.volume = volume;
             // mpv volume is 0-100
-            let mpv_volume = (state.adjusted_volume() * 100.0) as i64;
+            let mpv_volume = (state.volume * 100.0) as i64;
             let _ = ipc.set_property("volume", Value::Number(mpv_volume.into()));
             emit_state_changed(state, event_callback);
         }
@@ -360,19 +322,6 @@ pub(crate) fn handle_command<F>(
 
         AudioCommand::QuerySnapshot(_) => {
             unreachable!("QuerySnapshot is handled before the main match");
-        }
-
-        AudioCommand::SetReplayGain(settings) => {
-            state.replay_gain = settings;
-            // Reapply volume with new ReplayGain settings
-            let mpv_volume = (state.adjusted_volume() * 100.0) as i64;
-            let _ = ipc.set_property("volume", Value::Number(mpv_volume.into()));
-            tracing::debug!(
-                "ReplayGain settings updated: enabled={}, mode={:?}, pre_amp={}dB",
-                state.replay_gain.enabled,
-                state.replay_gain.mode,
-                state.replay_gain.pre_amp_db
-            );
         }
 
         AudioCommand::SetEqEnabled(enabled) => {

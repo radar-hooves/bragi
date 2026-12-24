@@ -1,6 +1,5 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-  import Play from '@lucide/svelte/icons/play';
   import Shuffle from '@lucide/svelte/icons/shuffle';
   import { getGenreStats, type GenreStat } from '#lib/services/tauri.js';
   import { getLibraryState, getLibraryVersion } from '#lib/stores/library.svelte.js';

@@ -115,7 +115,7 @@
   onMount(async () => {
     // MiniPlayer window: a lightweight controller. Wire the playback event
     // listeners and hydrate the current state once (it may open mid-playback),
-    // but skip the icon, UI-state load, and the whole Phase-2 network boot —
+    // but skip the UI-state load and the whole Phase-2 network boot —
     // the main window already owns those, and a second library sync would be
     // wasteful. Playback stays in sync because the engine broadcasts to all
     // windows. Do NOT emit 'frontend-ready' (audio is already initialised).
@@ -131,13 +131,6 @@
         // Not running under Tauri — nothing to hydrate.
       }
       return;
-    }
-
-    // Set window icon (needed for dev mode where no .app bundle exists)
-    try {
-      await getCurrentWindow().setIcon('icons/128x128@2x.png');
-    } catch {
-      // Silently ignore — icon may already be set via bundle in production
     }
 
     // Phase 1 (critical, sequential): UI state that must load before rendering

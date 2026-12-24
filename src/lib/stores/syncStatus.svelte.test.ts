@@ -23,7 +23,6 @@ const {
   getIsSyncing,
   getLastSyncResult,
   getLastSyncMetrics,
-  getLastSyncError,
   getLastSyncedAt,
   handleSyncStarted,
   handleSyncCompleted,
@@ -129,18 +128,17 @@ describe('syncStatus store', () => {
     expect(getCachedAlbums).not.toHaveBeenCalled();
   });
 
-  it('a failure clears syncing, records the error, and leaves the last metrics untouched', async () => {
+  it('a failure clears syncing, records the error result, and leaves the last metrics untouched', async () => {
     // Establish a known "last successful metrics" first.
     handleSyncStarted('jellyfin');
     await handleSyncCompleted('jellyfin', metrics({ trackCount: 42 }));
     const metricsBeforeFailure = getLastSyncMetrics();
 
     handleSyncStarted('jellyfin');
-    handleSyncFailed('jellyfin', 'Network error: timed out');
+    handleSyncFailed('jellyfin');
 
     expect(getIsSyncing()).toBe(false);
     expect(getLastSyncResult()).toBe('error');
-    expect(getLastSyncError()).toBe('Network error: timed out');
     expect(getLastSyncMetrics()).toBe(metricsBeforeFailure);
   });
 });

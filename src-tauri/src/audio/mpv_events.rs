@@ -288,8 +288,8 @@ fn handle_playlist_position_change<F>(
         // was already parked in recently_popped above.
         state.reset_listened(0);
 
-        // Re-apply volume with ReplayGain adjustment for the new track
-        let mpv_volume = (state.adjusted_volume() * 100.0) as i64;
+        // Re-apply the volume for the new track
+        let mpv_volume = (state.volume * 100.0) as i64;
         if let Err(e) = ipc.set_property("volume", Value::Number(mpv_volume.into())) {
             tracing::warn!("Failed to set volume on track change: {}", e);
         }

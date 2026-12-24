@@ -88,7 +88,7 @@
   >
     <SettingsRow
       label="Endpoint"
-      description="Your OTLP/HTTP collector gets security events and traces, including track names, searches and new playlist names. Empty sends nothing."
+      description="Your OTLP/HTTP collector gets security events and traces, including searches and playlist names. Empty sends nothing."
       controlId="telemetry-endpoint"
     >
       <Input

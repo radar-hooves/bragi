@@ -20,7 +20,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { getRecentlyPlayedState } from '#lib/stores/recentlyPlayed.svelte.js';
 import { getLibraryState } from '#lib/stores/library.svelte.js';
 
-export interface TrackMeta {
+interface TrackMeta {
   playCount: number;
   skipCount: number;
   lastPlayedMs: number;

@@ -5,7 +5,7 @@
 
 use crate::commands::scrobbling_enabled;
 use crate::error::{CommandError, CommandResult};
-use crate::models::{Album, Artist, SearchResults, Track};
+use crate::models::{Album, SearchResults, Track};
 use crate::state::AppState;
 use serde::Serialize;
 
@@ -83,41 +83,6 @@ fn enrich_albums_with_download_counts(state: &AppState, albums: &mut [Album]) {
             }
         }
     }
-}
-
-/// Get all albums in the library.
-#[tauri::command]
-pub async fn get_library_albums(state: tauri::State<'_, AppState>) -> CommandResult<Vec<Album>> {
-    get_library_albums_inner(&state).await
-}
-
-async fn get_library_albums_inner(state: &AppState) -> CommandResult<Vec<Album>> {
-    tracing::debug!("Fetching all albums from Jellyfin");
-
-    // Clone the client and drop the lock before the network await
-    // (release-before-await): a slow Jellyfin response must never hold up a
-    // reconnect or backend switch that needs the write lock.
-    let client = state.get_media().await?;
-
-    let mut albums = client.get_albums().await?;
-    enrich_albums_with_download_counts(state, &mut albums);
-    // Rewrite the OpenSubsonic cover sentinel to a live /cover proxy URL so the
-    // frontend never receives a credential-free-but-unfetchable reference; a
-    // Jellyfin URL passes through unchanged.
-    state.resolve_albums_artwork(&mut albums).await;
-    Ok(albums)
-}
-
-/// Get all artists in the library.
-#[tauri::command]
-pub async fn get_library_artists(state: tauri::State<'_, AppState>) -> CommandResult<Vec<Artist>> {
-    tracing::debug!("Fetching all artists from Jellyfin");
-
-    let client = state.get_media().await?;
-
-    let mut artists = client.get_artists().await?;
-    state.resolve_artists_artwork(&mut artists).await;
-    Ok(artists)
 }
 
 /// Get tracks for a specific album.
@@ -386,20 +351,6 @@ pub async fn sync_library(state: tauri::State<'_, AppState>) -> CommandResult<Sy
 }).await
 }
 
-/// Get the stream URL for a track via the local proxy.
-#[tauri::command]
-pub async fn get_stream_url(
-    state: tauri::State<'_, AppState>,
-    track_id: String,
-) -> CommandResult<String> {
-    validate_jellyfin_id(&track_id)?;
-
-    let (proxy_port, proxy_token) = state.proxy_endpoint().await?;
-    let client = state.get_media().await?;
-
-    Ok(client.get_stream_url(&track_id, proxy_port, &proxy_token))
-}
-
 /// Get the artwork URL for an item.
 #[tauri::command]
 pub async fn get_artwork_url(
@@ -416,56 +367,4 @@ pub async fn get_artwork_url(
     let client = state.get_media().await?;
 
     Ok(client.cover_proxy_url(&item_id, size.unwrap_or(300), proxy_port))
-}
-
-#[cfg(test)]
-mod tests {
-    use std::time::Duration;
-
-    use tokio::io::AsyncWriteExt;
-    use tokio::net::TcpListener;
-    use tokio::sync::oneshot;
-
-    use super::*;
-
-    #[tokio::test]
-    async fn slow_album_request_releases_media_lock() {
-        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let address = listener.local_addr().unwrap();
-        let (request_started, request_started_rx) = oneshot::channel();
-        let (reply, reply_rx) = oneshot::channel();
-        let server = tokio::spawn(async move {
-            let (mut socket, _) = listener.accept().await.unwrap();
-            request_started.send(()).unwrap();
-            reply_rx.await.unwrap();
-            let body = r#"{"Items":[],"TotalRecordCount":0}"#;
-            let response = format!(
-                "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
-                body.len()
-            );
-            socket.write_all(response.as_bytes()).await.unwrap();
-        });
-        let state = AppState::new_without_audio(
-            crate::db::Database::open_in_memory().unwrap(),
-            std::env::temp_dir(),
-        );
-        let client = crate::jellyfin::JellyfinClient::new_with_device_id(
-            &format!("http://{address}"),
-            "test-key",
-            "test-user",
-            "test-device",
-        )
-        .unwrap();
-        *state.media.write().await = Some(crate::mediaserver::MediaClient::Jellyfin(client));
-
-        let (_, ()) = tokio::join!(get_library_albums_inner(&state), async {
-            request_started_rx.await.unwrap();
-            let writer = tokio::time::timeout(Duration::from_millis(100), state.media.write())
-                .await
-                .expect("a slow request must not hold the media lock");
-            drop(writer);
-            reply.send(()).unwrap();
-        });
-        server.await.unwrap();
-    }
 }

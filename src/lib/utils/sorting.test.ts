@@ -6,8 +6,8 @@
 // Also pins the sorting conventions: a leading article ignored
 // for artists, case/accent folding and natural numeric compare for names.
 import { describe, it, expect } from 'vitest';
-import { sortAlbums, sortArtists, sortRecentlyAdded, sortTracks } from './sorting';
-import type { Album, Artist, Track } from '#lib/types/models.js';
+import { sortAlbums, sortArtists, sortRecentlyAdded } from './sorting';
+import type { Album, Artist } from '#lib/types/models.js';
 
 function album(name: string, dateCreated?: number, year?: number, artistName = 'Artist'): Album {
   return {
@@ -29,19 +29,6 @@ function artist(name: string, albumCount = 1, sortName?: string): Artist {
     name,
     albumCount,
     ...(sortName === undefined ? {} : { sortName }),
-  };
-}
-
-function track(overrides: Partial<Track> & { jellyfinId: string }): Track {
-  return {
-    name: 'Track',
-    artistName: 'Artist',
-    albumName: 'Album',
-    albumJellyfinId: 'album-1',
-    trackNumber: 1,
-    discNumber: 1,
-    durationMs: 180_000,
-    ...overrides,
   };
 }
 
@@ -132,20 +119,5 @@ describe('sortAlbums', () => {
     const albums = [album('X', undefined, undefined, 'The Beatles'), album('Y', undefined, undefined, 'Air')];
 
     expect(sortAlbums(albums, 'artist-asc').map((a) => a.name)).toEqual(['Y', 'X']);
-  });
-});
-
-describe('sortTracks', () => {
-  it('breaks a track-number tie by disc, not just track number', () => {
-    // Same track number on two different discs must not collide.
-    const tracks = [track({ jellyfinId: 'd2t1', albumName: 'Same Album', discNumber: 2, trackNumber: 1 }), track({ jellyfinId: 'd1t1', albumName: 'Same Album', discNumber: 1, trackNumber: 1 })];
-
-    expect(sortTracks(tracks, 'track-number').map((t) => t.jellyfinId)).toEqual(['d1t1', 'd2t1']);
-  });
-
-  it('sorts embedded numbers naturally when sorting by artist', () => {
-    const tracks = [track({ jellyfinId: 'blink10', artistName: 'Blink-10' }), track({ jellyfinId: 'blink2', artistName: 'Blink-2' })];
-
-    expect(sortTracks(tracks, 'artist-asc').map((t) => t.jellyfinId)).toEqual(['blink2', 'blink10']);
   });
 });

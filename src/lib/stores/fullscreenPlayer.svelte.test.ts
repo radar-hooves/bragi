@@ -1,10 +1,10 @@
-// Pins the in-app full-screen "Now Playing" player's open/close/toggle
+// Pins the in-app full-screen "Now Playing" player's open/close
 // switching — the one piece of Bragi's window-state work that lives entirely
 // on the frontend (transient view state, never persisted, matching how
 // Apple Music/Spotify's own "Now Playing" full view resets on relaunch).
 import { describe, it, expect } from 'vitest';
 
-const { isFullScreenPlayerOpen, openFullScreenPlayer, closeFullScreenPlayer, toggleFullScreenPlayer } =
+const { isFullScreenPlayerOpen, openFullScreenPlayer, closeFullScreenPlayer } =
   await import('./fullscreenPlayer.svelte');
 
 describe('fullscreenPlayer', () => {
@@ -29,14 +29,6 @@ describe('fullscreenPlayer', () => {
   it('close is idempotent', () => {
     closeFullScreenPlayer();
     closeFullScreenPlayer();
-    expect(isFullScreenPlayerOpen()).toBe(false);
-  });
-
-  it('toggle flips whichever state it is currently in', () => {
-    closeFullScreenPlayer();
-    toggleFullScreenPlayer();
-    expect(isFullScreenPlayerOpen()).toBe(true);
-    toggleFullScreenPlayer();
     expect(isFullScreenPlayerOpen()).toBe(false);
   });
 });

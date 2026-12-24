@@ -29,7 +29,6 @@ import type {
   ConnectionStatus,
   DeveloperInfo,
   DownloadState,
-  QuickConnectInfo,
   QueuedDownload,
   QueuedOperation,
   SyncMetrics,
@@ -37,51 +36,11 @@ import type {
 
 // Jellyfin connection commands
 
-export async function loginJellyfin(
-  serverUrl: string,
-  username: string,
-  password: string
-): Promise<void> {
-  return invoke('login_jellyfin', { serverUrl, username, password });
-}
-
-export async function quickConnectCheck(serverUrl: string): Promise<boolean> {
-  return invoke<boolean>('quick_connect_check', { serverUrl });
-}
-
-export async function quickConnectStart(serverUrl: string): Promise<QuickConnectInfo> {
-  return invoke<QuickConnectInfo>('quick_connect_start', { serverUrl });
-}
-
-export async function quickConnectStatus(serverUrl: string, secret: string): Promise<boolean> {
-  return invoke<boolean>('quick_connect_status', { serverUrl, secret });
-}
-
-export async function quickConnectComplete(serverUrl: string, secret: string): Promise<void> {
-  return invoke('quick_connect_complete', { serverUrl, secret });
-}
-
-export async function disconnectJellyfin(): Promise<void> {
-  return invoke('disconnect_jellyfin');
-}
-
 export async function getJellyfinStatus(): Promise<ConnectionStatus> {
   return invoke<ConnectionStatus>('get_jellyfin_status');
 }
 
-export async function testJellyfinConnection(): Promise<void> {
-  return invoke('test_jellyfin_connection');
-}
-
 // Library commands
-export async function getLibraryAlbums(): Promise<Album[]> {
-  return invoke<Album[]>('get_library_albums');
-}
-
-export async function getLibraryArtists(): Promise<Artist[]> {
-  return invoke<Artist[]>('get_library_artists');
-}
-
 export async function getAlbumTracks(albumId: string): Promise<Track[]> {
   return invoke<Track[]>('get_album_tracks', { albumId });
 }
@@ -167,19 +126,11 @@ export async function getCachedAlbumTracks(albumId: string): Promise<Track[]> {
   return invoke<Track[]>('get_cached_tracks', { albumId });
 }
 
-export async function getStreamUrl(trackId: string): Promise<string> {
-  return invoke<string>('get_stream_url', { trackId });
-}
-
 export async function getArtworkUrl(itemId: string, size?: number): Promise<string> {
   return invoke<string>('get_artwork_url', { itemId, size });
 }
 
 // Playback commands
-export async function playTrack(track: Track, clearQueue?: boolean): Promise<void> {
-  return invoke('play_track', { track, clearQueue });
-}
-
 /**
  * Play a full context (a Songs table, an album, a playlist, ...): replaces the
  * queue with `tracks` in order and starts playback at `startIndex`, in one
@@ -222,10 +173,6 @@ export async function getPlaybackState(): Promise<PlaybackState> {
 // MiniPlayer window commands
 export async function toggleMiniPlayer(): Promise<void> {
   return invoke('toggle_mini_player');
-}
-
-export async function openMiniPlayer(): Promise<void> {
-  return invoke('open_mini_player');
 }
 
 export async function closeMiniPlayer(): Promise<void> {
@@ -389,7 +336,7 @@ export async function generateAiPlaylist(prompt: string): Promise<AiPlaylistDraf
 // helper command string is all that is stored.
 
 /** The exporter in force, and what this machine has saved. */
-export interface TelemetrySettings {
+interface TelemetrySettings {
   /** The collector Bragi exports to. Empty means local only. */
   endpoint: string;
   /** The header helper in force. Empty means no authorisation headers. */
@@ -403,7 +350,7 @@ export interface TelemetrySettings {
 }
 
 /** A probe's outcome: accepted, or the class that stopped it. */
-export interface TelemetryProbeResult {
+interface TelemetryProbeResult {
   ok: boolean;
   /** The failure class or HTTP status; empty on success. Never a URL. */
   message: string;
@@ -506,14 +453,6 @@ export async function setCacheSettings(maxSizeBytes: number): Promise<void> {
 
 export async function clearCache(): Promise<void> {
   return invoke('clear_cache');
-}
-
-export async function getDownloadedTracks(): Promise<Track[]> {
-  return invoke<Track[]>('get_downloaded_tracks');
-}
-
-export async function removeDownloadedTrack(trackId: string): Promise<void> {
-  return invoke('remove_downloaded_track', { trackId });
 }
 
 // ============================================================================
@@ -684,7 +623,7 @@ export interface LibraryViewParams {
   sort?: string;
 }
 
-export interface ColumnBrowserAlbum {
+interface ColumnBrowserAlbum {
   id: string;
   name: string;
   artistName: string;
@@ -697,7 +636,7 @@ export interface ColumnBrowserData {
   totalTrackCount: number;
 }
 
-export interface LibraryViewResult {
+interface LibraryViewResult {
   columnBrowser: ColumnBrowserData;
   tracks: Track[];
 }
@@ -766,18 +705,11 @@ export async function deleteEqProfile(name: string): Promise<EqPresetInfo[]> {
   return invoke<EqPresetInfo[]>('delete_eq_profile', { name });
 }
 
-export async function getEqPresetInfo(presetName: string): Promise<EqPresetInfo> {
-  return invoke<EqPresetInfo>('get_eq_preset_info', { presetName });
-}
-
 export async function resetEq(): Promise<void> {
   return invoke('reset_eq');
 }
 
-/** Enable/disable the pause-stop volume fade and set its ramp duration. */
+/** Enable/disable the pause and resume volume fade and set its ramp duration. */
 export async function setFadeSettings(enabled: boolean, durationMs: number): Promise<void> {
   return invoke('set_fade_settings', { enabled, durationMs });
 }
-
-// Re-export EQ types for convenience
-export type { EqPresetInfo } from '#lib/types/tauri.js';

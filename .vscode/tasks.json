@@ -125,10 +125,7 @@
     {
       "label": "Clean",
       "type": "shell",
-      "command": "rm -rf node_modules build .svelte-kit && cargo clean",
-      "options": {
-        "cwd": "${workspaceFolder}/src-tauri"
-      },
+      "command": "rm -rf node_modules build .svelte-kit && cargo clean --manifest-path src-tauri/Cargo.toml",
       "problemMatcher": []
     }
   ]

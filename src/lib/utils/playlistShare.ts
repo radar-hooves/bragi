@@ -16,7 +16,7 @@ interface PlaylistSharePayload {
 const CURRENT_PAYLOAD_VERSION = 1;
 
 /** Build the portable payload from a playlist's tracks. */
-export function buildPlaylistSharePayload(
+function buildPlaylistSharePayload(
   name: string,
   tracks: JellyfinPlaylistTrack[]
 ): PlaylistSharePayload {

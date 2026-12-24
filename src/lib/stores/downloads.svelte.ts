@@ -39,19 +39,9 @@ export function getPendingDownloadCount(): number {
   return downloadQueue.filter((d) => d.status === 'pending' || d.status === 'downloading').length;
 }
 
-/** Number of completed downloads */
-export function getCompletedDownloadCount(): number {
-  return downloadQueue.filter((d) => d.status === 'completed').length;
-}
-
 /** Number of failed downloads */
 export function getFailedDownloadCount(): number {
   return downloadQueue.filter((d) => d.status === 'failed').length;
-}
-
-/** Active download (currently downloading) */
-export function getActiveDownload(): QueuedDownload | undefined {
-  return downloadQueue.find((d) => d.status === 'downloading');
 }
 
 /** Cache usage percentage */
@@ -142,13 +132,6 @@ export async function updateCacheSizeLimit(maxSizeBytes: number): Promise<void> 
  */
 export async function clearAllCache(): Promise<void> {
   await tauri.clearCache();
-  await refreshCacheSettings();
-}
-
-/** Remove a single downloaded track */
-export async function removeDownloadedTrack(trackId: string): Promise<void> {
-  await tauri.removeDownloadedTrack(trackId);
-  markTrackRemoved(trackId);
   await refreshCacheSettings();
 }
 
