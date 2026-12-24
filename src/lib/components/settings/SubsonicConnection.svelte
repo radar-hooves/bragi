@@ -131,7 +131,7 @@
       </SettingsRow>
       <SettingsRow
         label="Password"
-        description="Kept in your system keyring: OpenSubsonic has no tokens, so Bragi stores it to sign each request."
+        description="Stored on this machine: OpenSubsonic has no tokens, so Bragi signs each request with it."
         controlId="subsonic-password"
       >
         <Input

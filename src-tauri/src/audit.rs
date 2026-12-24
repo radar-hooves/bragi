@@ -1,12 +1,11 @@
-//! The security events bragi may export, and the one target that carries them.
+//! The security events bragi exports, and the target that carries them.
 //!
-//! `telemetry::init` is handed [`TARGET`] as its whole allow-list, so these
-//! four events are the only thing bragi sends off the device. Everything else
-//! the app logs — track titles, artists, album names, search terms, playlist
-//! names, file paths, full URLs — carries its module's own target and stays on
-//! stderr for a developer at a terminal.
+//! [`TARGET`] is one entry in `ALLOWED_TARGETS` (`lib.rs`), beside the scrobble
+//! and audio engine targets; the telemetry crate and plugin add their own,
+//! command spans among them, a few of which carry track names, searches and
+//! playlist names. The four events here carry none of that content.
 //!
-//! The boundary is structural, not a redaction pass: `detail` is `&'static str`
+//! Their boundary is structural, not a redaction pass: `detail` is `&'static str`
 //! so an error string can never be passed as one, and an endpoint is trimmed to
 //! a bare origin by [`origin`] because a Subsonic URL carries the salted auth
 //! token in its query string.
@@ -15,9 +14,7 @@ use url::Url;
 
 use crate::error::AppError;
 
-/// The one `tracing` target whose events may leave this device.
-///
-/// Handed to `telemetry::init` in `lib.rs` as the entire allow-list.
+/// The `tracing` target of the security audit events, allow-listed in `lib.rs`.
 pub const TARGET: &str = "bragi::audit";
 
 /// Trim an endpoint to `scheme://host[:port]`.

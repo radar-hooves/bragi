@@ -10,7 +10,7 @@
     getCacheSettings,
     setCacheSettings,
     clearCache,
-    getAppInfo,
+    getDeveloperInfo,
     getKeepLibraryOffline,
     setKeepLibraryOffline,
   } from '#lib/services/tauri.js';
@@ -18,12 +18,12 @@
   import { Spinner } from '#lib/components/common/index.js';
   import { onMount } from 'svelte';
   import { toast } from 'svelte-sonner';
-  import type { CacheSettings, AppInfo, KeepLibraryOffline } from '#lib/types/tauri.js';
+  import type { CacheSettings, KeepLibraryOffline } from '#lib/types/tauri.js';
 
   type DownloadFormat = 'original' | 'flac' | 'mp3' | 'aac' | 'opus';
 
   let cacheSettings = $state<CacheSettings | null>(null);
-  let appInfo = $state<AppInfo | null>(null);
+  let cacheDir = $state<string | null>(null);
   let keepOffline = $state<KeepLibraryOffline | null>(null);
   let isClearingCache = $state(false);
   let showClearConfirm = $state(false);
@@ -51,13 +51,13 @@
     try {
       const [cache, info, keep] = await Promise.all([
         getCacheSettings(),
-        getAppInfo(),
+        getDeveloperInfo(),
         getKeepLibraryOffline(),
       ]);
       cacheSettings = cache;
       keepOffline = keep;
       cacheSizeLimit = cache.maxSizeBytes;
-      appInfo = info;
+      cacheDir = info.cacheDir;
     } catch (e) {
       console.error('Failed to load cache settings:', e);
     }
@@ -176,7 +176,7 @@
   {/if}
 
   <SettingsRow label="Cache location">
-    <span class="text-muted-foreground font-mono text-xs break-all">{appInfo?.dataDir ?? '…'}</span>
+    <span class="text-muted-foreground font-mono text-xs break-all">{cacheDir ?? '…'}</span>
   </SettingsRow>
 
   <SettingsRow label="Clear cache" description="Removes all downloaded tracks">
