@@ -39,8 +39,8 @@
           ];
         };
 
-        # Node.js 22 for frontend
-        nodeEnv = pkgs.nodejs_22;
+        # Node.js 24 for frontend
+        nodeEnv = pkgs.nodejs_24;
 
         # Build the package with the newer toolchain too — nixpkgs' pinned rustc
         # can be too old for some deps.
@@ -90,12 +90,12 @@
           pnpmDeps = pkgs.fetchPnpmDeps {
             inherit (finalAttrs) pname version src;
             fetcherVersion = 3;
-            hash = "sha256-wdTbK5WJTQ1bRY6YyhMdpU6YW93TLzlzHNGWk0hGLkA=";
+            hash = "sha256-WM1ItcujQx0gINESbhvgRb7emxFbhhh+JaQh9jm17e4=";
           };
 
           nativeBuildInputs = with pkgs; [
             cargo-tauri.hook
-            nodejs_22
+            nodejs_24
             pnpmConfigHook
             pnpm
             pkg-config

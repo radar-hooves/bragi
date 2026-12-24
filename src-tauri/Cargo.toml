@@ -15,7 +15,7 @@ crate-type = ["rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = ["image-png", "tray-icon"] }
+tauri = { version = "2.13", features = ["image-png", "tray-icon"] }
 tauri-plugin-opener = "2"
 tauri-plugin-global-shortcut = "2"
 tauri-plugin-notification = "2"
@@ -67,7 +67,7 @@ futures-util = "0.3"
 axum = "0.8"
 
 # Local database
-rusqlite = { version = "0.43", features = ["bundled", "collation"] }
+rusqlite = { version = "0.44", features = ["bundled", "collation"] }
 
 # Accent folding for the shared music sort order (src-tauri/src/ordering.rs):
 # NFD-decompose then drop the combining marks, the standard idiom this crate
@@ -103,7 +103,7 @@ coreaudio-sys = "0.2"
 
 [target.'cfg(windows)'.dependencies]
 souvlaki = "0.9.3"
-windows-sys = { version = "0.61", features = [
+windows-sys = { version = "0.101", features = [
     "Win32_Foundation",
     "Win32_Security",
     "Win32_Storage_FileSystem",

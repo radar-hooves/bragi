@@ -61,19 +61,13 @@ pub fn setup_tray(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     // Elsewhere: the full-colour app icon, NOT template — Linux panels and the
     // Windows tray do no template tinting, so a black silhouette would vanish
     // on dark panels.
+    let builder = TrayIconBuilder::with_id(TRAY_ID);
     #[cfg(target_os = "macos")]
-    let (icon, as_template) = (
-        Image::from_bytes(include_bytes!("../icons/tray-44.png"))?,
-        true,
-    );
+    let builder =
+        builder.icon_templated(Image::from_bytes(include_bytes!("../icons/tray-44.png"))?);
     #[cfg(not(target_os = "macos"))]
-    let (icon, as_template) = (
-        Image::from_bytes(include_bytes!("../icons/64x64.png"))?,
-        false,
-    );
-    let _tray = TrayIconBuilder::with_id(TRAY_ID)
-        .icon(icon)
-        .icon_as_template(as_template)
+    let builder = builder.icon(Image::from_bytes(include_bytes!("../icons/64x64.png"))?);
+    let _tray = builder
         .menu(&menu)
         .tooltip("Bragi")
         .on_tray_icon_event(|tray, event| {
