@@ -211,6 +211,7 @@ def shoot(browser, base, name, section, settings, after=None):
         viewport={"width": WIN_W, "height": WIN_H},
         device_scale_factor=DPR,
         user_agent=MAC_UA,
+        color_scheme="dark",
     )
     ctx.add_init_script(f"window.__DEMO__ = {json.dumps(data)};")
     ctx.add_init_script(MOCK)

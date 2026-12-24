@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Added
+
+- A Mac menu bar: Find, Column Browser, Up Next, MiniPlayer and zoom with their shortcuts, a Controls menu for playback, and Settings on ⌘,.
+
+### Changed
+
+- Settings is a window of its own, with five tabs: General, Playback, Library, Downloads and Services. Telemetry, diagnostics, files, the sync queue and the shortcut list are under Advanced on General; version, licence and library counts are behind the info button. UI scale applies to the player, not to Settings.
+- The tray menu gains Settings…, and Show Window is now Show Bragi.
+
 ## [2026.12.3] - 18/12/2026
 
 ### Fixed

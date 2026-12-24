@@ -5,11 +5,12 @@ an OpenSubsonic one (Navidrome, Gonic, Airsonic), and an account on it.
 
 ## 1. Connect your server
 
-On first launch, Bragi asks you to connect a server. **Open Settings** takes you to
-**Library**, where the servers are.
+On first launch, Bragi asks you to connect a server. **Open Settings** opens the
+Settings window on **Library**, where the servers are. On a Mac, ⌘, opens Settings
+at any time.
 
 - **Jellyfin:** enter the server URL (`jellyfin.example.com`), your username and
-  password, and choose **Sign in**.
+  password, and choose **Log In**, or approve a **Quick Connect** code.
 - **OpenSubsonic:** enter the server URL, your username and password. OpenSubsonic
   signs every request with your password, so Bragi stores it on this machine.
 
@@ -37,7 +38,7 @@ play is queued on your machine and retried until the service accepts it;
 
 - **Download:** the download button on an album or song keeps a copy on your
   machine. **Settings > Downloads** sets the format and bitrate, and the
-  **Maximum cache size**; past it, the least recently used copies go first.
+  **Maximum cache size**; past it, new downloads stop.
 - **Offline Mode:** the Wi-Fi button in the toolbar takes Bragi offline on purpose.
   The whole library stays browsable and searchable; songs you have downloaded play,
   and the rest are greyed out until you go back online.
@@ -45,8 +46,7 @@ play is queued on your machine and retried until the service accepts it;
 ## 4. Updates
 
 On macOS, Bragi checks for a new version when it starts and every six hours, and
-offers it in a notification. **Settings > About** shows the last check, and
-**Check now** checks again. An update installs and restarts Bragi when you say so.
+offers it in a notification. **Check now** in **Settings > General** checks again. An update installs and restarts Bragi when you say so.
 
 On Linux, install each new `.deb` or `.rpm` from the
 [releases page](https://github.com/radar-hooves/bragi/releases), or update the Nix
@@ -54,7 +54,7 @@ profile.
 
 ## Where Bragi keeps its data
 
-**Settings > About** shows the data directory: the library cache, your settings and
-the scrobble queue. Downloaded songs live in the cache folder that
-**Settings > Downloads** names. Removing the app leaves both; delete them to start
+**Advanced** in **Settings > General** shows and opens both folders: the data
+directory (the library cache, your settings and the scrobble queue) and the audio
+cache, where downloaded songs live. Removing the app leaves both; delete them to start
 again.

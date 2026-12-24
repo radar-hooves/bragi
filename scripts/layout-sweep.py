@@ -12,8 +12,9 @@ names). From the repo root, with node_modules installed:
 
 scripts/webkit-layout/ is the factory harness vendored at its release tag
 (app-factory v2026.10.38): replace it from skeletons/desktop/scripts/webkit-layout/
-at the new tag, never edit it here. The `mini` variant is the mini-player window
-and ignores the swept window size: each of its views sets its own.
+at the new tag, never edit it here. The `mini` and `settings` variants are the
+mini-player and Settings windows and ignore the swept window size: each of their
+views sets its own.
 """
 
 import json
@@ -29,7 +30,7 @@ import library  # noqa: E402
 import render  # noqa: E402
 import stress  # noqa: E402
 
-VARIANTS = ["grid", "list", "upnext", "mini"]
+VARIANTS = ["grid", "list", "upnext", "mini", "settings"]
 # tauri.conf.json minWidth/minHeight, then the sizes people commonly use.
 SIZES = [
     (520, 400),
@@ -42,6 +43,8 @@ SIZES = [
     (2560, 1440),
 ]
 MINI_SIZES = [(280, 84), (320, 96), (480, 160)]
+# desktop_shell::settings' minimum and opening size.
+SETTINGS_SIZES = [(680, 400), (680, 580)]
 IGNORE = ".search-popup, .fsp-backdrop, .page-backdrop"
 
 artists, albums, tracks = library.build()
@@ -251,8 +254,8 @@ def init_script(variant, zoom):
         "settings": settings_for(variant, zoom),
     }
     label = (
-        "window.__TAURI_INTERNALS__.metadata.currentWindow.label = 'mini';"
-        if variant == "mini"
+        f"window.__TAURI_INTERNALS__.metadata.currentWindow.label = '{variant}';"
+        if variant in ("mini", "settings")
         else ""
     )
     return "\n".join(
@@ -294,6 +297,10 @@ def ready(page, variant):
     # Artwork URLs are http://demo.art/...; route them, then reload so the first
     # paint already has covers (init scripts persist across the reload).
     page.context.route("http://demo.art/**", serve_art)
+    if variant == "settings":
+        page.goto(page.url + "settings", wait_until="networkidle")
+        page.wait_for_selector('[data-slot="settings-window"]')
+        return
     page.reload(wait_until="networkidle")
     page.wait_for_function(
         "window.__tauriListeners().includes('playback-state-changed')"
@@ -346,16 +353,9 @@ def search(page):
     page.wait_for_timeout(1200)
 
 
-def open_settings(page, pane):
-    gear = page.locator('button[aria-label="Settings"]:visible')
-    if gear.count():
-        gear.first.click()
-    else:
-        # Compact top bar: the gear lives in the More controls menu.
-        page.get_by_role("button", name="More controls").click()
-        page.locator(".overflow-option:visible", has_text="Settings").first.click()
-    page.wait_for_timeout(500)
-    page.get_by_role("button", name=pane, exact=True).first.click()
+def open_settings(page, pane, size):
+    page.set_viewport_size({"width": size[0], "height": size[1]})
+    page.get_by_role("tab", name=pane, exact=True).click()
     page.wait_for_timeout(500)
 
 
@@ -394,18 +394,6 @@ def views(variant):
             for i in range(len(PLAYLISTS))
         ]
         v += [("search-results", search)]
-        v += [
-            (f"settings-{s}", lambda p, s=s: open_settings(p, s))
-            for s in (
-                "General",
-                "Playback",
-                "Library",
-                "Downloads",
-                "Services",
-                "Advanced",
-                "About",
-            )
-        ]
         v += [("fullscreen-player", fullscreen)]
     elif variant == "list":
         v += [
@@ -423,5 +411,11 @@ def views(variant):
         v += [
             (f"mini-player-{w}x{h}", lambda p, s=(w, h): mini_size(p, s))
             for w, h in MINI_SIZES
+        ]
+    elif variant == "settings":
+        v += [
+            (f"settings-{t}-{w}x{h}", lambda p, t=t, s=(w, h): open_settings(p, t, s))
+            for t in ("General", "Playback", "Library", "Downloads", "Services")
+            for w, h in SETTINGS_SIZES
         ]
     return v

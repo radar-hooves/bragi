@@ -320,8 +320,8 @@ export async function updateSettings(settings: Partial<AppSettings>): Promise<vo
   }
 }
 
-/** A change to which servers are connected, as told to the other windows. */
-export type ConnectionChange = 'connected' | 'disconnected' | 'changed';
+/** A change to which servers are connected, as told to the other windows; 'scrobble' is the scrobble service alone. */
+export type ConnectionChange = 'connected' | 'disconnected' | 'changed' | 'scrobble';
 
 export async function announceConnectionChange(change: ConnectionChange): Promise<void> {
   try {

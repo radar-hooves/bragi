@@ -474,7 +474,12 @@ async function setupSettingsChangedListener(): Promise<void> {
 
 /** The Settings window changed a connection; the session-expiry flag and toast live here. */
 async function handleConnectionChanged(change: ConnectionChange): Promise<void> {
-  await Promise.all([refreshJellyfinStatus(), refreshServiceStatus(), refreshSyncStatus()]);
+  if (change === 'scrobble') {
+    await Promise.all([refreshServiceStatus(), refreshSyncStatus()]);
+    return;
+  }
+  // Refreshing the media status reloads the library and drops in-flight play fetches.
+  await refreshJellyfinStatus();
   if (change === 'connected') await resumeAfterReconnect();
   else if (change === 'disconnected') await clearAuthExpiredUi();
 }

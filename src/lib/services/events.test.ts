@@ -18,6 +18,7 @@ vi.mock('@tauri-apps/api/core', () => ({
   }),
 }));
 
+const { invoke } = await import('@tauri-apps/api/core');
 const { setupEventListeners } = await import('./events');
 const { getAuthExpired, setAuthExpired } = await import('#lib/stores/jellyfin.svelte.js');
 const { shouldScrobble } = await import('#lib/stores/scrobble.svelte.js');
@@ -35,11 +36,25 @@ describe('cross-window events in main', () => {
     expect(shouldScrobble(200_000, 200_000)).toBe(false);
   });
 
+  const invoked = () => vi.mocked(invoke).mock.calls.map(([command]) => command);
+
+  it("a 'scrobble' change leaves the media server alone", async () => {
+    vi.mocked(invoke).mockClear();
+
+    handlers.get('connection-changed')!({ payload: 'scrobble' });
+
+    await vi.waitFor(() => expect(invoked()).toEqual(expect.arrayContaining(['get_music_service_status', 'get_sync_status'])));
+    expect(invoked()).not.toContain('get_jellyfin_status');
+    expect(invoked()).not.toContain('get_media_backends');
+  });
+
   it("a 'connected' change clears the expired session", async () => {
     setAuthExpired(true);
+    vi.mocked(invoke).mockClear();
 
     handlers.get('connection-changed')!({ payload: 'connected' });
 
     await vi.waitFor(() => expect(getAuthExpired()).toBe(false));
+    expect(invoked()).toEqual(expect.arrayContaining(['get_jellyfin_status', 'get_media_backends']));
   });
 });

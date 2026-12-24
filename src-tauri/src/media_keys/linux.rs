@@ -32,11 +32,7 @@ pub(crate) fn setup(app: &tauri::App) {
                 tracing::info!("Registered media key: {}", key_name);
                 registered += 1;
             }
-            Err(e) => tracing::warn!(
-                "Failed to register {} media key (Accessibility permission may be required): {}",
-                key_name,
-                e,
-            ),
+            Err(e) => tracing::warn!("Failed to register {} media key: {}", key_name, e),
         }
     }
 
@@ -44,9 +40,7 @@ pub(crate) fn setup(app: &tauri::App) {
         tracing::info!("All media key shortcuts registered");
     } else {
         tracing::warn!(
-            "Only {}/{} media key shortcuts registered. \
-             On macOS, grant Accessibility permission to Bragi in \
-             System Settings > Privacy & Security > Accessibility",
+            "Only {}/{} media key shortcuts registered",
             registered,
             media_keys.len(),
         );

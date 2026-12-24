@@ -224,7 +224,7 @@ export async function connectMusicService(serviceUrl: string, apiToken: string):
     await invoke('connect_music_service', { serviceUrl, apiToken });
     await refreshServiceStatus();
     await refreshSyncStatus();
-    await announceConnectionChange('changed');
+    await announceConnectionChange('scrobble');
   } catch (e) {
     const error = e instanceof Error ? e.message : String(e);
     scrobbleState.lastError = error;
@@ -246,7 +246,7 @@ export async function disconnectMusicService(): Promise<void> {
       isOnline: false,
       pendingCount: scrobbleState.syncStatus.pendingCount,
     };
-    await announceConnectionChange('changed');
+    await announceConnectionChange('scrobble');
   } catch (e) {
     const error = e instanceof Error ? e.message : String(e);
     scrobbleState.lastError = error;
