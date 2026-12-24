@@ -78,3 +78,13 @@
 {/if}
 
 <AboutDialog bind:open={showAbout} />
+
+<style>
+  /* The package's Settings window is sized in rem for a 16px root; the player's is 13px.
+     Body too: menus, dialogs and toasts are portalled to it. */
+  :global(html:has([data-slot='settings-window'])),
+  :global(html:has([data-slot='settings-window']) body) {
+    font-size: 100%;
+    letter-spacing: normal;
+  }
+</style>

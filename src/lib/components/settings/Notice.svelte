@@ -12,6 +12,6 @@
 
 <div class="border-border/60 border-b px-3.5 py-2 last:border-b-0">
   <Alert {variant}>
-    <AlertDescription><span>{@render children()}</span></AlertDescription>
+    <AlertDescription class="text-[0.8125rem]"><span>{@render children()}</span></AlertDescription>
   </Alert>
 </div>

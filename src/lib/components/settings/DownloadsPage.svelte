@@ -175,8 +175,8 @@
     </SettingsRow>
   {/if}
 
-  <SettingsRow label="Cache location">
-    <span class="text-muted-foreground font-mono text-xs break-all">{cacheDir ?? '…'}</span>
+  <SettingsRow label="Cache location" description={cacheDir ?? '…'}>
+    {#snippet children()}{/snippet}
   </SettingsRow>
 
   <SettingsRow label="Clear cache" description="Removes all downloaded tracks">

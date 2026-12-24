@@ -110,7 +110,6 @@ table.detail th, table.detail td { padding: .35rem .9rem .35rem 0; border-bottom
   .row.head { display: none; }
   .next, .items { margin-left: 0; }
 }
-[data-done] { opacity: .5; text-decoration: line-through; }
 @media (prefers-reduced-motion: reduce) { .thread > summary::before { transition: none; } }
 </style>
 </head>
@@ -130,11 +129,21 @@ No scripts, no external loads, no secret values, no names of anyone outside the 
 <header class="masthead">
 <p class="eyebrow">Bragi</p>
 <h1>Open work</h1>
-<p class="updated">Updated <time datetime="2026-12-09">09/12/2026</time></p>
+<p class="updated">Updated <time datetime="2026-12-25">25/12/2026</time></p>
 </header>
 
 <section class="threads" aria-labelledby="threads">
 <h2 id="threads">Threads</h2>
+<details class="thread" data-id="bragi-two-windows" data-untracked="open on branch foreman/wt-1c8e2f31, not merged" open>
+<summary><h3>Settings window and Mac menu bar</h3><p class="state">Built on branch foreman/wt-1c8e2f31 and proven in the real app behind a locked screen; not merged.</p></summary>
+<p class="next" data-id="bragi-merge-two-windows" data-untracked="waits on whoever merges the branch">Merge the branch once its CI is green on the final commit.</p>
+<ul class="items">
+<li data-id="bragi-real-keypress" data-untracked="needs an unlocked screen">With the screen unlocked, press ⌘F, ⌘B, ⌘U, ⌘L, ⇧⌘M and the zoom keys once each: every one acts once.</li>
+<li data-id="bragi-window-position" data-untracked="seen only behind a locked screen with several displays">After a restart a window keeps its size but not its position; the player did this before the change too.</li>
+<li data-id="bragi-skip-when-scrobbling-off" data-untracked="older than this work; needs a decision on behaviour">With scrobbling off, a finished track is still sent to the scrobble service as a skip (src/lib/services/events.ts, the else branch after shouldScrobble).</li>
+<li data-id="bragi-reconnect-form" data-untracked="older than this work; needs a decision on behaviour">After a session expires, Reconnect opens Settings on Library, which shows Connected and no sign-in form until Disconnect is pressed.</li>
+</ul>
+</details>
 <details class="thread" data-id="bragi-windows-installer" data-track="radar-hooves/app-factory#208" open>
 <summary><h3>Windows installer</h3><p class="state">Atlas builds the Windows 11 x64 installer with bundled mpv.</p></summary>
 <p class="next" data-id="bragi-mpv-source" data-track="radar-hooves/app-factory#208">Before publishing the installer, make the exact corresponding source and build scripts for the shipped mpv and linked components accessible alongside the download.</p>
