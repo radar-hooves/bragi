@@ -366,19 +366,26 @@ impl JellyfinClient {
     /// generic error handler — no auth-expiry toast for a missing-lyrics case.
     /// A `401` still flows through [`Self::handle_error_status`] to
     /// [`AppError::AuthExpired`].
-    pub async fn get_lyrics(&self, item_id: &str) -> Result<Option<TrackLyrics>, AppError> {
+    pub async fn get_lyrics(
+        &self,
+        item_id: &str,
+        traced: bool,
+    ) -> Result<Option<TrackLyrics>, AppError> {
         let url = self.endpoint(&format!("/Audio/{}/Lyrics", item_id));
 
         // Short per-request timeout: lyrics are best-effort and must not hang
         // (or keep adding load to a busy server) — fail fast and let the
         // frontend retry in the background without touching playback.
-        let response = self
-            .http()
-            .get(url)
-            .timeout(std::time::Duration::from_secs(8))
-            .send()
-            .await
-            .map_err(|e| AppError::Network(format!("Failed to fetch lyrics: {}", e)))?;
+        let timeout = std::time::Duration::from_secs(8);
+        // The traced client's span carries the path, which names the track.
+        let response = if traced {
+            let request = self.http().get(url).timeout(timeout);
+            request.send().await.map_err(|e| e.to_string())
+        } else {
+            let request = self.download_http().get(url).timeout(timeout);
+            request.send().await.map_err(|e| e.to_string())
+        }
+        .map_err(|e| AppError::Network(format!("Failed to fetch lyrics: {e}")))?;
 
         // "No lyrics" is a clean, expected outcome — not an error.
         if response.status() == reqwest::StatusCode::NOT_FOUND {
@@ -984,6 +991,66 @@ mod tests {
                 assert!(items.is_empty());
             }
             server.await.unwrap();
+        }
+    }
+
+    /// Only the traced client puts the track's id on an exported span.
+    #[tokio::test]
+    async fn untraced_lyrics_open_no_client_span() {
+        use std::sync::{Arc, Mutex};
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        use tracing_subscriber::layer::{Context, Layer, SubscriberExt};
+
+        struct Targets(Arc<Mutex<Vec<&'static str>>>);
+        impl<S: tracing::Subscriber> Layer<S> for Targets {
+            fn on_new_span(
+                &self,
+                attrs: &tracing::span::Attributes<'_>,
+                _: &tracing::span::Id,
+                _: Context<'_, S>,
+            ) {
+                self.0.lock().unwrap().push(attrs.metadata().target());
+            }
+        }
+
+        let seen = Arc::new(Mutex::new(Vec::new()));
+        let _guard = tracing::subscriber::set_default(
+            tracing_subscriber::registry().with(Targets(seen.clone())),
+        );
+
+        for traced in [true, false] {
+            let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let address = listener.local_addr().unwrap();
+            let server = tokio::spawn(async move {
+                let (mut socket, _) = listener.accept().await.unwrap();
+                let mut request = [0; 4096];
+                let received = socket.read(&mut request).await.unwrap();
+                socket
+                    .write_all(
+                        b"HTTP/1.1 404 Test\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+                    )
+                    .await
+                    .unwrap();
+                String::from_utf8_lossy(&request[..received]).to_lowercase()
+            });
+            let client = JellyfinClient::new_with_device_id(
+                &format!("http://{address}"),
+                "test-key",
+                "test-user",
+                "test-device",
+            )
+            .unwrap();
+            seen.lock().unwrap().clear();
+
+            assert!(client.get_lyrics("abc", traced).await.unwrap().is_none());
+
+            assert!(
+                server
+                    .await
+                    .unwrap()
+                    .contains("authorization: mediabrowser")
+            );
+            assert_eq!(seen.lock().unwrap().contains(&"telemetry::client"), traced);
         }
     }
 

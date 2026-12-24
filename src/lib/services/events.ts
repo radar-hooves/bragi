@@ -17,6 +17,7 @@ import {
   scrobbleTrack,
   skipTrack,
   shouldScrobble,
+  getScrobbleEnabled,
   refreshServiceStatus,
   refreshSyncStatus,
 } from '#lib/stores/scrobble.svelte.js';
@@ -194,6 +195,7 @@ let lastScrobbledAt = 0;
  */
 async function handleTrackFinished(event: TrackFinishedEvent): Promise<void> {
   const { track, playedMs, finishedAt } = event;
+  if (!getScrobbleEnabled()) return;
 
   // Dedup: ignore if same track finished within 2 seconds
   const now = Date.now();
@@ -321,7 +323,7 @@ function handleConnectivityChanged(event: ConnectivityChangedEvent): void {
 }
 
 /**
- * Handle a Jellyfin session-expiry event.
+ * Handle a session-expiry event, from either media server.
  *
  * The backend deduplicates emission (one event per expired session), and we
  * additionally guard on the store flag so a stale duplicate can never stack a
@@ -331,7 +333,7 @@ function handleConnectivityChanged(event: ConnectivityChangedEvent): void {
 function handleAuthExpired(_event: AuthExpiredEvent): void {
   if (getAuthExpired()) return;
   setAuthExpired(true);
-  authExpiredToastId = toast.error('Jellyfin session expired', {
+  authExpiredToastId = toast.error('Session expired', {
     description: 'Your login is no longer valid. Reconnect to resume syncing and streaming.',
     duration: Infinity,
     action: {

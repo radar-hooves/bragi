@@ -190,9 +190,16 @@ impl MediaClient {
     }
 
     /// Built-in lyrics for a track (`Ok(None)` = no lyrics on either backend).
-    pub async fn get_lyrics(&self, item_id: &str) -> Result<Option<TrackLyrics>, AppError> {
+    ///
+    /// `traced` puts the request on a client span; only Jellyfin's path names
+    /// the track.
+    pub async fn get_lyrics(
+        &self,
+        item_id: &str,
+        traced: bool,
+    ) -> Result<Option<TrackLyrics>, AppError> {
         match self {
-            MediaClient::Jellyfin(c) => c.get_lyrics(item_id).await,
+            MediaClient::Jellyfin(c) => c.get_lyrics(item_id, traced).await,
             MediaClient::Subsonic(c) => c.get_lyrics(item_id).await,
         }
     }

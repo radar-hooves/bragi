@@ -9,7 +9,7 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 use crate::audit;
-use crate::db::{ScrobblePayload, SkipPayload, SyncOperation, keys};
+use crate::db::{Database, ScrobblePayload, SkipPayload, SyncOperation, keys};
 use crate::error::CommandResult;
 use crate::services::{
     ListenHistoryEntry, MusicServiceClient, MusicServiceCredentials, ScrobbleRequest, SkipRequest,
@@ -112,6 +112,11 @@ pub(crate) fn get_or_create_device_id(state: &AppState) -> Result<String, String
     Ok(device_id)
 }
 
+/// Whether listens may be recorded or sent; on unless turned off.
+pub(crate) fn scrobbling_enabled(db: &Database) -> bool {
+    !matches!(db.get_setting(keys::SCROBBLE_ENABLED), Ok(Some(v)) if v == "false")
+}
+
 /// Record a scrobble (track listen).
 ///
 /// This will attempt to send the scrobble to the music service.
@@ -122,6 +127,13 @@ pub async fn scrobble_track(
     state: tauri::State<'_, AppState>,
     data: ScrobbleData,
 ) -> CommandResult<bool> {
+    record_scrobble(&state, data).await
+}
+
+async fn record_scrobble(state: &AppState, data: ScrobbleData) -> CommandResult<bool> {
+    if !scrobbling_enabled(&state.db) {
+        return Ok(false);
+    }
     tracing::info!("Scrobbling: {} - {}", data.artist_name, data.track_name);
 
     // Use the timestamp from the audio engine (when the track actually finished),
@@ -169,7 +181,7 @@ pub async fn scrobble_track(
         if SYNC_IN_PROGRESS.swap(true, Ordering::SeqCst) {
             tracing::debug!("Sync already in progress; scrobble will ride the next drain");
         } else {
-            let result = sync_all_inner(&state).await;
+            let result = sync_all_inner(state).await;
             SYNC_IN_PROGRESS.store(false, Ordering::SeqCst);
             if let Err(e) = result {
                 tracing::warn!("Immediate scrobble sync failed; queued for retry: {}", e);
@@ -187,6 +199,13 @@ pub async fn scrobble_track(
 /// the skip locally for later sync.
 #[tauri::command]
 pub async fn skip_track(state: tauri::State<'_, AppState>, data: SkipData) -> CommandResult<bool> {
+    record_skip(&state, data).await
+}
+
+async fn record_skip(state: &AppState, data: SkipData) -> CommandResult<bool> {
+    if !scrobbling_enabled(&state.db) {
+        return Ok(false);
+    }
     tracing::info!(
         "Recording skip: {} - {} (played {}ms of {}ms)",
         data.artist_name,
@@ -195,7 +214,7 @@ pub async fn skip_track(state: tauri::State<'_, AppState>, data: SkipData) -> Co
         data.track_duration_ms
     );
 
-    let device_id = get_or_create_device_id(&state)?;
+    let device_id = get_or_create_device_id(state)?;
     let skipped_at = DateTime::from_timestamp(data.skipped_at, 0).unwrap_or_else(Utc::now);
     let skipped_at_str = skipped_at.to_rfc3339();
 
@@ -354,7 +373,7 @@ fn needs_metadata_lookup(
 /// has no MusicBrainz recording ID yet, in which case the caller patches
 /// just the id and lets the ordinary by-id path pick up the mbid later.
 async fn resolve_by_metadata(
-    state: &tauri::State<'_, AppState>,
+    state: &AppState,
     artist: &str,
     album: Option<&str>,
     title: &str,
@@ -458,7 +477,7 @@ fn hold_for_lookup(lookup_settled: bool, lookup_answered: bool) -> bool {
 /// Inner sync implementation for both scrobbles and skips.
 ///
 /// Separated to ensure the sync flag is always released.
-async fn sync_all_inner(state: &tauri::State<'_, AppState>) -> CommandResult<u32> {
+async fn sync_all_inner(state: &AppState) -> CommandResult<u32> {
     tracing::info!("Syncing pending scrobbles and skips...");
 
     // Extract client info without holding the lock during HTTP requests
@@ -1084,6 +1103,45 @@ pub async fn test_music_service_connection(
 mod tests {
     use super::*;
     use crate::db::{Database, QueuedOperation};
+
+    /// Drives both commands' bodies with no server, so a recorded listen queues.
+    async fn queued_after_recording(setting: Option<&str>) -> (bool, bool, u32) {
+        let db = Database::open_in_memory().unwrap();
+        if let Some(value) = setting {
+            db.set_setting(keys::SCROBBLE_ENABLED, value).unwrap();
+        }
+        let state = AppState::assemble(db, std::env::temp_dir(), None, None);
+        let scrobble = serde_json::from_value(serde_json::json!({
+            "jellyfinId": "a", "artistName": "Artist", "trackName": "Track",
+            "durationMs": 200_000, "finishedAt": 1
+        }))
+        .unwrap();
+        let skip = serde_json::from_value(serde_json::json!({
+            "jellyfinId": "b", "artistName": "Artist", "trackName": "Track",
+            "playedMs": 1_000, "trackDurationMs": 200_000, "skippedAt": 1
+        }))
+        .unwrap();
+        (
+            record_scrobble(&state, scrobble).await.unwrap(),
+            record_skip(&state, skip).await.unwrap(),
+            state.db.get_pending_count().unwrap(),
+        )
+    }
+
+    #[tokio::test]
+    async fn nothing_is_recorded_while_scrobbling_is_off() {
+        assert_eq!(
+            queued_after_recording(Some("false")).await,
+            (false, false, 0)
+        );
+    }
+
+    #[tokio::test]
+    async fn listens_are_queued_while_scrobbling_is_on() {
+        for setting in [None, Some("true")] {
+            assert_eq!(queued_after_recording(setting).await, (true, true, 2));
+        }
+    }
 
     #[test]
     fn retired_nonempty_item_id_is_repaired_from_current_library_metadata() {

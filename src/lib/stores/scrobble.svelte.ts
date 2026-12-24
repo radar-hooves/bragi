@@ -104,7 +104,6 @@ const SCROBBLE_THRESHOLD_MS = 4 * 60 * 1000; // 4 minutes
  */
 export function shouldScrobble(playedMs: number, durationMs: number): boolean {
   if (durationMs <= 0) return false;
-  if (!getScrobbleEnabled()) return false;
 
   const thresholdPercent = getScrobbleThreshold() / 100;
   const percentThreshold = durationMs * thresholdPercent;

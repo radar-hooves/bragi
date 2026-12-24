@@ -21,22 +21,44 @@ vi.mock('@tauri-apps/api/core', () => ({
 const { invoke } = await import('@tauri-apps/api/core');
 const { setupEventListeners } = await import('./events');
 const { getAuthExpired, setAuthExpired } = await import('#lib/stores/jellyfin.svelte.js');
-const { shouldScrobble } = await import('#lib/stores/scrobble.svelte.js');
 
 describe('cross-window events in main', () => {
   beforeAll(async () => {
     await setupEventListeners();
   });
 
-  it('turning scrobbling off in Settings stops main scrobbling', () => {
-    expect(shouldScrobble(200_000, 200_000)).toBe(true);
+  const invoked = () => vi.mocked(invoke).mock.calls.map(([command]) => command);
 
-    handlers.get('settings-changed')!({ payload: { from: 'settings', settings: { scrobbleEnabled: false } } });
+  // A full play and a short one; distinct ids get past the repeat guard.
+  function finishTwoTracks(prefix: string): void {
+    for (const [jellyfinId, playedMs] of [[`${prefix}-full`, 200_000], [`${prefix}-short`, 1_000]] as const) {
+      handlers.get('track-finished')!({
+        payload: { type: 'trackFinished', track: { jellyfinId, durationMs: 200_000 }, playedMs, finishedAt: 1 },
+      });
+    }
+  }
 
-    expect(shouldScrobble(200_000, 200_000)).toBe(false);
+  const setScrobbling = (scrobbleEnabled: boolean) =>
+    handlers.get('settings-changed')!({ payload: { from: 'settings', settings: { scrobbleEnabled } } });
+
+  it('with scrobbling on, a finished track is scrobbled or skipped', () => {
+    setScrobbling(true);
+    vi.mocked(invoke).mockClear();
+
+    finishTwoTracks('on');
+
+    expect(invoked()).toEqual(expect.arrayContaining(['scrobble_track', 'skip_track']));
   });
 
-  const invoked = () => vi.mocked(invoke).mock.calls.map(([command]) => command);
+  it('turning scrobbling off in Settings sends neither a scrobble nor a skip', () => {
+    setScrobbling(false);
+    vi.mocked(invoke).mockClear();
+
+    finishTwoTracks('off');
+
+    expect(invoked()).not.toContain('scrobble_track');
+    expect(invoked()).not.toContain('skip_track');
+  });
 
   it("a 'scrobble' change leaves the media server alone", async () => {
     vi.mocked(invoke).mockClear();

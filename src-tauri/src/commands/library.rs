@@ -3,6 +3,7 @@
 //! Handles library browsing, searching, and metadata retrieval.
 //! Fetches from Jellyfin and caches to local SQLite database.
 
+use crate::commands::scrobbling_enabled;
 use crate::error::{CommandError, CommandResult};
 use crate::models::{Album, Artist, SearchResults, Track};
 use crate::state::AppState;
@@ -131,7 +132,9 @@ pub async fn get_album_tracks(
             "ipc_command",
             command = "get_album_tracks",
             outcome = tracing::field::Empty,
-            %album_id,
+            // Playing fetches through here too, so the id is exported only
+            // while scrobbling is on.
+            album_id = scrobbling_enabled(&state.db).then_some(album_id.as_str()),
         ),
         async move {
             validate_jellyfin_id(&album_id)?;
@@ -167,7 +170,7 @@ pub async fn get_track_lyrics(
     let client = state.get_media().await?;
 
     client
-        .get_lyrics(&track_id)
+        .get_lyrics(&track_id, scrobbling_enabled(&state.db))
         .await
         .map_err(CommandError::msg)
 }
@@ -299,7 +302,9 @@ pub async fn get_artist_albums(
             "ipc_command",
             command = "get_artist_albums",
             outcome = tracing::field::Empty,
-            %artist_id,
+            // Playing fetches through here too, so the id is exported only
+            // while scrobbling is on.
+            artist_id = scrobbling_enabled(&state.db).then_some(artist_id.as_str()),
         ),
         async move {
             validate_jellyfin_id(&artist_id)?;

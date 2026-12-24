@@ -122,8 +122,12 @@ pub async fn download_file(
             return Ok(DownloadResult::Cancelled);
         }
 
-        let chunk: Bytes = chunk_result
-            .map_err(|e| AppError::Network(format!("Error reading download stream: {}", e)))?;
+        let chunk: Bytes = chunk_result.map_err(|e| {
+            AppError::Network(format!(
+                "Error reading download stream: {}",
+                e.without_url()
+            ))
+        })?;
 
         file.write_all(&chunk)
             .await

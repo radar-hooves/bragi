@@ -178,6 +178,16 @@ impl AppState {
             }
         };
 
+        Self::assemble(db, artwork_cache_dir, media, music_service)
+    }
+
+    /// State around clients already built; reads no stored credential.
+    pub(crate) fn assemble(
+        db: Database,
+        artwork_cache_dir: PathBuf,
+        media: Option<MediaClient>,
+        music_service: Option<MusicServiceClient>,
+    ) -> Self {
         // Seed the tray-behaviour caches from the DB before `db` is moved into
         // the Arc. close_to_tray defaults to true (preserves the historical
         // always-hide-on-close behaviour); minimise_to_tray defaults to false.
