@@ -4,6 +4,8 @@
  */
 
 import { invoke } from '@tauri-apps/api/core';
+import { emit } from '@tauri-apps/api/event';
+import { getCurrentWindow } from '@tauri-apps/api/window';
 import type {
   Track,
   Album,
@@ -57,15 +59,6 @@ export async function quickConnectStatus(serverUrl: string, secret: string): Pro
 
 export async function quickConnectComplete(serverUrl: string, secret: string): Promise<void> {
   return invoke('quick_connect_complete', { serverUrl, secret });
-}
-
-/** @deprecated Use `loginJellyfin` or Quick Connect instead. */
-export async function connectJellyfin(
-  serverUrl: string,
-  apiKey: string,
-  userId: string
-): Promise<void> {
-  return invoke('connect_jellyfin', { serverUrl, apiKey, userId });
 }
 
 export async function disconnectJellyfin(): Promise<void> {
@@ -319,7 +312,27 @@ export async function getSettings(): Promise<AppSettings> {
 }
 
 export async function updateSettings(settings: Partial<AppSettings>): Promise<void> {
-  return invoke('update_settings', { settings });
+  await invoke('update_settings', { settings });
+  try {
+    await emit('settings-changed', { from: getCurrentWindow().label, settings });
+  } catch (e) {
+    console.warn('Failed to tell the other windows about the settings:', e);
+  }
+}
+
+/** A change to which servers are connected, as told to the other windows. */
+export type ConnectionChange = 'connected' | 'disconnected' | 'changed';
+
+export async function announceConnectionChange(change: ConnectionChange): Promise<void> {
+  try {
+    await emit('connection-changed', change);
+  } catch (e) {
+    console.warn('Failed to tell the other windows about the connection:', e);
+  }
+}
+
+export async function openSettings(tab?: string): Promise<void> {
+  return invoke('open_settings', { tab });
 }
 
 // AI Playlists — LLM provider config. API keys go to the keyring and are

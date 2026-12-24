@@ -56,9 +56,10 @@
     clearTimeout(volumeFlashTimer);
   });
 
-  // Escape or the toggle shortcut returns to the full player.
+  // Escape or the toggle shortcut returns to the full player. On macOS the menu
+  // bar owns the shortcut.
   function onKeydown(event: KeyboardEvent): void {
-    const toggle = (event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === 'm';
+    const toggle = !navigator.userAgent.includes('Mac') && (event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === 'm';
     if (event.key === 'Escape' || toggle) {
       event.preventDefault();
       handleExpand();

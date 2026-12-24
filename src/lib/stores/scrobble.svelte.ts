@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
+import { announceConnectionChange } from '#lib/services/tauri.js';
 import type { SyncStatus, MusicServiceStatus, ScrobbleData, SkipData, ListenHistoryEntry } from '#lib/types/tauri.js';
 import { incrementPlayCount, incrementSkipCount } from '#lib/stores/trackMetadata.svelte.js';
 
@@ -223,6 +224,7 @@ export async function connectMusicService(serviceUrl: string, apiToken: string):
     await invoke('connect_music_service', { serviceUrl, apiToken });
     await refreshServiceStatus();
     await refreshSyncStatus();
+    await announceConnectionChange('changed');
   } catch (e) {
     const error = e instanceof Error ? e.message : String(e);
     scrobbleState.lastError = error;
@@ -244,6 +246,7 @@ export async function disconnectMusicService(): Promise<void> {
       isOnline: false,
       pendingCount: scrobbleState.syncStatus.pendingCount,
     };
+    await announceConnectionChange('changed');
   } catch (e) {
     const error = e instanceof Error ? e.message : String(e);
     scrobbleState.lastError = error;

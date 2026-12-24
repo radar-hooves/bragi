@@ -1,8 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { Switch } from '@poodle64/ui/switch';
-  import Panel from '@poodle64/ui/panel';
-  import SettingsRow from '@poodle64/ui/settings-row';
+  import { SettingsGroup } from '@poodle64/ui/settings-window';
+  import { SettingsRow } from '@poodle64/ui/settings-row';
   import RangeControl from './RangeControl.svelte';
   import ScrobbleConnection from './ScrobbleConnection.svelte';
   import AiPlaylistsSection from './AiPlaylistsSection.svelte';
@@ -21,29 +21,13 @@
   });
 </script>
 
-<Panel
-  title="Scrobbling"
-  description="Record your listening history and submit it to a ListenBrainz-compatible service."
-  pad={false}
->
-  <SettingsRow
-    label="Enable scrobbling"
-    description="Record your listening history and submit to connected services"
-    controlId="scrobble-enabled"
-  >
-    <Switch
-      id="scrobble-enabled"
-      checked={getPreferences().scrobbleEnabled}
-      onCheckedChange={setScrobbleEnabled}
-    />
+<SettingsGroup title="Scrobbling">
+  <SettingsRow label="Enable scrobbling" description="Submits your listening history to connected services" controlId="scrobble-enabled">
+    <Switch id="scrobble-enabled" checked={getPreferences().scrobbleEnabled} onCheckedChange={setScrobbleEnabled} />
   </SettingsRow>
 
   {#if getPreferences().scrobbleEnabled}
-    <SettingsRow
-      label="Scrobble threshold"
-      description="Minimum percentage of track played before scrobbling (or 4 minutes, whichever is less)"
-      controlId="scrobble-threshold"
-    >
+    <SettingsRow label="Scrobble threshold" description="Or 4 minutes played, whichever comes first" controlId="scrobble-threshold">
       <RangeControl
         id="scrobble-threshold"
         min={MIN_SCROBBLE_THRESHOLD}
@@ -55,11 +39,8 @@
       />
     </SettingsRow>
 
-    <SettingsRow
-      label="Offline queue"
-      description="Scrobbles are queued locally when offline and synced when back online"
-    >
-      <span class="value">
+    <SettingsRow label="Offline queue" description="Held on this device until it can sync">
+      <span class="text-muted-foreground text-xs tabular-nums">
         {#if getScrobbleState().syncStatus.pendingCount > 0}
           {getScrobbleState().syncStatus.pendingCount} pending
         {:else}
@@ -68,16 +49,8 @@
       </span>
     </SettingsRow>
   {/if}
+</SettingsGroup>
 
-  <ScrobbleConnection />
-</Panel>
+<ScrobbleConnection />
 
 <AiPlaylistsSection />
-
-<style>
-  .value {
-    color: var(--p11-text-secondary);
-    font-size: var(--font-size-sm);
-    font-variant-numeric: tabular-nums;
-  }
-</style>

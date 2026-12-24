@@ -10,15 +10,8 @@
   }: { variant?: 'default' | 'destructive' | 'warning'; children: Snippet } = $props();
 </script>
 
-<div class="notice">
+<div class="border-border/60 border-b px-3.5 py-2 last:border-b-0">
   <Alert {variant}>
     <AlertDescription><span>{@render children()}</span></AlertDescription>
   </Alert>
 </div>
-
-<style>
-  .notice {
-    padding: var(--space-md) var(--space-lg);
-    border-top: 1px solid var(--p11-border-subtle);
-  }
-</style>

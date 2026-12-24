@@ -2,9 +2,9 @@
   import { onMount } from 'svelte';
   import { toast } from 'svelte-sonner';
   import { Switch } from '@poodle64/ui/switch';
-  import Panel from '@poodle64/ui/panel';
-  import SettingsRow from '@poodle64/ui/settings-row';
-  import * as Select from '@poodle64/ui/select';
+  import { SettingsGroup } from '@poodle64/ui/settings-window';
+  import { SettingsRow } from '@poodle64/ui/settings-row';
+  import CompactSelect from './CompactSelect.svelte';
   import RangeControl from './RangeControl.svelte';
   import EqualizerSection from './EqualizerSection.svelte';
   import {
@@ -65,30 +65,19 @@
     });
   }
 
-  function handleReplayGainModeChange(value: string | undefined): void {
-    if (!value) return;
+  function handleReplayGainModeChange(value: string): void {
     setReplayGainMode(value as 'off' | 'track' | 'album');
   }
 
-  const replayGainModeLabel = $derived(
-    getPreferences().replayGainMode === 'off'
-      ? 'Off'
-      : getPreferences().replayGainMode === 'track'
-        ? 'Track'
-        : 'Album'
-  );
+  const normalisationModes = [
+    { value: 'off', label: 'Off' },
+    { value: 'track', label: 'Track' },
+    { value: 'album', label: 'Album' },
+  ];
 </script>
 
-<Panel
-  title="Transitions"
-  description="How one track hands over to the next, and how playback starts and stops."
-  pad={false}
->
-  <SettingsRow
-    label="Crossfade"
-    description="Fade the end of one track into the beginning of the next"
-    controlId="crossfade"
-  >
+<SettingsGroup title="Transitions">
+  <SettingsRow label="Crossfade" controlId="crossfade">
     <Switch id="crossfade" checked={crossfadeEnabled} onCheckedChange={handleCrossfadeToggle} />
   </SettingsRow>
 
@@ -106,23 +95,11 @@
     </SettingsRow>
   {/if}
 
-  <SettingsRow
-    label="Gapless playback"
-    description="Eliminate silence between tracks for seamless listening on live albums and concept albums"
-    controlId="gapless"
-  >
-    <Switch
-      id="gapless"
-      checked={getPreferences().gaplessPlayback}
-      onCheckedChange={(checked) => setGaplessPlayback(checked)}
-    />
+  <SettingsRow label="Gapless playback" description="No silence between tracks" controlId="gapless">
+    <Switch id="gapless" checked={getPreferences().gaplessPlayback} onCheckedChange={setGaplessPlayback} />
   </SettingsRow>
 
-  <SettingsRow
-    label="Fade on pause"
-    description="Ramp the volume down on pause/stop and up on resume instead of cutting abruptly"
-    controlId="fade"
-  >
+  <SettingsRow label="Fade on pause" description="Also on stop and resume" controlId="fade">
     <Switch id="fade" checked={getPreferences().fadeEnabled} onCheckedChange={handleFadeToggle} />
   </SettingsRow>
 
@@ -139,42 +116,28 @@
       />
     </SettingsRow>
   {/if}
-</Panel>
+</SettingsGroup>
 
-<Panel
-  title="Sound"
-  description="Keep loudness consistent across tracks."
-  pad={false}
->
+<SettingsGroup title="Volume">
   <SettingsRow
     label="Volume normalisation"
-    description={getPreferences().replayGainMode === 'off'
-      ? 'Volume normalisation is disabled'
-      : getPreferences().replayGainMode === 'track'
-        ? 'Each track is normalised individually for consistent loudness'
-        : 'Album dynamics are preserved — tracks within an album maintain relative loudness'}
+    description={getPreferences().replayGainMode === 'track'
+      ? 'Every track at the same loudness'
+      : getPreferences().replayGainMode === 'album'
+        ? 'Tracks keep their loudness within an album'
+        : undefined}
     controlId="normalisation-mode"
   >
-    <Select.Root
-      type="single"
+    <CompactSelect
+      id="normalisation-mode"
       value={getPreferences().replayGainMode}
-      onValueChange={handleReplayGainModeChange}
-    >
-      <Select.Trigger id="normalisation-mode">{replayGainModeLabel}</Select.Trigger>
-      <Select.Content>
-        <Select.Item value="off">Off</Select.Item>
-        <Select.Item value="track">Track</Select.Item>
-        <Select.Item value="album">Album</Select.Item>
-      </Select.Content>
-    </Select.Root>
+      options={normalisationModes}
+      onchange={handleReplayGainModeChange}
+    />
   </SettingsRow>
 
   {#if getPreferences().replayGainMode !== 'off'}
-    <SettingsRow
-      label="Preamp adjustment"
-      description="Increase or decrease the target volume for normalised tracks"
-      controlId="preamp"
-    >
+    <SettingsRow label="Preamp" controlId="preamp">
       <RangeControl
         id="preamp"
         min={MIN_PREAMP}
@@ -186,6 +149,6 @@
       />
     </SettingsRow>
   {/if}
-</Panel>
+</SettingsGroup>
 
 <EqualizerSection />

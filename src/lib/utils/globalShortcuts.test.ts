@@ -183,4 +183,16 @@ describe('handleGlobalShortcut', () => {
     expect(handled).toBe(false);
     expect(Object.values(a).some((fn) => (fn as ReturnType<typeof vi.fn>).mock.calls.length > 0)).toBe(false);
   });
+
+  it('with a menu bar leaves its accelerators alone and keeps Space and +', () => {
+    const a = actions();
+    expect(handleGlobalShortcut(keyOn(body, { key: 'f', metaKey: true }), a, true)).toBe(false);
+    expect(handleGlobalShortcut(keyOn(body, { key: 'u', metaKey: true }), a, true)).toBe(false);
+    expect(handleGlobalShortcut(keyOn(body, { key: ' ', code: 'Space' }), a, true)).toBe(true);
+    expect(handleGlobalShortcut(keyOn(body, { key: '+', metaKey: true, shiftKey: true }), a, true)).toBe(true);
+    expect(a.focusSearch).not.toHaveBeenCalled();
+    expect(a.toggleUpNext).not.toHaveBeenCalled();
+    expect(a.togglePlayPause).toHaveBeenCalledOnce();
+    expect(a.zoomIn).toHaveBeenCalledOnce();
+  });
 });

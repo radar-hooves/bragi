@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { getUiState, getUpNextVisible, toggleUpNext, setCurrentSection } from '#lib/stores/ui.svelte.js';
+  import { getUpNextVisible, toggleUpNext } from '#lib/stores/ui.svelte.js';
   import { getOfflineMode, setOfflineMode } from '#lib/stores/offlineMode.svelte.js';
   import { getIsSyncing } from '#lib/stores/syncStatus.svelte.js';
   import { toast } from 'svelte-sonner';
@@ -9,7 +9,6 @@
   import { SearchBar } from '#lib/components/library/index.js';
   import { getAudioDevices, setAudioDevices } from '#lib/stores/audioDevices.svelte.js';
   import { getOutputDevices, setOutputDevice } from '#lib/services/tauri.js';
-  import { navigateTo } from '#lib/stores/navigation.svelte.js';
   import Settings from '@lucide/svelte/icons/settings';
   import RefreshCw from '@lucide/svelte/icons/refresh-cw';
   import Wifi from '@lucide/svelte/icons/wifi';
@@ -19,7 +18,7 @@
   import ListMusic from '@lucide/svelte/icons/list-music';
   import PictureInPicture2 from '@lucide/svelte/icons/picture-in-picture-2';
   import Ellipsis from '@lucide/svelte/icons/ellipsis';
-  import { syncLibrary, toggleMiniPlayer } from '#lib/services/tauri.js';
+  import { syncLibrary, toggleMiniPlayer, openSettings } from '#lib/services/tauri.js';
 
   interface Props {
     onSearch?: (query: string, activate?: boolean) => void;
@@ -91,8 +90,7 @@
   });
 
   function handleSettings(): void {
-    setCurrentSection('settings');
-    navigateTo({ section: 'settings', selectedArtistId: null, selectedAlbumId: null });
+    openSettings().catch((e) => console.error('Failed to open Settings:', e));
   }
 
   // Only a sync started from this button toasts its result; scheduled syncs
@@ -241,7 +239,6 @@
   </div>
   <button
     class="toolbar-btn lp-control"
-    class:active={getUiState().currentSection === 'settings'}
     onclick={handleSettings}
     aria-label="Settings"
     title="Settings"
@@ -312,7 +309,6 @@
         </button>
         <button
           class="overflow-option"
-          class:selected={getUiState().currentSection === 'settings'}
           onclick={() => { overflowOpen = false; handleSettings(); }}
         >
           <Settings size={16} />

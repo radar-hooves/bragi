@@ -651,6 +651,13 @@ pub async fn quit_app(app: tauri::AppHandle) -> CommandResult<()> {
     Ok(())
 }
 
+/// Show the Settings window, on `tab` if given.
+#[tauri::command]
+pub async fn open_settings(app: tauri::AppHandle, tab: Option<String>) -> CommandResult<()> {
+    desktop_shell::settings::open(&app, tab.as_deref());
+    Ok(())
+}
+
 /// Enable or disable launch-on-login.
 ///
 /// Performs the OS-level side effect first (via the autostart plugin, which

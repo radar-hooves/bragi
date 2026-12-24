@@ -1,8 +1,8 @@
 /**
- * The one global keyboard-shortcut layer, mounted once in
- * `+layout.svelte`: Quit, MiniPlayer, column browser, reveal-in-library,
+ * The one global keyboard-shortcut layer, mounted once in the player's
+ * layout: Quit, MiniPlayer, column browser, reveal-in-library,
  * back/forward, play/pause, focus-search and UI zoom all live here, and every
- * one of them backs off a focused text field. Settings > Advanced > Keyboard shortcuts
+ * one of them backs off a focused text field. Settings > General > Keyboard shortcuts
  * documents Space (play/pause), ⌘/Ctrl+F (focus search) and the zoom trio
  * alongside the rest; this is what actually implements them.
  *
@@ -46,19 +46,45 @@ export interface GlobalShortcutActions {
  * The whole main-window shortcut table. Returns true when it
  * handled the event (and already called `preventDefault`), so a caller
  * doesn't need to duplicate the guard logic.
+ *
+ * With `menuBar` (macOS) the menu bar owns its accelerators, so only the keys
+ * it does not bind are handled here.
  */
-export function handleGlobalShortcut(event: KeyboardEvent, actions: GlobalShortcutActions): boolean {
+export function handleGlobalShortcut(event: KeyboardEvent, actions: GlobalShortcutActions, menuBar = false): boolean {
   if (event.defaultPrevented || isTypingTarget(event.target)) return false;
 
   const mod = event.metaKey || event.ctrlKey;
 
-  // Space: play/pause anywhere except a text field (Settings > Advanced > Keyboard
+  // Space: play/pause anywhere except a text field (Settings > General > Keyboard
   // shortcuts has always documented this; nothing ever implemented it).
   if (event.code === 'Space' && !mod && !event.altKey) {
     event.preventDefault();
     actions.togglePlayPause();
     return true;
   }
+
+  // Shift+= reads as '+', which the menu bar's ⌘= does not match.
+  if (mod && event.key === '+') {
+    event.preventDefault();
+    actions.zoomIn();
+    return true;
+  }
+
+  // Back/forward keep their original modifiers exactly (⌘/Alt, not Ctrl —
+  // Ctrl+Arrow is left free for anything else that wants it).
+  if ((event.metaKey || event.altKey) && event.key === 'ArrowLeft') {
+    event.preventDefault();
+    actions.navigateBack();
+    return true;
+  }
+
+  if ((event.metaKey || event.altKey) && event.key === 'ArrowRight') {
+    event.preventDefault();
+    actions.navigateForward();
+    return true;
+  }
+
+  if (menuBar) return false;
 
   if (mod && event.key === 'q') {
     event.preventDefault();
@@ -100,26 +126,11 @@ export function handleGlobalShortcut(event: KeyboardEvent, actions: GlobalShortc
     return true;
   }
 
-  // Back/forward keep their original modifiers exactly (⌘/Alt, not Ctrl —
-  // Ctrl+Arrow is left free for anything else that wants it).
-  if ((event.metaKey || event.altKey) && event.key === 'ArrowLeft') {
-    event.preventDefault();
-    actions.navigateBack();
-    return true;
-  }
-
-  if ((event.metaKey || event.altKey) && event.key === 'ArrowRight') {
-    event.preventDefault();
-    actions.navigateForward();
-    return true;
-  }
-
   // UI zoom — ⌘/Ctrl+Plus/Minus/0, the convention every Chromium/Electron
   // interface (Spotify's desktop app included) uses for whole-app zoom, since
   // the whole window is a webview rather than native AppKit/Win32 chrome.
-  // '=' is the unshifted key that produces '+' on a US layout, so both are
-  // matched without an explicit shiftKey check (Shift+= already reads as '+').
-  if (mod && (event.key === '=' || event.key === '+')) {
+  // '=' is the unshifted key that produces '+' on a US layout.
+  if (mod && event.key === '=') {
     event.preventDefault();
     actions.zoomIn();
     return true;

@@ -3,8 +3,9 @@
   import { Switch } from '@poodle64/ui/switch';
   import { Button } from '@poodle64/ui/button';
   import { Input } from '@poodle64/ui/input';
-  import Panel from '@poodle64/ui/panel';
-  import SettingsRow from '@poodle64/ui/settings-row';
+  import { SettingsGroup } from '@poodle64/ui/settings-window';
+  import { SettingsRow } from '@poodle64/ui/settings-row';
+  import CompactSelect from './CompactSelect.svelte';
   import * as Select from '@poodle64/ui/select';
   import {
     getEqPresets,
@@ -317,45 +318,24 @@
   }
 </script>
 
-<Panel
-  title="Equalizer"
-  description="Fine-tune audio frequency response to match your headphones, speakers, or personal preference."
-  pad={false}
->
-  <SettingsRow
-    label="Enable equalizer"
-    description="Apply EQ adjustments to audio output"
-    controlId="eq-enabled"
-  >
+<SettingsGroup title="Equalizer">
+  <SettingsRow label="Enable equalizer" controlId="eq-enabled">
     <Switch id="eq-enabled" checked={eqEnabled} onCheckedChange={handleEqToggle} />
   </SettingsRow>
 
   {#if eqEnabled && !isLoading}
-    <SettingsRow
-      label="Bands"
-      description="Choose between 10-band (simpler) or 18-band (detailed)"
-      controlId="eq-bands"
-    >
-      <Select.Root
-        type="single"
+    <SettingsRow label="Bands" controlId="eq-bands">
+      <CompactSelect
+        id="eq-bands"
         value={String(bandCount)}
-        onValueChange={(v) => v && handleBandCountChange(Number(v) as 10 | 18)}
-      >
-        <Select.Trigger id="eq-bands">{bandCount} bands</Select.Trigger>
-        <Select.Content>
-          <Select.Item value="10">10 bands</Select.Item>
-          <Select.Item value="18">18 bands</Select.Item>
-        </Select.Content>
-      </Select.Root>
+        options={[{ value: '10', label: '10 bands' }, { value: '18', label: '18 bands' }]}
+        onchange={(v) => handleBandCountChange(Number(v) as 10 | 18)}
+      />
     </SettingsRow>
 
-    <SettingsRow
-      label="Preset"
-      description="Choose from predefined EQ curves or customize manually"
-      controlId="eq-preset"
-    >
+    <SettingsRow label="Preset" controlId="eq-preset">
       <Select.Root type="single" value={currentPreset} onValueChange={handlePresetChange}>
-        <Select.Trigger id="eq-preset">
+        <Select.Trigger id="eq-preset" size="sm">
           {isUnsavedCustom
             ? 'Custom (unsaved)'
             : (availablePresets.find((p) => p.name === currentPreset)?.displayName ?? currentPreset)}
@@ -382,11 +362,9 @@
     {#if isUnsavedCustom || selectedUserProfile}
       <SettingsRow
         label="Custom profile"
-        description={isUnsavedCustom
-          ? nameCollision
-            ? `A preset named "${nameCollision.displayName}" already exists — saving will replace it.`
-            : 'Save the current curve as a reusable preset'
-          : 'Manage your saved preset'}
+        description={isUnsavedCustom && nameCollision
+          ? `"${nameCollision.displayName}" exists: saving replaces it.`
+          : undefined}
       >
         {#if isUnsavedCustom}
           <Input
@@ -414,11 +392,11 @@
         {/if}
       </SettingsRow>
       {#if profileError}
-        <p class="profile-error">{profileError}</p>
+        <p class="text-destructive border-border/60 border-b px-3.5 py-2 text-xs">{profileError}</p>
       {/if}
     {/if}
 
-    <div class="eq-bands">
+    <div class="eq-bands border-border/60 border-b">
       {#each bands as band, index}
         <div class="eq-band">
           <span class="band-label">{getBandLabel(index)}</span>
@@ -459,21 +437,19 @@
       {/each}
     </div>
 
-    <SettingsRow label="Reset to flat" description="Reset all bands to neutral (no adjustment)">
+    <SettingsRow label="Reset to flat">
       <Button variant="outline" size="sm" onclick={handleReset}>Reset EQ</Button>
     </SettingsRow>
   {/if}
-</Panel>
+</SettingsGroup>
 
 <style>
+  /* Eighteen bands share the card's width; none may force a sideways scroll. */
   .eq-bands {
-    display: flex;
-    gap: var(--space-sm);
-    align-items: flex-end;
-    justify-content: space-between;
-    padding: var(--space-lg) var(--space-md);
-    border-top: 1px solid var(--p11-border-subtle);
-    overflow-x: auto;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    padding: var(--space-md) var(--space-xs);
   }
 
   .eq-band {
@@ -481,7 +457,7 @@
     flex-direction: column;
     align-items: center;
     gap: var(--space-xs);
-    min-width: 50px;
+    min-width: 0;
   }
 
   .band-label {
@@ -519,13 +495,6 @@
     border-radius: var(--radius-full);
   }
 
-  .eq-slider::-moz-range-track {
-    width: 120px;
-    height: 4px;
-    background: var(--p11-bg-elevated);
-    border-radius: var(--radius-full);
-  }
-
   /* Slider thumb (the accent dot) - positioned by the value */
   .eq-slider::-webkit-slider-thumb {
     appearance: none;
@@ -542,21 +511,6 @@
   }
 
   .eq-slider::-webkit-slider-thumb:hover {
-    transform: scale(1.18);
-  }
-
-  .eq-slider::-moz-range-thumb {
-    width: 14px;
-    height: 14px;
-    background: var(--p11-accent);
-    border: none;
-    border-radius: 50%;
-    cursor: pointer;
-    transition: transform var(--transition-fast);
-    box-shadow: 0 0 0 3px var(--p11-bg-surface), 0 1px 3px rgb(var(--p11-shade-rgb) / 40%);
-  }
-
-  .eq-slider::-moz-range-thumb:hover {
     transform: scale(1.18);
   }
 
@@ -588,12 +542,11 @@
     opacity: 0.4;
   }
 
-  /* Value + unit sit on one line under each slider ("3 dB"). */
+  /* Unit under the value: side by side they do not fit eighteen bands. */
   .band-value-row {
     display: flex;
-    align-items: baseline;
-    justify-content: center;
-    gap: 2px;
+    flex-direction: column;
+    align-items: center;
   }
 
   .band-unit {
@@ -609,7 +562,7 @@
     font-variant-numeric: tabular-nums;
     color: var(--p11-text-secondary);
     width: 30px;
-    text-align: right;
+    text-align: center;
     padding: 2px 0;
     background: transparent;
     border: 1px solid transparent;
@@ -641,21 +594,4 @@
   .band-value.negative {
     color: var(--p11-text-muted);
   }
-
-
-
-
-
-
-
-
-
-
-  .profile-error {
-    margin: 0;
-    padding: 0 var(--space-lg) var(--space-md);
-    color: var(--p11-error);
-    font-size: var(--font-size-xs);
-  }
-
 </style>

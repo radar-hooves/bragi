@@ -13,8 +13,8 @@
   import { Spinner } from '#lib/components/common/index.js';
   import { Input } from '@poodle64/ui/input';
   import { Button } from '@poodle64/ui/button';
-  import Panel from '@poodle64/ui/panel';
-  import SettingsRow from '@poodle64/ui/settings-row';
+  import { SettingsGroup } from '@poodle64/ui/settings-window';
+  import { SettingsRow } from '@poodle64/ui/settings-row';
   import Notice from './Notice.svelte';
 
   let endpoint = $state('');
@@ -75,11 +75,7 @@
   }
 </script>
 
-<Panel
-  title="Telemetry"
-  description="Send Bragi's security events and API traces to your own OpenTelemetry collector. What leaves this machine is fixed in code: no track title, artist, album, search term, playlist name or file path is in it. Leave the endpoint empty and nothing leaves at all."
-  pad={false}
->
+<SettingsGroup title="Telemetry">
   {#if fromEnv}
     <Notice>Set by this machine's environment.</Notice>
   {/if}
@@ -92,12 +88,12 @@
   >
     <SettingsRow
       label="Endpoint"
-      description="The collector's OTLP/HTTP base address. Bragi appends /v1/logs and /v1/traces."
+      description="Your OTLP/HTTP collector gets security events and API traces. Fixed in code: no track, artist, album, search, playlist or file path. Empty sends nothing."
       controlId="telemetry-endpoint"
     >
       <Input
         id="telemetry-endpoint"
-        class="w-72"
+        class="w-64"
         type="url"
         placeholder="https://otlp.example.com"
         value={endpoint}
@@ -115,14 +111,14 @@
 
     <SettingsRow
       label="Authorisation helper"
-      description="A command that prints a JSON object of headers. That is how the bearer stays out of the app: Bragi runs the command when it connects and never stores what it prints. Leave it empty for a collector that needs no authorisation."
+      description="A command printing JSON headers, run on connect. Only the command is stored, never the bearer. Empty for none."
       controlId="telemetry-helper"
     >
       <Input
         id="telemetry-helper"
-        class="w-72"
+        class="w-64"
         type="text"
-        placeholder="Command that prints authorisation headers"
+        placeholder="Command that prints headers"
         value={headersHelper}
         oninput={(e) => {
           headersHelper = e.currentTarget.value;
@@ -136,20 +132,20 @@
     </SettingsRow>
 
     <SettingsRow label="Save or test">
-      <Button type="submit" disabled={fromEnv || isSaving}>
-        {#if isSaving}<Spinner /> Saving...{:else}Save{/if}
+      <Button type="submit" size="sm" disabled={fromEnv || isSaving}>
+        {#if isSaving}<Spinner size={14} /> Saving...{:else}Save{/if}
       </Button>
-      <Button type="button" variant="outline" onclick={handleTest} disabled={!canTest}>
-        {#if isTesting}<Spinner /> Testing...{:else}Test{/if}
+      <Button type="button" variant="outline" size="sm" onclick={handleTest} disabled={!canTest}>
+        {#if isTesting}<Spinner size={14} /> Testing...{:else}Test{/if}
       </Button>
     </SettingsRow>
+
+    {#if status}
+      <Notice variant={status.ok ? 'default' : 'destructive'}>{status.text}</Notice>
+    {/if}
+
+    {#if error}
+      <Notice variant="destructive">{error}</Notice>
+    {/if}
   </form>
-
-  {#if status}
-    <Notice variant={status.ok ? 'default' : 'destructive'}>{status.text}</Notice>
-  {/if}
-
-  {#if error}
-    <Notice variant="destructive">{error}</Notice>
-  {/if}
-</Panel>
+</SettingsGroup>

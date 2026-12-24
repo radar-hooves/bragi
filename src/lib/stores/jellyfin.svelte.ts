@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
+import { announceConnectionChange, syncLibrary } from '#lib/services/tauri.js';
 import type { BackendConnection, ConnectionStatus, MediaBackendsStatus, QuickConnectInfo } from '#lib/types/tauri.js';
 
 type BackendKind = 'jellyfin' | 'opensubsonic';
@@ -189,9 +190,8 @@ export function setAuthExpired(value: boolean): void {
 
 /**
  * Clear the expired state after a successful reconnect and, if we were expired,
- * resume syncing. Dismissing the persistent toast and importing
- * `syncLibrary` are done via dynamic import to avoid a static import cycle
- * between this store and the events service.
+ * resume syncing. The toast is dismissed via dynamic import to avoid a static
+ * import cycle between this store and the events service.
  */
 export async function resumeAfterReconnect(): Promise<void> {
   const wasExpired = jellyfinState.authExpired;
@@ -206,7 +206,6 @@ export async function resumeAfterReconnect(): Promise<void> {
 
   if (wasExpired) {
     try {
-      const { syncLibrary } = await import('#lib/services/tauri.js');
       await syncLibrary();
     } catch (e) {
       console.warn('Resume sync after reconnect failed:', e);
@@ -225,7 +224,7 @@ export async function loginJellyfin(serverUrl: string, username: string, passwor
     const url = normaliseServerUrl(serverUrl);
     await invoke('login_jellyfin', { serverUrl: url, username, password });
     await refreshJellyfinStatus();
-    void resumeAfterReconnect();
+    await announceConnectionChange('connected');
   } catch (e) {
     const error = e instanceof Error ? e.message : String(e);
     jellyfinState.lastError = error;
@@ -250,7 +249,7 @@ export async function loginSubsonic(serverUrl: string, username: string, passwor
     const url = normaliseServerUrl(serverUrl);
     await invoke('login_subsonic', { serverUrl: url, username, password });
     await refreshJellyfinStatus();
-    void resumeAfterReconnect();
+    await announceConnectionChange('connected');
   } catch (e) {
     const error = e instanceof Error ? e.message : String(e);
     jellyfinState.lastError = error;
@@ -312,7 +311,7 @@ export async function completeQuickConnect(serverUrl: string, secret: string): P
     jellyfinState.quickConnectCode = null;
     jellyfinState.quickConnectSecret = null;
     await refreshJellyfinStatus();
-    void resumeAfterReconnect();
+    await announceConnectionChange('connected');
   } catch (e) {
     const error = e instanceof Error ? e.message : String(e);
     jellyfinState.lastError = error;
@@ -346,31 +345,9 @@ export function resetJellyfinForm(): void {
 }
 
 /**
- * Connect to a Jellyfin server using an API key.
- * @deprecated Use `loginJellyfin` or Quick Connect instead.
- */
-export async function connectJellyfin(serverUrl: string, apiKey: string, userId: string): Promise<void> {
-  jellyfinState.isLoading = true;
-  jellyfinState.lastError = null;
-
-  try {
-    const url = normaliseServerUrl(serverUrl);
-    await invoke('connect_jellyfin', { serverUrl: url, apiKey, userId });
-    await refreshJellyfinStatus();
-    void resumeAfterReconnect();
-  } catch (e) {
-    const error = e instanceof Error ? e.message : String(e);
-    jellyfinState.lastError = error;
-    throw e;
-  } finally {
-    jellyfinState.isLoading = false;
-  }
-}
-
-/**
  * Clear the session-expired flag and dismiss the persistent reconnect toast.
  *
- * Call ONLY when disconnecting the ACTIVE backend (see the callers): that is the
+ * Call ONLY for a disconnect of the ACTIVE backend: that is the
  * only case where the backend re-arms its `AuthExpiredGuard` dedup latch (via
  * promotion/teardown), so the frontend flag and the backend latch stay in
  * lock-step. Clearing it on a non-active disconnect would dismiss the toast
@@ -378,7 +355,7 @@ export async function connectJellyfin(serverUrl: string, apiKey: string, userId:
  * active session's prompt (review). Dynamic import avoids a static
  * store<->events cycle.
  */
-async function clearAuthExpiredUi(): Promise<void> {
+export async function clearAuthExpiredUi(): Promise<void> {
   jellyfinState.authExpired = false;
   try {
     const { dismissAuthExpiredToast } = await import('#lib/services/events.js');
@@ -409,7 +386,7 @@ export async function disconnectJellyfin(): Promise<void> {
     jellyfinState.quickConnectCode = null;
     jellyfinState.quickConnectSecret = null;
     await refreshJellyfinStatus();
-    if (wasActive) await clearAuthExpiredUi();
+    await announceConnectionChange(wasActive ? 'disconnected' : 'changed');
   } catch (e) {
     const error = e instanceof Error ? e.message : String(e);
     jellyfinState.lastError = error;
@@ -422,7 +399,7 @@ export async function disconnectJellyfin(): Promise<void> {
  *
  * Clears ONLY OpenSubsonic's credentials; if it was active and Jellyfin is still
  * connected, the backend promotes Jellyfin. Refresh status to reflect the result;
- * clear the session-expired UI only when OpenSubsonic was the active backend (see
+ * announce it as a disconnect only when OpenSubsonic was the active backend (see
  * clearAuthExpiredUi — that's when the backend re-arms its latch).
  */
 export async function disconnectSubsonic(): Promise<void> {
@@ -433,7 +410,7 @@ export async function disconnectSubsonic(): Promise<void> {
     await invoke('disconnect_subsonic');
     jellyfinState.lastError = null;
     await refreshJellyfinStatus();
-    if (wasActive) await clearAuthExpiredUi();
+    await announceConnectionChange(wasActive ? 'disconnected' : 'changed');
   } catch (e) {
     const error = e instanceof Error ? e.message : String(e);
     jellyfinState.lastError = error;
@@ -485,6 +462,7 @@ export async function refreshJellyfinStatus(): Promise<void> {
 export async function setActiveBackend(serverType: BackendKind): Promise<void> {
   await invoke('set_active_backend', { serverType });
   await refreshJellyfinStatus();
+  await announceConnectionChange('changed');
 }
 
 /**

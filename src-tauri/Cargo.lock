@@ -981,8 +981,8 @@ dependencies = [
 
 [[package]]
 name = "desktop-shell"
-version = "0.4.1"
-source = "git+https://github.com/radar-hooves/app-factory?tag=v2026.12.22#10584911f4240ec7423d9ae4ac0bc452c7723105"
+version = "0.5.0"
+source = "git+https://github.com/radar-hooves/app-factory?tag=v2026.12.45#ff6cd2604c7f8110641730a90b64426adbc9683f"
 dependencies = [
  "block2",
  "keyring",
@@ -5242,7 +5242,7 @@ dependencies = [
 [[package]]
 name = "tauri-plugin-telemetry"
 version = "0.3.0"
-source = "git+https://github.com/radar-hooves/app-factory?tag=v2026.12.22#10584911f4240ec7423d9ae4ac0bc452c7723105"
+source = "git+https://github.com/radar-hooves/app-factory?tag=v2026.12.45#ff6cd2604c7f8110641730a90b64426adbc9683f"
 dependencies = [
  "serde",
  "serde_json",
@@ -5415,7 +5415,7 @@ dependencies = [
 [[package]]
 name = "telemetry"
 version = "0.7.1"
-source = "git+https://github.com/radar-hooves/app-factory?tag=v2026.12.22#10584911f4240ec7423d9ae4ac0bc452c7723105"
+source = "git+https://github.com/radar-hooves/app-factory?tag=v2026.12.45#ff6cd2604c7f8110641730a90b64426adbc9683f"
 dependencies = [
  "async-trait",
  "http",

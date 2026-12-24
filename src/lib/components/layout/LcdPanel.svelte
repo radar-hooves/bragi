@@ -39,7 +39,7 @@
   }
 
   // AddToJellyfinPlaylistDialog's state lives in +page.svelte (a route), out
-  // of prop reach from here (PlayerBar mounts in the root +layout.svelte) —
+  // of prop reach from here (PlayerBar mounts in the player's +layout.svelte) —
   // the same window-event bridge PlaylistList already uses for
   // 'bragi-playlists-warmed'.
   function handleAddToPlaylist(): void {

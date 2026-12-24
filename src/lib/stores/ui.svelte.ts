@@ -1,16 +1,12 @@
 import { getSettings, updateSettings } from '#lib/services/tauri.js';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { setMode as setModeWatcherMode } from 'mode-watcher';
+import { setTheme } from '@tauri-apps/api/app';
+import type { AppSettings } from '#lib/types/tauri.js';
 
 export type AccentColour = 'blue' | 'purple' | 'pink' | 'red' | 'orange' | 'yellow' | 'green' | 'teal';
 
-/** Follows the system light/dark appearance by default, with an explicit
- * override — the Apple Music / Spotify convention. Applied through
- * mode-watcher (never a custom theme store, per sveltekit-frontend.md);
- * persisted through the same settings round trip as every other display
- * preference (accent colour, zoom) so it survives across windows the way
- * mode-watcher's own localStorage does not reliably (the MiniPlayer is a
- * second Tauri window/webview). */
+/** Follows the system appearance by default, with an explicit override. It is
+ * the app's theme, set on Tauri, so every window follows. */
 export type ThemeMode = 'system' | 'light' | 'dark';
 
 /** Accent colour definitions with their CSS values */
@@ -31,7 +27,7 @@ export type GenresSort = 'name-asc' | 'name-desc' | 'tracks-desc' | 'time-desc';
 export type ArtistAlbumsSort = 'year-desc' | 'year-asc' | 'name-asc' | 'name-desc';
 export type RecentlyAddedSort = 'date-added-desc' | 'date-added-asc' | 'year-desc' | 'year-asc' | 'name-asc';
 export type TracksSort = 'track-number' | 'name-asc' | 'name-desc' | 'artist-asc' | 'album-asc' | 'duration-asc' | 'duration-desc';
-export type LibrarySection = 'albums' | 'artists' | 'tracks' | 'genres' | 'recentlyAdded' | 'recentlyPlayed' | 'queue' | 'playlists' | 'sharedPlaylists' | 'settings';
+export type LibrarySection = 'albums' | 'artists' | 'tracks' | 'genres' | 'recentlyAdded' | 'recentlyPlayed' | 'queue' | 'playlists' | 'sharedPlaylists';
 
 export type ColumnBrowserColumn = 'genres' | 'artists' | 'albums';
 
@@ -167,123 +163,92 @@ const initialUIState: UIState = {
 
 let uiState = $state<UIState>({ ...initialUIState });
 
-// A one-shot request to preselect a Settings category the next time the
-// Settings view mounts (e.g. auth-expiry routes the user straight to
-// Library). Transient navigation intent — never persisted.
-export const SETTINGS_PANES = [
-  'general',
-  'playback',
-  'library',
-  'downloads',
-  'services',
-  'advanced',
-  'about',
-] as const;
-export type SettingsPane = (typeof SETTINGS_PANES)[number];
-
-let pendingSettingsCategory = $state<SettingsPane | null>(null);
-
-/** Ask the Settings view to open on a specific category when it next renders. */
-export function requestSettingsCategory(category: SettingsPane): void {
-  pendingSettingsCategory = category;
+// Persist layout state to SQLite via Tauri (debounced). Only changed keys are
+// written: each window holds its own copy of this store, and writing the rest
+// would overwrite another window's changes with stale values.
+function currentLayout() {
+  return {
+    sidebarCollapsed: uiState.sidebarCollapsed,
+    viewMode: uiState.viewMode,
+    artistViewMode: uiState.artistViewMode,
+    genreViewMode: uiState.genreViewMode,
+    columnBrowserVisible: uiState.columnBrowserVisible,
+    columnBrowserHeight: uiState.columnBrowserHeight,
+    columnBrowserColumns: uiState.columnBrowserColumns,
+    queueSidebarVisible: uiState.queueSidebarVisible,
+    statusBarVisible: uiState.statusBarVisible,
+    trackListViewColumns: uiState.trackListViewColumns,
+    playlistTrackColumns: uiState.playlistColumns,
+    gridTileSizes: uiState.gridTileSizes,
+    albumsSort: uiState.albumsSort,
+    artistsSort: uiState.artistsSort,
+    genresSort: uiState.genresSort,
+    artistAlbumsSort: uiState.artistAlbumsSort,
+    tracksSort: uiState.tracksSort,
+    recentlyAddedSort: uiState.recentlyAddedSort,
+    theme: uiState.themeMode,
+    accentColour: uiState.accentColour,
+    uiZoomLevel: uiState.uiZoomLevel,
+    titleBarVisible: uiState.titleBarVisible,
+  };
 }
 
-/** Read and clear the pending Settings category (null if none was requested). */
-export function consumeSettingsCategory(): SettingsPane | null {
-  const c = pendingSettingsCategory;
-  pendingSettingsCategory = null;
-  return c;
+type LayoutKey = keyof ReturnType<typeof currentLayout>;
+
+// Serialised, because the objects are mutated in place.
+function serialiseLayout(): Record<string, string> {
+  return Object.fromEntries(Object.entries(currentLayout()).map(([key, value]) => [key, JSON.stringify(value)]));
 }
 
-// Persist layout state to SQLite via Tauri (debounced)
 let saveTimeout: ReturnType<typeof setTimeout> | null = null;
-let previousLayout = {
-  sidebarCollapsed: initialUIState.sidebarCollapsed,
-  viewMode: initialUIState.viewMode,
-  artistViewMode: initialUIState.artistViewMode,
-  genreViewMode: initialUIState.genreViewMode,
-  columnBrowserVisible: initialUIState.columnBrowserVisible,
-  columnBrowserHeight: initialUIState.columnBrowserHeight,
-  columnBrowserColumns: initialUIState.columnBrowserColumns,
-  queueSidebarVisible: initialUIState.queueSidebarVisible,
-  statusBarVisible: initialUIState.statusBarVisible,
-  trackListViewColumns: initialUIState.trackListViewColumns,
-  playlistTrackColumns: initialUIState.playlistColumns,
-  gridTileSizes: initialUIState.gridTileSizes,
-  albumsSort: initialUIState.albumsSort,
-  artistsSort: initialUIState.artistsSort,
-  genresSort: initialUIState.genresSort,
-  artistAlbumsSort: initialUIState.artistAlbumsSort,
-  tracksSort: initialUIState.tracksSort,
-  recentlyAddedSort: initialUIState.recentlyAddedSort,
-  theme: initialUIState.themeMode,
-  accentColour: initialUIState.accentColour,
-  uiZoomLevel: initialUIState.uiZoomLevel,
-  titleBarVisible: initialUIState.titleBarVisible,
-};
+let persisted = serialiseLayout();
+const pending = new Set<LayoutKey>();
+
+async function flushLayout(): Promise<void> {
+  const keys = [...pending];
+  if (keys.length === 0) return;
+  pending.clear();
+  const layout = currentLayout();
+  try {
+    await updateSettings(Object.fromEntries(keys.map((key) => [key, layout[key]])) as Partial<AppSettings>);
+  } catch (err) {
+    for (const key of keys) pending.add(key);
+    console.error('Failed to persist UI layout:', err);
+  }
+}
 
 $effect.root(() => {
   $effect(() => {
-    const current = {
-      sidebarCollapsed: uiState.sidebarCollapsed,
-      viewMode: uiState.viewMode,
-      artistViewMode: uiState.artistViewMode,
-      genreViewMode: uiState.genreViewMode,
-      columnBrowserVisible: uiState.columnBrowserVisible,
-      columnBrowserHeight: uiState.columnBrowserHeight,
-      columnBrowserColumns: uiState.columnBrowserColumns,
-      queueSidebarVisible: uiState.queueSidebarVisible,
-      statusBarVisible: uiState.statusBarVisible,
-      trackListViewColumns: uiState.trackListViewColumns,
-      playlistTrackColumns: uiState.playlistColumns,
-      gridTileSizes: uiState.gridTileSizes,
-      albumsSort: uiState.albumsSort,
-      artistsSort: uiState.artistsSort,
-      genresSort: uiState.genresSort,
-      artistAlbumsSort: uiState.artistAlbumsSort,
-      tracksSort: uiState.tracksSort,
-      recentlyAddedSort: uiState.recentlyAddedSort,
-      theme: uiState.themeMode,
-      accentColour: uiState.accentColour,
-      uiZoomLevel: uiState.uiZoomLevel,
-      titleBarVisible: uiState.titleBarVisible,
-    };
-
-    if (
-      current.sidebarCollapsed === previousLayout.sidebarCollapsed &&
-      current.viewMode === previousLayout.viewMode &&
-      current.artistViewMode === previousLayout.artistViewMode &&
-      current.genreViewMode === previousLayout.genreViewMode &&
-      current.columnBrowserVisible === previousLayout.columnBrowserVisible &&
-      current.columnBrowserHeight === previousLayout.columnBrowserHeight &&
-      JSON.stringify(current.columnBrowserColumns) === JSON.stringify(previousLayout.columnBrowserColumns) &&
-      current.queueSidebarVisible === previousLayout.queueSidebarVisible &&
-      current.statusBarVisible === previousLayout.statusBarVisible &&
-      JSON.stringify(current.trackListViewColumns) === JSON.stringify(previousLayout.trackListViewColumns) &&
-      JSON.stringify(current.playlistTrackColumns) === JSON.stringify(previousLayout.playlistTrackColumns) &&
-      JSON.stringify(current.gridTileSizes) === JSON.stringify(previousLayout.gridTileSizes) &&
-      current.albumsSort === previousLayout.albumsSort &&
-      current.artistsSort === previousLayout.artistsSort &&
-      current.genresSort === previousLayout.genresSort &&
-      current.artistAlbumsSort === previousLayout.artistAlbumsSort &&
-      current.tracksSort === previousLayout.tracksSort &&
-      current.recentlyAddedSort === previousLayout.recentlyAddedSort &&
-      current.theme === previousLayout.theme &&
-      current.accentColour === previousLayout.accentColour &&
-      current.uiZoomLevel === previousLayout.uiZoomLevel &&
-      current.titleBarVisible === previousLayout.titleBarVisible
-    ) {
-      return;
+    let changed = false;
+    for (const [key, value] of Object.entries(serialiseLayout())) {
+      if (value === persisted[key]) continue;
+      persisted[key] = value;
+      pending.add(key as LayoutKey);
+      changed = true;
     }
-
-    previousLayout = { ...current };
+    if (!changed) return;
 
     if (saveTimeout) clearTimeout(saveTimeout);
-    saveTimeout = setTimeout(() => {
-      updateSettings(current).catch((err) => console.error('Failed to persist UI layout:', err));
-    }, 300);
+    saveTimeout = setTimeout(() => void flushLayout(), 300);
   });
 });
+
+/** Apply what another window saved, without writing it back. */
+export function applyRemoteUiSettings(settings: Partial<AppSettings>): void {
+  const { theme, accentColour, uiZoomLevel, statusBarVisible, titleBarVisible } = settings;
+  if (theme !== undefined) uiState.themeMode = validateThemeMode(theme);
+  if (accentColour !== undefined) setAccentColour(validateAccentColour(accentColour));
+  if (uiZoomLevel !== undefined) setUiZoomLevel(uiZoomLevel);
+  if (statusBarVisible !== undefined) setStatusBarVisible(statusBarVisible);
+  if (titleBarVisible !== undefined) setTitleBarVisible(titleBarVisible);
+
+  const saved = serialiseLayout();
+  for (const key of ['theme', 'accentColour', 'uiZoomLevel', 'statusBarVisible', 'titleBarVisible'] as const) {
+    if (settings[key] === undefined) continue;
+    persisted[key] = saved[key]!;
+    pending.delete(key);
+  }
+}
 
 /** Get the UI state */
 export function getUiState(): UIState {
@@ -323,30 +288,6 @@ export async function loadUIState(): Promise<void> {
     const accentColour = validateAccentColour(settings.accentColour);
     const uiZoomLevel = clampZoomLevel(settings.uiZoomLevel);
     const titleBarVisible = settings.titleBarVisible ?? true;
-    previousLayout = {
-      sidebarCollapsed: settings.sidebarCollapsed,
-      viewMode,
-      artistViewMode,
-      genreViewMode,
-      columnBrowserVisible: settings.columnBrowserVisible,
-      columnBrowserHeight,
-      columnBrowserColumns,
-      queueSidebarVisible: settings.queueSidebarVisible,
-      statusBarVisible,
-      trackListViewColumns,
-      playlistTrackColumns: playlistColumns,
-      gridTileSizes,
-      albumsSort,
-      artistsSort,
-      genresSort,
-      artistAlbumsSort,
-      tracksSort,
-      recentlyAddedSort,
-      theme: themeMode,
-      accentColour,
-      uiZoomLevel,
-      titleBarVisible,
-    };
     uiState.sidebarCollapsed = settings.sidebarCollapsed;
     uiState.viewMode = viewMode;
     uiState.artistViewMode = artistViewMode;
@@ -369,16 +310,14 @@ export async function loadUIState(): Promise<void> {
     uiState.accentColour = accentColour;
     uiState.uiZoomLevel = uiZoomLevel;
     uiState.titleBarVisible = titleBarVisible;
-    // Apply the theme mode immediately — before accent, so the accent's
-    // resulting selection/now-playing tint reads whichever surface theme is
-    // now active (mode-watcher toggles the `.dark` class synchronously).
-    applyThemeMode(themeMode);
     // Apply accent colour immediately
     applyAccentColour(accentColour);
     // Apply zoom level immediately
     applyZoomLevel(uiZoomLevel);
     // Apply window decorations (Linux-only setting)
     applyDecorations(titleBarVisible);
+    persisted = serialiseLayout();
+    pending.clear();
   } catch (err) {
     console.error('Failed to load UI layout:', err);
   }
@@ -514,11 +453,9 @@ function validateThemeMode(theme: string | undefined): ThemeMode {
   return 'system';
 }
 
-/** Apply the theme mode through mode-watcher — the app's one dark-mode
- * mechanism (`sveltekit-frontend.md`). 'system' hands mode-watcher's own
- * media-query tracking back control; 'light'/'dark' is the explicit override. */
+/** Set the app's theme; 'system' hands it back to the OS. */
 function applyThemeMode(themeMode: ThemeMode): void {
-  setModeWatcherMode(themeMode);
+  setTheme(themeMode === 'system' ? null : themeMode).catch((err) => console.warn('Failed to set the theme:', err));
 }
 
 /** `colours.primary` as an `r, g, b` triple, for building alpha-varied tints
@@ -572,15 +509,25 @@ function applyAccentColour(colour: AccentColour): void {
   }
 }
 
+/** The Settings window's header is sized to the native title bar, so it is never zoomed. */
+function isSettingsWindow(): boolean {
+  try {
+    return getCurrentWindow().label === 'settings';
+  } catch {
+    return false;
+  }
+}
+
 /** Apply UI zoom level using CSS zoom property on root element. */
 function applyZoomLevel(level: number): void {
-  if (typeof document !== 'undefined') {
+  if (typeof document !== 'undefined' && !isSettingsWindow()) {
     document.documentElement.style.setProperty('zoom', `${level}%`);
   }
 }
 
 /** Apply window decorations (Linux-only for tiling window managers). */
 async function applyDecorations(visible: boolean): Promise<void> {
+  if (!navigator.userAgent.toLowerCase().includes('linux')) return;
   try {
     const window = getCurrentWindow();
     await window.setDecorations(visible);
@@ -713,7 +660,7 @@ export function toggleColumnBrowserColumn(column: ColumnBrowserColumn): void {
   uiState.columnBrowserColumns = newColumns;
 }
 
-/** Explicit theme override — System, Light or Dark in Settings > Appearance. */
+/** Explicit theme override — System, Light or Dark in Settings > General. */
 export function setThemeMode(themeMode: ThemeMode): void {
   applyThemeMode(themeMode);
   uiState.themeMode = themeMode;

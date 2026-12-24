@@ -3,9 +3,11 @@
 // (--color-primary: var(--ds-color-primary)), so a switch/button styled with
 // `bg-primary` ignores an override of the bare --primary alias and stays on the
 // palette baked into src/app.css. Setting only the bare names is exactly the bug.
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { flushSync } from 'svelte';
 
 const getSettings = vi.fn();
+const updateSettings = vi.fn().mockResolvedValue(undefined);
 
 vi.mock('#lib/services/tauri.js', () => ({
   getSettings: () => getSettings(),
@@ -14,19 +16,16 @@ vi.mock('#lib/services/tauri.js', () => ({
   // undefined, so whether the suite passes depends on the timer losing its
   // race with teardown — which it did, for the first time, under a package
   // upgrade that shifted import timing.
-  updateSettings: vi.fn().mockResolvedValue(undefined),
+  updateSettings: (settings: unknown) => updateSettings(settings),
 }));
 
 vi.mock('@tauri-apps/api/window', () => ({
   getCurrentWindow: vi.fn(() => ({ setDecorations: vi.fn() })),
 }));
 
-// mode-watcher is Bragi's one dark-mode mechanism (sveltekit-frontend.md) —
-// stubbed here so these tests assert the store calls it correctly without
-// depending on its real DOM/matchMedia-driven class toggling.
-const setModeWatcherModeSpy = vi.fn();
-vi.mock('mode-watcher', () => ({
-  setMode: (...args: unknown[]) => setModeWatcherModeSpy(...args),
+const setThemeSpy = vi.fn().mockResolvedValue(undefined);
+vi.mock('@tauri-apps/api/app', () => ({
+  setTheme: (theme: unknown) => setThemeSpy(theme),
 }));
 
 const {
@@ -51,6 +50,7 @@ const {
   stepUiZoomLevel,
   resetUiZoomLevel,
   UI_ZOOM_LEVELS,
+  applyRemoteUiSettings,
 } = await import('./ui.svelte');
 
 describe('applyAccentColour', () => {
@@ -305,43 +305,42 @@ describe('UI zoom stepping', () => {
   });
 });
 
-// Theme: follows the system appearance by default, with
-// an explicit override, the Apple Music / Spotify convention — applied
-// through mode-watcher (sveltekit-frontend.md), never a custom mechanism.
+// Theme: follows the system appearance by default, with an explicit override,
+// set as the app's theme so that every window follows.
 describe('theme mode', () => {
   beforeEach(() => {
-    setModeWatcherModeSpy.mockClear();
+    setThemeSpy.mockClear();
   });
 
   it('defaults to system', () => {
     expect(getUiState().themeMode).toBe('system');
   });
 
-  it('honours an explicit override by calling mode-watcher directly', () => {
+  it("sets the app's theme on an explicit override", () => {
     setThemeMode('dark');
     expect(getUiState().themeMode).toBe('dark');
-    expect(setModeWatcherModeSpy).toHaveBeenCalledWith('dark');
+    expect(setThemeSpy).toHaveBeenCalledWith('dark');
 
     setThemeMode('light');
     expect(getUiState().themeMode).toBe('light');
-    expect(setModeWatcherModeSpy).toHaveBeenCalledWith('light');
+    expect(setThemeSpy).toHaveBeenCalledWith('light');
   });
 
   it('hands control back to the system preference', () => {
     setThemeMode('dark');
     setThemeMode('system');
     expect(getUiState().themeMode).toBe('system');
-    expect(setModeWatcherModeSpy).toHaveBeenLastCalledWith('system');
+    expect(setThemeSpy).toHaveBeenLastCalledWith(null);
   });
 
-  it('persists across launches — loadUIState reads the mode back from settings and applies it', async () => {
+  it('loadUIState records the stored mode; Rust has already set the theme', async () => {
     const { loadUIState } = await import('./ui.svelte');
     getSettings.mockResolvedValueOnce({ theme: 'light' });
 
     await loadUIState();
 
     expect(getUiState().themeMode).toBe('light');
-    expect(setModeWatcherModeSpy).toHaveBeenCalledWith('light');
+    expect(setThemeSpy).not.toHaveBeenCalled();
   });
 
   it('falls back to system on a missing or corrupt stored value', async () => {
@@ -351,6 +350,52 @@ describe('theme mode', () => {
     await loadUIState();
 
     expect(getUiState().themeMode).toBe('system');
-    expect(setModeWatcherModeSpy).toHaveBeenCalledWith('system');
+  });
+});
+
+// Each window holds its own copy of this store.
+describe('layout persistence', () => {
+  async function settle(): Promise<void> {
+    flushSync();
+    await vi.advanceTimersByTimeAsync(300);
+  }
+
+  beforeEach(async () => {
+    vi.useFakeTimers();
+    await settle();
+    updateSettings.mockClear();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('writes only the changed key', async () => {
+    setAccentColour('pink');
+    await settle();
+
+    expect(updateSettings).toHaveBeenCalledExactlyOnceWith({ accentColour: 'pink' });
+  });
+
+  it('persists a second in-place change to the same object', async () => {
+    setGridTileSize('albums', 160);
+    await settle();
+    setGridTileSize('albums', 240);
+    await settle();
+
+    expect(updateSettings).toHaveBeenCalledTimes(2);
+    expect(updateSettings).toHaveBeenLastCalledWith({ gridTileSizes: expect.objectContaining({ albums: 240 }) });
+  });
+
+  it("applies another window's accent without echoing it or touching sorts", async () => {
+    const sort = getUiState().albumsSort;
+
+    applyRemoteUiSettings({ accentColour: 'orange' });
+    await settle();
+
+    expect(getUiState().accentColour).toBe('orange');
+    expect(document.documentElement.style.getPropertyValue('--p11-accent')).toBe(ACCENT_COLOURS.orange.primary);
+    expect(getUiState().albumsSort).toBe(sort);
+    expect(updateSettings).not.toHaveBeenCalled();
   });
 });

@@ -20,10 +20,8 @@
 /* ==========================================================================
    Colour Palette — Bragi Blue
    ==========================================================================
-   Bragi is dark-only in practice: +layout.svelte forces setMode('dark') with
-   no user-facing light/dark toggle, so the near-black "premium music player"
-   surface ladder below is what actually renders. The :root (light) block is
-   kept for completeness but is not reachable through the UI today.
+   Light and dark follow the window's theme (System, Light or Dark in
+   Settings > General).
 
    The @poodle64/design-tokens package owns :root light + .dark surface/status
    defaults; these blocks override only the --ds-color-* vars where Bragi's

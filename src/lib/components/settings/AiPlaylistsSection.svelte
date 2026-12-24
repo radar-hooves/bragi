@@ -2,12 +2,12 @@
   import { onMount } from 'svelte';
   import { toast } from 'svelte-sonner';
   import { Switch } from '@poodle64/ui/switch';
-  import * as Select from '@poodle64/ui/select';
   import { Input } from '@poodle64/ui/input';
   import { Button } from '@poodle64/ui/button';
   import { Textarea } from '@poodle64/ui/textarea';
-  import Panel from '@poodle64/ui/panel';
-  import SettingsRow from '@poodle64/ui/settings-row';
+  import { SettingsGroup } from '@poodle64/ui/settings-window';
+  import { SettingsRow } from '@poodle64/ui/settings-row';
+  import CompactSelect from './CompactSelect.svelte';
   import Notice from './Notice.svelte';
   import { Spinner } from '#lib/components/common/index.js';
   import {
@@ -49,7 +49,7 @@
       needsKey: false,
       keyLabel: '',
       keyPlaceholder: '',
-      hint: 'Runs models locally — free and private. Install Ollama and pull a model (e.g. `ollama pull llama3.2`).',
+      hint: 'Free and private on your machine: `ollama pull llama3.2`',
     },
     {
       id: 'openai',
@@ -59,7 +59,7 @@
       needsKey: true,
       keyLabel: 'API Key',
       keyPlaceholder: 'sk-…',
-      hint: 'OpenAI, or any OpenAI-compatible endpoint (LM Studio, vLLM, a custom gateway).',
+      hint: 'OpenAI, LM Studio, vLLM or your own gateway',
     },
     {
       id: 'anthropic',
@@ -69,7 +69,7 @@
       needsKey: true,
       keyLabel: 'API Key',
       keyPlaceholder: 'sk-ant-…',
-      hint: 'Claude via the Anthropic API.',
+      hint: 'Claude via the Anthropic API',
     },
   ];
 
@@ -165,35 +165,30 @@
   }
 </script>
 
-<Panel
-  title="AI Playlists"
-  description="Generate a playlist from a natural-language prompt using an LLM of your choice. Only track metadata (title, artist, album, genre, year) is ever sent, never audio. Generated playlists are saved as ordinary Jellyfin playlists."
-  pad={false}
->
-  <SettingsRow label="Enable AI Playlists" controlId="ai-enabled">
-    <Switch
-      id="ai-enabled"
-      checked={getPreferences().aiPlaylistEnabled}
-      onCheckedChange={(checked) => setAiPlaylistEnabled(checked)}
-    />
+<SettingsGroup title="AI playlists">
+  <SettingsRow
+    label="Enable AI Playlists"
+    description="Sends only title, artist, album, genre and year, never audio. Saved as Jellyfin playlists."
+    controlId="ai-enabled"
+  >
+    <Switch id="ai-enabled" checked={getPreferences().aiPlaylistEnabled} onCheckedChange={setAiPlaylistEnabled} />
   </SettingsRow>
 
   <SettingsRow label="Provider" description={def.hint} controlId="ai-provider">
-    <Select.Root type="single" value={getPreferences().llmProvider} onValueChange={handleProviderChange}>
-      <Select.Trigger id="ai-provider">{def.label}</Select.Trigger>
-      <Select.Content>
-        {#each PROVIDERS as p}
-          <Select.Item value={p.id}>{p.label}</Select.Item>
-        {/each}
-      </Select.Content>
-    </Select.Root>
+    <CompactSelect
+      id="ai-provider"
+      value={getPreferences().llmProvider}
+      options={PROVIDERS.map((p) => ({ value: p.id, label: p.label }))}
+      placeholder={def.label}
+      onchange={handleProviderChange}
+    />
   </SettingsRow>
 
   {#if def.showBaseUrl}
     <SettingsRow label="Endpoint URL" controlId="ai-base-url">
       <Input
         id="ai-base-url"
-        class="w-72"
+        class="w-64"
         type="url"
         placeholder={def.baseUrl}
         value={getPreferences().llmBaseUrl}
@@ -208,14 +203,12 @@
   {#if def.needsKey}
     <SettingsRow
       label={def.keyLabel}
-      description={getPreferences().llmHasApiKey
-        ? 'A key is saved. Type a new one and save to replace it, or clear it.'
-        : 'Entering a key here does not save it. Click Save key.'}
+      description={getPreferences().llmHasApiKey ? 'Saved. Save a new one to replace it.' : 'Not stored until you save'}
       controlId="ai-key"
     >
       <Input
         id="ai-key"
-        class="w-56"
+        class="w-48"
         type="password"
         placeholder={getPreferences().llmHasApiKey ? '•••••••• (saved)' : def.keyPlaceholder}
         value={apiKey}
@@ -224,28 +217,18 @@
           testResult = null;
         }}
       />
-      <Button onclick={handleSaveKey} disabled={!canSaveKey}>
-        {#if savingKey}
-          <Spinner />
-          Saving…
-        {:else}
-          Save key
-        {/if}
+      <Button size="sm" onclick={handleSaveKey} disabled={!canSaveKey}>
+        {#if savingKey}<Spinner size={14} /> Saving…{:else}Save key{/if}
       </Button>
       {#if getPreferences().llmHasApiKey}
-        <Button variant="outline" onclick={handleClearKey}>Clear</Button>
+        <Button variant="outline" size="sm" onclick={handleClearKey}>Clear</Button>
       {/if}
     </SettingsRow>
   {/if}
 
-  <SettingsRow label="Test connection" description="Check the provider and list the models it offers">
-    <Button variant="outline" onclick={handleTest} disabled={testing}>
-      {#if testing}
-        <Spinner />
-        Testing…
-      {:else}
-        Test Connection
-      {/if}
+  <SettingsRow label="Test connection" description="Also lists the provider's models">
+    <Button variant="outline" size="sm" onclick={handleTest} disabled={testing}>
+      {#if testing}<Spinner size={14} /> Testing…{:else}Test Connection{/if}
     </Button>
   </SettingsRow>
   {#if testResult}
@@ -254,61 +237,41 @@
 
   <SettingsRow label="Model" controlId="ai-model">
     {#if models.length > 0}
-      <Select.Root
-        type="single"
-        value={getPreferences().llmModel}
-        onValueChange={(v) => v && setLlmModel(v)}
-      >
-        <Select.Trigger id="ai-model">{getPreferences().llmModel || 'Select a model'}</Select.Trigger>
-        <Select.Content>
-          {#each models as m}
-            <Select.Item value={m}>{m}</Select.Item>
-          {/each}
-        </Select.Content>
-      </Select.Root>
-    {:else}
-      <Input
+      <CompactSelect
         id="ai-model"
-        class="w-80"
         value={getPreferences().llmModel}
-        disabled
-        placeholder="Test connection to see available models"
+        options={models.map((m) => ({ value: m, label: m }))}
+        placeholder={getPreferences().llmModel || 'Select a model'}
+        onchange={setLlmModel}
       />
+    {:else}
+      <Input id="ai-model" class="w-64" value={getPreferences().llmModel} disabled placeholder="Test connection to list models" />
     {/if}
   </SettingsRow>
 
-  <SettingsRow
-    label="Response length budget"
-    description="The maximum length of the model's curation response. Raise it if long requests get cut off."
-    controlId="ai-max-tokens"
-  >
-    <Select.Root
-      type="single"
+  <SettingsRow label="Response length budget" description="Raise it if long requests get cut off" controlId="ai-max-tokens">
+    <CompactSelect
+      id="ai-max-tokens"
       value={String(getPreferences().llmMaxTokens)}
-      onValueChange={(v) => v && setLlmMaxTokens(parseInt(v, 10))}
-    >
-      <Select.Trigger id="ai-max-tokens">{getPreferences().llmMaxTokens} tokens</Select.Trigger>
-      <Select.Content>
-        {#each MAX_TOKENS_OPTIONS as tokens}
-          <Select.Item value={String(tokens)}>{tokens} tokens</Select.Item>
-        {/each}
-      </Select.Content>
-    </Select.Root>
+      options={MAX_TOKENS_OPTIONS.map((t) => ({ value: String(t), label: `${t} tokens` }))}
+      placeholder="{getPreferences().llmMaxTokens} tokens"
+      onchange={(v) => setLlmMaxTokens(parseInt(v, 10))}
+    />
   </SettingsRow>
 
   <SettingsRow
     label="Curation prompt (advanced)"
-    description="Instructions given to the model when curating. Leave blank to use the built-in prompt shown below; type your own to override it."
+    description="Blank uses the built-in prompt shown"
     controlId="ai-system-prompt"
     class="flex-col items-stretch"
   >
     <Textarea
       id="ai-system-prompt"
-      class="min-h-28 w-full"
-      rows={5}
+      class="min-h-24 w-full"
+      rows={4}
       placeholder={DEFAULT_SYSTEM_PROMPT}
       value={getPreferences().llmSystemPrompt}
       oninput={(e) => setLlmSystemPrompt(e.currentTarget.value)}
     />
   </SettingsRow>
-</Panel>
+</SettingsGroup>

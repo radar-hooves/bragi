@@ -4,6 +4,7 @@
  */
 
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
+import { getCurrentWindow } from '@tauri-apps/api/window';
 import {
   getPlaybackState,
   updatePlaybackState,
@@ -16,6 +17,7 @@ import {
   scrobbleTrack,
   skipTrack,
   shouldScrobble,
+  refreshServiceStatus,
   refreshSyncStatus,
 } from '#lib/stores/scrobble.svelte.js';
 import { addToRecentlyPlayed } from '#lib/stores/recentlyPlayed.svelte.js';
@@ -31,9 +33,17 @@ import {
   refreshCacheSettings,
 } from '#lib/stores/downloads.svelte.js';
 import { toast } from 'svelte-sonner';
-import { setCurrentSection, requestSettingsCategory } from '#lib/stores/ui.svelte.js';
-import { navigateTo } from '#lib/stores/navigation.svelte.js';
-import { getAuthExpired, setAuthExpired } from '#lib/stores/jellyfin.svelte.js';
+import { applyRemoteUiSettings } from '#lib/stores/ui.svelte.js';
+import { applyRemotePreferences, getPreferences } from '#lib/stores/preferences.svelte.js';
+import { getRecentlyAddedState, loadRecentlyAdded } from '#lib/stores/recentlyAdded.svelte.js';
+import { openSettings, type ConnectionChange } from '#lib/services/tauri.js';
+import {
+  getAuthExpired,
+  setAuthExpired,
+  refreshJellyfinStatus,
+  resumeAfterReconnect,
+  clearAuthExpiredUi,
+} from '#lib/stores/jellyfin.svelte.js';
 import { handleSyncStarted, handleSyncCompleted, handleSyncFailed } from '#lib/stores/syncStatus.svelte.js';
 import { setNetworkReachable } from '#lib/stores/offlineMode.svelte.js';
 import type { Track, PlaybackState, QueueEntrySource } from '#lib/types/models.js';
@@ -53,6 +63,7 @@ import type {
   LibrarySyncCompletedEvent,
   LibrarySyncFailedEvent,
   ConnectivityChangedEvent,
+  AppSettings,
 } from '#lib/types/tauri.js';
 import { setAudioDevices } from '#lib/stores/audioDevices.svelte.js';
 
@@ -309,19 +320,12 @@ function handleConnectivityChanged(event: ConnectivityChangedEvent): void {
   }
 }
 
-/** Route the user to the Library settings page, where the servers live, to reconnect. */
-function routeToConnections(): void {
-  requestSettingsCategory('library');
-  setCurrentSection('settings');
-  navigateTo({ section: 'settings', selectedArtistId: null, selectedAlbumId: null });
-}
-
 /**
  * Handle a Jellyfin session-expiry event.
  *
  * The backend deduplicates emission (one event per expired session), and we
  * additionally guard on the store flag so a stale duplicate can never stack a
- * second toast. Surfaces a persistent prompt whose action routes to the Library pane
+ * second toast. Surfaces a persistent prompt whose action opens Settings > Library
  * instead of letting sync/stream calls fail silently.
  */
 function handleAuthExpired(_event: AuthExpiredEvent): void {
@@ -332,7 +336,9 @@ function handleAuthExpired(_event: AuthExpiredEvent): void {
     duration: Infinity,
     action: {
       label: 'Reconnect',
-      onClick: () => routeToConnections(),
+      onClick: () => {
+        openSettings('library').catch((e) => console.error('Failed to open Settings:', e));
+      },
     },
   });
 }
@@ -425,7 +431,52 @@ export async function setupEventListeners(
   unlisteners.push(unlistenPlaylistsWarmed);
 
   await setupDownloadEventListeners();
-  await setupSyncEventListeners();
+  await setupSyncEventListeners(true);
+
+  const unlistenConnectivity = await listen<ConnectivityChangedEvent>(
+    'connectivity-changed',
+    (event) => {
+      handleConnectivityChanged(event.payload);
+    }
+  );
+  unlisteners.push(unlistenConnectivity);
+
+  await setupSettingsChangedListener();
+
+  const unlistenConnection = await listen<ConnectionChange>('connection-changed', (event) => {
+    void handleConnectionChanged(event.payload);
+  });
+  unlisteners.push(unlistenConnection);
+}
+
+/** The Settings window's listeners: status only, none of the player's side effects. */
+export async function setupSettingsListeners(): Promise<void> {
+  await cleanupEventListeners();
+  await setupSyncEventListeners(false);
+  await setupSettingsChangedListener();
+}
+
+/** Every window keeps its own stores in step with what another one saved. */
+async function setupSettingsChangedListener(): Promise<void> {
+  const label = getCurrentWindow().label;
+  const unlisten = await listen<{ from: string; settings: Partial<AppSettings> }>('settings-changed', (event) => {
+    const { from, settings } = event.payload;
+    if (from === label) return;
+    const days = getPreferences().recentlyAddedDays;
+    applyRemoteUiSettings(settings);
+    applyRemotePreferences(settings);
+    if (getPreferences().recentlyAddedDays !== days && getRecentlyAddedState().isLoaded) {
+      void loadRecentlyAdded();
+    }
+  });
+  unlisteners.push(unlisten);
+}
+
+/** The Settings window changed a connection; the session-expiry flag and toast live here. */
+async function handleConnectionChanged(change: ConnectionChange): Promise<void> {
+  await Promise.all([refreshJellyfinStatus(), refreshServiceStatus(), refreshSyncStatus()]);
+  if (change === 'connected') await resumeAfterReconnect();
+  else if (change === 'disconnected') await clearAuthExpiredUi();
 }
 
 /**
@@ -494,7 +545,7 @@ async function setupDownloadEventListeners(): Promise<void> {
 
 // Sync lifecycle + connectivity event handlers
 
-async function setupSyncEventListeners(): Promise<void> {
+async function setupSyncEventListeners(reloadLibrary: boolean): Promise<void> {
   const unlistenSyncStarted = await listen<LibrarySyncStartedEvent>(
     'library-sync-started',
     (event) => {
@@ -506,7 +557,7 @@ async function setupSyncEventListeners(): Promise<void> {
   const unlistenSyncCompleted = await listen<LibrarySyncCompletedEvent>(
     'library-sync-completed',
     (event) => {
-      handleSyncCompleted(event.payload.backend, event.payload.metrics);
+      handleSyncCompleted(event.payload.backend, event.payload.metrics, reloadLibrary);
     }
   );
   unlisteners.push(unlistenSyncCompleted);
@@ -523,12 +574,4 @@ async function setupSyncEventListeners(): Promise<void> {
     await refreshSyncStatus();
   });
   unlisteners.push(unlistenScrobbleDrained);
-
-  const unlistenConnectivity = await listen<ConnectivityChangedEvent>(
-    'connectivity-changed',
-    (event) => {
-      handleConnectivityChanged(event.payload);
-    }
-  );
-  unlisteners.push(unlistenConnectivity);
 }

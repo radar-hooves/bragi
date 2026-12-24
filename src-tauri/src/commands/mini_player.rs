@@ -14,7 +14,8 @@
 //! never leave zero visible windows. Bringing a window forward
 //! (unminimize/show/focus) and deciding which window is the active one are
 //! `desktop_shell::window::show`/`window::active_label` — the one mechanism this
-//! module shares with `tray.rs`, not a copy of its own.
+//! module shares with `tray.rs`, not a copy of its own. `menus.rs` toggles and
+//! closes the MiniPlayer through this module.
 
 use crate::db::settings::keys;
 use crate::error::{CommandError, CommandResult};
@@ -33,11 +34,16 @@ pub const MAX_SIZE: (f64, f64) = (480.0, 160.0);
 /// close it (restoring the main window) if it is open.
 #[tauri::command]
 pub async fn toggle_mini_player(app: tauri::AppHandle) -> CommandResult<()> {
+    toggle_mini(&app).map_err(CommandError::msg)
+}
+
+/// [`toggle_mini_player`], for the menu.
+pub(crate) fn toggle_mini(app: &tauri::AppHandle) -> tauri::Result<()> {
     if app.get_webview_window(MINI_LABEL).is_some() {
-        close_mini_player_inner(&app);
+        close_mini_player_inner(app);
         Ok(())
     } else {
-        open_mini_player_inner(&app).map_err(CommandError::msg)
+        open_mini_player_inner(app)
     }
 }
 
@@ -152,7 +158,7 @@ fn open_mini_player_inner(app: &tauri::AppHandle) -> tauri::Result<()> {
 /// Close the MiniPlayer window. The main window is restored by the
 /// `on_window_event` handler in `lib.rs` (fires for every close path). If the
 /// MiniPlayer is not open, ensure the main window is visible regardless.
-fn close_mini_player_inner(app: &tauri::AppHandle) {
+pub(crate) fn close_mini_player_inner(app: &tauri::AppHandle) {
     match app.get_webview_window(MINI_LABEL) {
         Some(mini) => {
             let _ = mini.close();

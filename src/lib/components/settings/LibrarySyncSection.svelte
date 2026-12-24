@@ -1,9 +1,9 @@
 <script lang="ts">
-  import * as Select from '@poodle64/ui/select';
   import { Button } from '@poodle64/ui/button';
   import { StatusBadge } from '@poodle64/ui/status-badge';
-  import Panel from '@poodle64/ui/panel';
-  import SettingsRow from '@poodle64/ui/settings-row';
+  import { SettingsGroup } from '@poodle64/ui/settings-window';
+  import { SettingsRow } from '@poodle64/ui/settings-row';
+  import CompactSelect from './CompactSelect.svelte';
   import { getIsJellyfinConnected } from '#lib/stores/jellyfin.svelte.js';
   import { syncLibrary, getSettings } from '#lib/services/tauri.js';
   import {
@@ -19,7 +19,6 @@
     setRecentlyAddedDays,
   } from '#lib/stores/preferences.svelte.js';
   import { Spinner } from '#lib/components/common/index.js';
-  import RefreshCw from '@lucide/svelte/icons/refresh-cw';
   import { onMount } from 'svelte';
 
   // Read from the shared syncStatus store rather than a local
@@ -37,29 +36,31 @@
   const recentlyAddedDays = $derived(getPreferences().recentlyAddedDays);
 
   const syncIntervalOptions = [
-    { value: 0, label: 'Manual only' },
-    { value: 3600, label: 'Every hour' },
-    { value: 21600, label: 'Every 6 hours' },
-    { value: 43200, label: 'Every 12 hours' },
-    { value: 86400, label: 'Every day' },
-    { value: 604800, label: 'Every week' },
+    { value: '0', label: 'Manual only' },
+    { value: '3600', label: 'Every hour' },
+    { value: '21600', label: 'Every 6 hours' },
+    { value: '43200', label: 'Every 12 hours' },
+    { value: '86400', label: 'Every day' },
+    { value: '604800', label: 'Every week' },
   ];
 
   const recentlyAddedDaysOptions = [
-    { value: 7, label: '7 days' },
-    { value: 14, label: '14 days' },
-    { value: 30, label: '30 days' },
-    { value: 60, label: '60 days' },
-    { value: 90, label: '90 days' },
+    { value: '7', label: '7 days' },
+    { value: '14', label: '14 days' },
+    { value: '30', label: '30 days' },
+    { value: '60', label: '60 days' },
+    { value: '90', label: '90 days' },
   ];
 
-  onMount(async () => {
+  async function loadLastSync(): Promise<void> {
     try {
       initialLastSync = (await getSettings()).lastLibrarySync;
     } catch (e) {
       console.error('Failed to load settings:', e);
     }
-  });
+  }
+
+  onMount(loadLastSync);
 
   function formatLastSync(timestamp: number | null): string {
     if (!timestamp) return 'Never';
@@ -83,24 +84,6 @@
     return `${seconds}s`;
   }
 
-  function handleSyncIntervalChange(value: string | undefined): void {
-    if (!value) return;
-    setLibrarySyncInterval(parseInt(value, 10));
-  }
-
-  function handleRecentlyAddedDaysChange(value: string | undefined): void {
-    if (!value) return;
-    setRecentlyAddedDays(parseInt(value, 10));
-  }
-
-  const syncIntervalLabel = $derived(
-    syncIntervalOptions.find((o) => o.value === librarySyncInterval)?.label ?? 'Manual only'
-  );
-
-  const recentlyAddedDaysLabel = $derived(
-    recentlyAddedDaysOptions.find((o) => o.value === recentlyAddedDays)?.label ?? '30 days'
-  );
-
   // Where play counts come from (used by AI-playlist "most played" sorting).
   // Lives here, not General: it is a library-data-source question, the same
   // family as sync interval and recently-added, not an appearance/startup toggle.
@@ -109,14 +92,20 @@
     { value: 'jellyfin', label: 'Media server only' },
     { value: 'earworm', label: 'Scrobble server only' },
   ];
-  const playCountSourceLabel = $derived(
-    PLAY_COUNT_SOURCES.find((s) => s.value === getPreferences().playCountSource)?.label ?? 'Auto'
-  );
-  function handlePlayCountSourceChange(value: string | undefined): void {
+  function handlePlayCountSourceChange(value: string): void {
     if (value === 'auto' || value === 'jellyfin' || value === 'earworm') {
       setPlayCountSource(value);
     }
   }
+
+  const syncTiming = $derived.by(() => {
+    const m = lastSyncMetrics;
+    if (!getIsJellyfinConnected() || !m || librarySyncResult !== 'success') return undefined;
+    const parts = [`Fetch ${formatDuration(m.fetchTimeMs)}`, `DB ${formatDuration(m.dbTimeMs)}`, `${m.apiRequests} API calls`];
+    if (m.staleArtists > 0 || m.staleAlbums > 0 || m.staleTracks > 0) parts.push(`${m.staleTracks} tracks removed`);
+    if (m.failedFetches > 0) parts.push(`${m.failedFetches} albums failed`);
+    return parts.join(' · ');
+  });
 
   // Fires the sync; the button's spinner, the result banner and the metrics
   // below all update off the shared syncStatus store's library-sync-*
@@ -132,15 +121,13 @@
   }
 </script>
 
-<Panel
-  title="Sync"
-  description="Sync your music library from Jellyfin to keep your local cache up to date."
-  pad={false}
->
+<svelte:window onfocus={loadLastSync} />
+
+<SettingsGroup title="Sync">
   <SettingsRow
     label="Sync now"
     description={!getIsJellyfinConnected()
-      ? 'Connect to a Jellyfin server first to sync your library.'
+      ? 'Connect a Jellyfin server first'
       : librarySyncResult === 'success' && lastSyncMetrics
         ? `Synced ${lastSyncMetrics.artistCount} artists, ${lastSyncMetrics.albumCount} albums, ${lastSyncMetrics.trackCount} tracks in ${formatDuration(lastSyncMetrics.durationMs)}`
         : librarySyncResult === 'success'
@@ -151,152 +138,50 @@
               ? 'Sync failed'
               : undefined}
   >
-    {#if librarySyncResult === 'success' || librarySyncResult === 'error'}
-      {#if getIsJellyfinConnected()}
-        <StatusBadge
-          status={librarySyncResult === 'success' ? 'success' : 'error'}
-          label={librarySyncResult === 'success' ? 'Synced' : 'Failed'}
-        />
-      {/if}
+    {#if (librarySyncResult === 'success' || librarySyncResult === 'error') && getIsJellyfinConnected()}
+      <StatusBadge
+        status={librarySyncResult === 'success' ? 'success' : 'error'}
+        label={librarySyncResult === 'success' ? 'Synced' : 'Failed'}
+      />
     {/if}
-    <Button
-      variant="outline"
-      size="sm"
-      onclick={handleSyncLibrary}
-      disabled={isSyncingLibrary || !getIsJellyfinConnected()}
-    >
-      {#if isSyncingLibrary}
-        <Spinner />
-        Syncing...
-      {:else}
-        <RefreshCw size={16} />
-        Sync Now
-      {/if}
+    <Button variant="outline" size="sm" onclick={handleSyncLibrary} disabled={isSyncingLibrary || !getIsJellyfinConnected()}>
+      {#if isSyncingLibrary}<Spinner size={14} /> Syncing...{:else}Sync Now{/if}
     </Button>
   </SettingsRow>
 
-  {#if getIsJellyfinConnected() && lastSyncMetrics && librarySyncResult === 'success'}
-    <div class="sync-metrics">
-      <span class="metric">
-        <span class="metric-label">Fetch:</span>
-        <span class="metric-value">{formatDuration(lastSyncMetrics.fetchTimeMs)}</span>
-      </span>
-      <span class="metric">
-        <span class="metric-label">DB:</span>
-        <span class="metric-value">{formatDuration(lastSyncMetrics.dbTimeMs)}</span>
-      </span>
-      <span class="metric">
-        <span class="metric-label">API calls:</span>
-        <span class="metric-value">{lastSyncMetrics.apiRequests}</span>
-      </span>
-      {#if lastSyncMetrics.staleArtists > 0 || lastSyncMetrics.staleAlbums > 0 || lastSyncMetrics.staleTracks > 0}
-        <span class="metric stale">
-          <span class="metric-label">Removed:</span>
-          <span class="metric-value">{lastSyncMetrics.staleTracks} tracks</span>
-        </span>
-      {/if}
-      {#if lastSyncMetrics.failedFetches > 0}
-        <span class="metric warning">
-          <span class="metric-label">Failed:</span>
-          <span class="metric-value">{lastSyncMetrics.failedFetches} albums</span>
-        </span>
-      {/if}
-    </div>
-  {/if}
-
-  <SettingsRow
-    label="Auto-sync"
-    description="Automatically sync your library on a schedule."
-    controlId="auto-sync"
-  >
-    <Select.Root type="single" value={String(librarySyncInterval)} onValueChange={handleSyncIntervalChange}>
-      <Select.Trigger id="auto-sync">{syncIntervalLabel}</Select.Trigger>
-      <Select.Content>
-        {#each syncIntervalOptions as option}
-          <Select.Item value={String(option.value)}>{option.label}</Select.Item>
-        {/each}
-      </Select.Content>
-    </Select.Root>
+  <SettingsRow label="Auto-sync" controlId="auto-sync">
+    <CompactSelect
+      id="auto-sync"
+      value={String(librarySyncInterval)}
+      options={syncIntervalOptions}
+      placeholder="Manual only"
+      onchange={(value) => setLibrarySyncInterval(parseInt(value, 10))}
+    />
   </SettingsRow>
 
-  <SettingsRow label="Last synced">
-    <span class="value">{formatLastSync(lastLibrarySync)}</span>
+  <SettingsRow label="Last synced" description={syncTiming}>
+    <span class="text-muted-foreground text-xs tabular-nums">{formatLastSync(lastLibrarySync)}</span>
   </SettingsRow>
-</Panel>
+</SettingsGroup>
 
-<Panel title="Library options" pad={false}>
-  <SettingsRow
-    label="Recently added period"
-    description="Show albums added within this time period in Recently Added."
-    controlId="recently-added-days"
-  >
-    <Select.Root type="single" value={String(recentlyAddedDays)} onValueChange={handleRecentlyAddedDaysChange}>
-      <Select.Trigger id="recently-added-days">{recentlyAddedDaysLabel}</Select.Trigger>
-      <Select.Content>
-        {#each recentlyAddedDaysOptions as option}
-          <Select.Item value={String(option.value)}>{option.label}</Select.Item>
-        {/each}
-      </Select.Content>
-    </Select.Root>
+<SettingsGroup title="Library options">
+  <SettingsRow label="Recently added period" controlId="recently-added-days">
+    <CompactSelect
+      id="recently-added-days"
+      value={String(recentlyAddedDays)}
+      options={recentlyAddedDaysOptions}
+      placeholder="30 days"
+      onchange={(value) => setRecentlyAddedDays(parseInt(value, 10))}
+    />
   </SettingsRow>
 
-  <SettingsRow
-    label="Play count source"
-    description={'Where "most played" comes from (e.g. for AI playlists). Auto uses the media server\'s counts and falls back to the scrobble server; choose one if you only track plays in one place.'}
-    controlId="play-count-source"
-  >
-    <Select.Root
-      type="single"
+  <SettingsRow label="Play count source" description={'Used for "most played", e.g. by AI playlists'} controlId="play-count-source">
+    <CompactSelect
+      id="play-count-source"
       value={getPreferences().playCountSource}
-      onValueChange={handlePlayCountSourceChange}
-    >
-      <Select.Trigger id="play-count-source">{playCountSourceLabel}</Select.Trigger>
-      <Select.Content>
-        {#each PLAY_COUNT_SOURCES as option}
-          <Select.Item value={option.value}>{option.label}</Select.Item>
-        {/each}
-      </Select.Content>
-    </Select.Root>
+      options={PLAY_COUNT_SOURCES}
+      placeholder="Auto"
+      onchange={handlePlayCountSourceChange}
+    />
   </SettingsRow>
-</Panel>
-
-<style>
-  .value {
-    color: var(--p11-text-secondary);
-    font-size: var(--font-size-sm);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .sync-metrics {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-sm) var(--space-md);
-    padding: var(--space-sm) var(--space-lg);
-    background-color: var(--p11-bg-elevated);
-    border-top: 1px solid var(--p11-border-subtle);
-    font-size: var(--font-size-xs);
-  }
-
-  .metric {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-  }
-
-  .metric-label {
-    color: var(--p11-text-muted);
-  }
-
-  .metric-value {
-    color: var(--p11-text-secondary);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .metric.stale .metric-value {
-    color: var(--p11-text-muted);
-  }
-
-  .metric.warning .metric-value {
-    color: var(--p11-warning);
-  }
-</style>
+</SettingsGroup>

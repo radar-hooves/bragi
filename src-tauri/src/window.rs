@@ -1,6 +1,7 @@
-//! Bragi's windows (`main`, the MiniPlayer) and which one is in front. Frame
-//! persistence, single instance, hide-on-close and the display fit are
-//! `desktop_shell::window`'s, wired in `lib.rs`.
+//! Which of `main` and the MiniPlayer represents Bragi. Frame persistence,
+//! single instance, hide-on-close and the display fit are
+//! `desktop_shell::window`'s, wired in `lib.rs`; the Settings window is
+//! `desktop_shell::settings`'s.
 
 use tauri::{AppHandle, Manager, Runtime};
 

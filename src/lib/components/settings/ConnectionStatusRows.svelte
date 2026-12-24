@@ -1,7 +1,7 @@
 <script lang="ts">
   import { StatusBadge } from '@poodle64/ui/status-badge';
   import { Button } from '@poodle64/ui/button';
-  import SettingsRow from '@poodle64/ui/settings-row';
+  import { SettingsRow } from '@poodle64/ui/settings-row';
   import { Spinner } from '#lib/components/common/index.js';
 
   // The connected state of a server or service: who it is, whether it is the
@@ -29,7 +29,7 @@
   }: Props = $props();
 </script>
 
-<SettingsRow label="Status" description={url}>
+<SettingsRow label="Status" description={url} class="[&_p]:break-all">
   <StatusBadge status="success" label="Connected" />
   {#if active}
     <StatusBadge status="primary" label="Active" />
@@ -48,7 +48,7 @@
   {/if}
   <Button variant="outline" size="sm" onclick={onTest} disabled={testing || testDisabled}>
     {#if testing}
-      <Spinner />
+      <Spinner size={14} />
       Testing...
     {:else}
       Test Connection

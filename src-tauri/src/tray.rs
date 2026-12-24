@@ -1,18 +1,17 @@
-//! System tray integration for background playback.
-//!
-//! Provides a menu bar / system tray icon with playback controls so users
-//! can control music without the main window visible.
+//! The menu bar / system tray icon with playback controls, so music can be
+//! driven without a window open. Its menu events are `menus`'s.
 
 use std::sync::Mutex;
 
 use tauri::{
     AppHandle, Manager,
     image::Image,
-    menu::{MenuBuilder, MenuItem, MenuItemBuilder},
+    menu::{MenuItem, MenuItemBuilder, PredefinedMenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
 };
 
 use crate::audio::AudioCommand;
+use crate::menus::ids;
 use crate::state::AppState;
 
 /// Tray icon identifier used for `tray_by_id` lookups.
@@ -21,49 +20,31 @@ const TRAY_ID: &str = "bragi-tray";
 /// Holds a reference to the track info menu item for dynamic text updates.
 pub struct TrayTrackInfoItem(Mutex<MenuItem<tauri::Wry>>);
 
-/// Menu item IDs for the tray context menu.
-mod ids {
-    pub const TRACK_INFO: &str = "track-info";
-    pub const PLAY_PAUSE: &str = "play-pause";
-    pub const NEXT: &str = "next";
-    pub const PREVIOUS: &str = "previous";
-    pub const SHOW_WINDOW: &str = "show-window";
-    pub const QUIT: &str = "quit";
-}
+/// The disabled item showing what is playing.
+const TRACK_INFO_ID: &str = "track-info";
 
 /// Set up the system tray icon with playback controls.
 ///
-/// Creates a tray icon with a context menu containing playback controls
-/// and a "Show Window" / "Quit" option. Clicking the tray icon toggles
-/// the main window visibility.
+/// Creates a tray icon with a context menu containing playback controls and
+/// "Show Bragi", above the desktop shell's "Settings…" and "Quit". Clicking the
+/// tray icon toggles the main window visibility.
 pub fn setup_tray(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     // Build menu items.
-    let track_info = MenuItemBuilder::with_id(ids::TRACK_INFO, "Not Playing")
+    let track_info = MenuItemBuilder::with_id(TRACK_INFO_ID, "Not Playing")
         .enabled(false)
         .build(app)?;
 
     let play_pause = MenuItemBuilder::with_id(ids::PLAY_PAUSE, "Play/Pause").build(app)?;
     let next = MenuItemBuilder::with_id(ids::NEXT, "Next").build(app)?;
     let previous = MenuItemBuilder::with_id(ids::PREVIOUS, "Previous").build(app)?;
-    let show_window = MenuItemBuilder::with_id(ids::SHOW_WINDOW, "Show Window").build(app)?;
-    let quit = MenuItemBuilder::with_id(ids::QUIT, "Quit").build(app)?;
+    let show_window = MenuItemBuilder::with_id(ids::SHOW_WINDOW, "Show Bragi").build(app)?;
+    let separator = PredefinedMenuItem::separator(app)?;
 
-    let separator1 = tauri::menu::PredefinedMenuItem::separator(app)?;
-    let separator2 = tauri::menu::PredefinedMenuItem::separator(app)?;
-
-    // Build the tray menu.
-    let menu = MenuBuilder::new(app)
-        .items(&[
-            &track_info,
-            &separator1,
-            &play_pause,
-            &previous,
-            &next,
-            &separator2,
-            &show_window,
-            &quit,
-        ])
-        .build()?;
+    let menu = desktop_shell::menus::tray(
+        app,
+        &[&track_info, &separator, &play_pause, &previous, &next],
+        &[&show_window],
+    )?;
 
     // Store track info item in managed state so we can update its text later.
     app.manage(TrayTrackInfoItem(Mutex::new(track_info.clone())));
@@ -95,9 +76,6 @@ pub fn setup_tray(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         .icon_as_template(as_template)
         .menu(&menu)
         .tooltip("Bragi")
-        .on_menu_event(move |app, event| {
-            handle_menu_event(app, event.id().as_ref());
-        })
         .on_tray_icon_event(|tray, event| {
             if let TrayIconEvent::Click {
                 button: MouseButton::Left,
@@ -114,23 +92,8 @@ pub fn setup_tray(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-/// Handle a tray menu item click.
-fn handle_menu_event(app: &AppHandle, item_id: &str) {
-    match item_id {
-        ids::PLAY_PAUSE => send_audio_command(app, AudioCommand::TogglePlayPause),
-        ids::NEXT => send_audio_command(app, AudioCommand::SkipNext),
-        ids::PREVIOUS => send_audio_command(app, AudioCommand::SkipPrevious),
-        ids::SHOW_WINDOW => crate::window::show_active(app),
-        ids::QUIT => {
-            tracing::info!("Quit requested from system tray");
-            app.exit(0);
-        }
-        _ => {}
-    }
-}
-
 /// Send an audio command via the AppState handle.
-fn send_audio_command(app: &AppHandle, command: AudioCommand) {
+pub(crate) fn send_audio_command(app: &AppHandle, command: AudioCommand) {
     let state = app.state::<AppState>();
     let audio = state.audio.clone();
     // Use try_read to avoid blocking the tray event handler.

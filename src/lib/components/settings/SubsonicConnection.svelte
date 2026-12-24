@@ -13,8 +13,8 @@
   import { Spinner } from '#lib/components/common/index.js';
   import { Input } from '@poodle64/ui/input';
   import { Button } from '@poodle64/ui/button';
-  import SettingsRow from '@poodle64/ui/settings-row';
-  import RowGroup from './RowGroup.svelte';
+  import { SettingsGroup } from '@poodle64/ui/settings-window';
+  import { SettingsRow } from '@poodle64/ui/settings-row';
   import Notice from './Notice.svelte';
   import ConnectionStatusRows from './ConnectionStatusRows.svelte';
 
@@ -72,7 +72,7 @@
   }
 </script>
 
-<RowGroup title="OpenSubsonic">
+<SettingsGroup title="OpenSubsonic">
   {#if getSubsonicBackend().connected}
     <ConnectionStatusRows
       url={getSubsonicBackend().serverUrl}
@@ -93,12 +93,12 @@
     >
       <SettingsRow
         label="Server URL"
-        description="Your OpenSubsonic server address (Navidrome, Gonic, Airsonic)."
+        description="Navidrome, Gonic or Airsonic"
         controlId="subsonic-url"
       >
         <Input
           id="subsonic-url"
-          class="w-72"
+          class="w-64"
           type="text"
           placeholder="music.example.com"
           value={url}
@@ -120,7 +120,7 @@
       <SettingsRow label="Username" controlId="subsonic-username">
         <Input
           id="subsonic-username"
-          class="w-72"
+          class="w-64"
           type="text"
           placeholder="Your username"
           value={username}
@@ -131,12 +131,12 @@
       </SettingsRow>
       <SettingsRow
         label="Password"
-        description="Stored securely in your system keyring. Unlike Jellyfin Quick Connect, OpenSubsonic has no token flow, so Bragi must store your password to sign each request."
+        description="Kept in your system keyring: OpenSubsonic has no tokens, so Bragi stores it to sign each request."
         controlId="subsonic-password"
       >
         <Input
           id="subsonic-password"
-          class="w-72"
+          class="w-64"
           type="password"
           placeholder="Your password"
           value={password}
@@ -146,8 +146,8 @@
         />
       </SettingsRow>
       <SettingsRow label="Sign in">
-        <Button type="submit" disabled={isConnecting}>
-          {#if isConnecting}<Spinner /> Logging in...{:else}Log In{/if}
+        <Button type="submit" size="sm" disabled={isConnecting}>
+          {#if isConnecting}<Spinner size={14} /> Logging in...{:else}Log In{/if}
         </Button>
       </SettingsRow>
       {#if error}
@@ -155,4 +155,4 @@
       {/if}
     </form>
   {/if}
-</RowGroup>
+</SettingsGroup>

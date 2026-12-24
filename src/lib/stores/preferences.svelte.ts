@@ -2,7 +2,7 @@
 // startup/tray behaviour, playback (crossfade/gapless/ReplayGain/scrobbling),
 // downloads, library sync/recently-added, and AI-playlist configuration
 // (excluding the API key, which is a credential and stays local to AiPage).
-// Loaded once at boot (loadPreferences(), called from the root layout);
+// Loaded once at each window's boot (loadPreferences());
 // every setter applies immediately and a single generic effect accumulates
 // whatever changed into a debounced batch write, retrying anything a failed
 // write left unconfirmed, so a page never re-fetches on mount and never
@@ -164,6 +164,17 @@ $effect.root(() => {
  * it is already loaded and current by the time any pane mounts. */
 export function getPreferences(): Preferences {
   return prefs;
+}
+
+/** Apply what another window saved, without writing it back. */
+export function applyRemotePreferences(settings: Partial<AppSettings>): void {
+  for (const key of Object.keys(DEFAULTS) as (keyof Preferences)[]) {
+    if (settings[key] === undefined) continue;
+    (prefs as Record<string, unknown>)[key] = settings[key];
+    (lastPersisted as Record<string, unknown>)[key] = settings[key];
+    delete pending[key];
+  }
+  mirrorScrobbleSettings(prefs.scrobbleEnabled, prefs.scrobbleThreshold);
 }
 
 /** Fetch persisted preferences once. Call at app startup, alongside

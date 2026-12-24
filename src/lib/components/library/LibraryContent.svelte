@@ -6,7 +6,6 @@
     RecentlyPlayedView, SearchResultsView, TrackList,
   } from '#lib/components/library/index.js';
   import { PlaylistView, SharedPlaylistView } from '#lib/components/playlist/index.js';
-  import { SettingsView } from '#lib/components/settings/index.js';
   import { DownloadsView } from '#lib/components/downloads/index.js';
   import type { Album, Artist, Track, JellyfinPlaylistTrack, ImportedPlaylistTrack } from '#lib/types/models.js';
   import {
@@ -92,9 +91,7 @@
   }
 </script>
 
-{#if currentSection === 'settings'}
-  <SettingsView />
-{:else if currentSection === 'playlists'}
+{#if currentSection === 'playlists'}
   <PlaylistView onTrackPlay={onPlaylistTrackPlay} onShuffleAll={onPlaylistShuffleAll} {onAddToPlaylist} />
 {:else if currentSection === 'sharedPlaylists'}
   <SharedPlaylistView onTrackPlay={onSharedPlaylistTrackPlay} onShuffleAll={onSharedPlaylistShuffleAll} />

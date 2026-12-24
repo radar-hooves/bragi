@@ -20,8 +20,8 @@
   import { Input } from '@poodle64/ui/input';
   import { Button } from '@poodle64/ui/button';
   import * as Tabs from '@poodle64/ui/tabs';
-  import SettingsRow from '@poodle64/ui/settings-row';
-  import RowGroup from './RowGroup.svelte';
+  import { SettingsGroup } from '@poodle64/ui/settings-window';
+  import { SettingsRow } from '@poodle64/ui/settings-row';
   import Notice from './Notice.svelte';
   import ConnectionStatusRows from './ConnectionStatusRows.svelte';
 
@@ -180,7 +180,7 @@
   }
 </script>
 
-<RowGroup title="Jellyfin">
+<SettingsGroup title="Jellyfin">
   {#if getIsJellyfinConfigured()}
     <ConnectionStatusRows
       url={getJellyfinBackend().serverUrl}
@@ -201,13 +201,13 @@
           ? 'Quick Connect available'
           : getJellyfinState().form.isQuickConnectAvailable === false &&
               getJellyfinState().form.url.trim()
-            ? 'Quick Connect not available — use username & password'
-            : 'Your Jellyfin server address'}
+            ? 'Quick Connect not available: use username & password'
+            : undefined}
       controlId="jellyfin-url"
     >
       <Input
         id="jellyfin-url"
-        class="w-72"
+        class="w-64"
         type="text"
         placeholder="jellyfin.example.com"
         value={getJellyfinState().form.url}
@@ -227,150 +227,89 @@
       </Notice>
     {/if}
 
-    <div class="auth">
-      <Tabs.Root
-        value={getJellyfinState().form.authTab}
-        onValueChange={(v) =>
-          updateJellyfinForm({ authTab: v as 'quick-connect' | 'password', error: null })}
-      >
-        <Tabs.List class="mx-4">
+    <!-- The error sits outside the last row's parent, so the rule above it is ours. -->
+    <Tabs.Root
+      class="gap-0 {getJellyfinState().form.error ? 'border-border/60 border-b' : ''}"
+      value={getJellyfinState().form.authTab}
+      onValueChange={(v) => updateJellyfinForm({ authTab: v as 'quick-connect' | 'password', error: null })}
+    >
+      <SettingsRow label="Sign-in method">
+        <Tabs.List>
           <Tabs.Trigger value="quick-connect" disabled={quickConnectPolling}>Quick Connect</Tabs.Trigger>
           <Tabs.Trigger value="password" disabled={quickConnectPolling}>Username & Password</Tabs.Trigger>
         </Tabs.List>
+      </SettingsRow>
 
-        <Tabs.Content value="quick-connect">
-          <div class="quick-connect-panel">
-            {#if getJellyfinState().quickConnectCode}
-              <p class="qc-instruction">
-                Open your Jellyfin dashboard or another client and enter this code:
-              </p>
-              <div class="qc-code">{getJellyfinState().quickConnectCode}</div>
-              {#if quickConnectPolling}
-                <div class="qc-status">
-                  <Spinner />
-                  <span>Waiting for authorisation...</span>
-                </div>
-              {/if}
-              <Button variant="outline" onclick={handleCancelQuickConnect}>Cancel</Button>
-            {:else if quickConnectPolling}
-              <div class="qc-status">
-                <Spinner />
-                <span>Initiating Quick Connect...</span>
-              </div>
-            {:else}
-              <p class="qc-description">
-                Quick Connect lets you sign in without entering a password. Click the button below,
-                then approve the code in the Jellyfin dashboard or on another signed-in device.
-              </p>
-              <Button
-                onclick={handleStartQuickConnect}
-                disabled={!getJellyfinState().form.url.trim() ||
-                  getJellyfinState().form.isQuickConnectAvailable === false}
-              >
-                Start Quick Connect
-              </Button>
+      <Tabs.Content value="quick-connect">
+        {#if getJellyfinState().quickConnectCode}
+          <SettingsRow label="Code" description="Enter it in your Jellyfin dashboard or another signed-in client">
+            <span class="bg-muted text-primary rounded-md px-3 py-1 font-mono text-base font-semibold tracking-widest select-all">
+              {getJellyfinState().quickConnectCode}
+            </span>
+            {#if quickConnectPolling}
+              <span class="text-muted-foreground flex items-center gap-1.5 text-xs"><Spinner size={14} /> Waiting for authorisation...</span>
             {/if}
-          </div>
-        </Tabs.Content>
+            <Button variant="outline" size="sm" onclick={handleCancelQuickConnect}>Cancel</Button>
+          </SettingsRow>
+        {:else if quickConnectPolling}
+          <SettingsRow label="Quick Connect">
+            <span class="text-muted-foreground flex items-center gap-1.5 text-xs"><Spinner size={14} /> Initiating Quick Connect...</span>
+          </SettingsRow>
+        {:else}
+          <SettingsRow label="Quick Connect" description="Approve a code from a signed-in device; no password">
+            <Button
+              size="sm"
+              onclick={handleStartQuickConnect}
+              disabled={!getJellyfinState().form.url.trim() || getJellyfinState().form.isQuickConnectAvailable === false}
+            >
+              Start Quick Connect
+            </Button>
+          </SettingsRow>
+        {/if}
+      </Tabs.Content>
 
-        <Tabs.Content value="password">
-          <form
-            onsubmit={(e) => {
-              e.preventDefault();
-              handleLoginJellyfin();
-            }}
-          >
-            <SettingsRow label="Username" controlId="jellyfin-username">
-              <Input
-                id="jellyfin-username"
-                class="w-72"
-                type="text"
-                placeholder="Your Jellyfin username"
-                value={getJellyfinState().form.username}
-                oninput={(e) => updateJellyfinForm({ username: e.currentTarget.value })}
-                disabled={isConnectingJellyfin}
-                autocomplete="username"
-              />
-            </SettingsRow>
-            <SettingsRow label="Password" controlId="jellyfin-password">
-              <Input
-                id="jellyfin-password"
-                class="w-72"
-                type="password"
-                placeholder="Your Jellyfin password"
-                value={getJellyfinState().form.password}
-                oninput={(e) => updateJellyfinForm({ password: e.currentTarget.value })}
-                disabled={isConnectingJellyfin}
-                autocomplete="current-password"
-              />
-            </SettingsRow>
-            <SettingsRow label="Sign in">
-              <Button type="submit" disabled={isConnectingJellyfin}>
-                {#if isConnectingJellyfin}
-                  <Spinner />
-                  Logging in...
-                {:else}
-                  Log In
-                {/if}
-              </Button>
-            </SettingsRow>
-          </form>
-        </Tabs.Content>
-      </Tabs.Root>
-    </div>
+      <Tabs.Content value="password">
+        <form
+          onsubmit={(e) => {
+            e.preventDefault();
+            handleLoginJellyfin();
+          }}
+        >
+          <SettingsRow label="Username" controlId="jellyfin-username">
+            <Input
+              id="jellyfin-username"
+              class="w-64"
+              type="text"
+              placeholder="Your Jellyfin username"
+              value={getJellyfinState().form.username}
+              oninput={(e) => updateJellyfinForm({ username: e.currentTarget.value })}
+              disabled={isConnectingJellyfin}
+              autocomplete="username"
+            />
+          </SettingsRow>
+          <SettingsRow label="Password" controlId="jellyfin-password">
+            <Input
+              id="jellyfin-password"
+              class="w-64"
+              type="password"
+              placeholder="Your Jellyfin password"
+              value={getJellyfinState().form.password}
+              oninput={(e) => updateJellyfinForm({ password: e.currentTarget.value })}
+              disabled={isConnectingJellyfin}
+              autocomplete="current-password"
+            />
+          </SettingsRow>
+          <SettingsRow label="Sign in">
+            <Button type="submit" size="sm" disabled={isConnectingJellyfin}>
+              {#if isConnectingJellyfin}<Spinner size={14} /> Logging in...{:else}Log In{/if}
+            </Button>
+          </SettingsRow>
+        </form>
+      </Tabs.Content>
+    </Tabs.Root>
 
     {#if getJellyfinState().form.error}
       <Notice variant="destructive">{getJellyfinState().form.error}</Notice>
     {/if}
   {/if}
-</RowGroup>
-
-<style>
-  .auth {
-    padding: var(--space-md) 0 0;
-    border-top: 1px solid var(--p11-border-subtle);
-  }
-
-  .quick-connect-panel {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-lg);
-    padding: var(--space-lg);
-  }
-
-  .qc-description {
-    margin: 0;
-    color: var(--p11-text-muted);
-    font-size: var(--font-size-sm);
-    text-align: center;
-    line-height: 1.5;
-  }
-
-  .qc-instruction {
-    margin: 0;
-    color: var(--p11-text-secondary);
-    font-size: var(--font-size-sm);
-    text-align: center;
-  }
-
-  .qc-code {
-    font-size: var(--font-size-2xl);
-    font-weight: var(--font-weight-bold);
-    font-family: var(--font-family-mono, monospace);
-    letter-spacing: 0.15em;
-    color: var(--p11-accent);
-    background-color: var(--p11-bg-elevated);
-    padding: var(--space-md) var(--space-xl);
-    border-radius: var(--p11-radius-md);
-    user-select: all;
-  }
-
-  .qc-status {
-    display: flex;
-    align-items: center;
-    gap: var(--space-sm);
-    color: var(--p11-text-muted);
-    font-size: var(--font-size-sm);
-  }
-</style>
+</SettingsGroup>

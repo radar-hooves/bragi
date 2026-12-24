@@ -1,10 +1,11 @@
 <script lang="ts">
-  import * as Select from '@poodle64/ui/select';
   import { Button } from '@poodle64/ui/button';
   import { Progress } from '@poodle64/ui/progress';
   import { Switch } from '@poodle64/ui/switch';
-  import Panel from '@poodle64/ui/panel';
-  import SettingsRow from '@poodle64/ui/settings-row';
+  import { SettingsGroup } from '@poodle64/ui/settings-window';
+  import { SettingsRow } from '@poodle64/ui/settings-row';
+  import CompactSelect from './CompactSelect.svelte';
+  import { formatBytes } from './formatBytes.js';
   import {
     getCacheSettings,
     setCacheSettings,
@@ -15,8 +16,6 @@
   } from '#lib/services/tauri.js';
   import { getPreferences, setDownloadFormat, setDownloadBitrate } from '#lib/stores/preferences.svelte.js';
   import { Spinner } from '#lib/components/common/index.js';
-  import Trash2 from '@lucide/svelte/icons/trash-2';
-  import AlertTriangle from '@lucide/svelte/icons/alert-triangle';
   import { onMount } from 'svelte';
   import { toast } from 'svelte-sonner';
   import type { CacheSettings, AppInfo, KeepLibraryOffline } from '#lib/types/tauri.js';
@@ -32,15 +31,9 @@
   const downloadFormat = $derived(getPreferences().downloadFormat);
   const downloadBitrate = $derived(getPreferences().downloadBitrate);
 
-  const cacheSizeLimitOptions = [
-    { value: 1 * 1024 * 1024 * 1024, label: '1 GB' },
-    { value: 2 * 1024 * 1024 * 1024, label: '2 GB' },
-    { value: 5 * 1024 * 1024 * 1024, label: '5 GB' },
-    { value: 10 * 1024 * 1024 * 1024, label: '10 GB' },
-    { value: 20 * 1024 * 1024 * 1024, label: '20 GB' },
-    { value: 50 * 1024 * 1024 * 1024, label: '50 GB' },
-    { value: 0, label: 'Unlimited' },
-  ];
+  const cacheSizeLimitOptions = [1, 2, 5, 10, 20, 50]
+    .map((gb) => ({ value: String(gb * 1024 * 1024 * 1024), label: `${gb} GB` }))
+    .concat({ value: '0', label: 'Unlimited' });
 
   const downloadFormatOptions: { value: DownloadFormat; label: string }[] = [
     { value: 'original', label: 'Original (no transcode)' },
@@ -50,24 +43,11 @@
     { value: 'opus', label: 'Opus' },
   ];
 
-  const downloadBitrateOptions = [
-    { value: 128, label: '128 kbps' },
-    { value: 192, label: '192 kbps' },
-    { value: 256, label: '256 kbps' },
-    { value: 320, label: '320 kbps' },
-  ];
+  const downloadBitrateOptions = [128, 192, 256, 320].map((kbps) => ({ value: String(kbps), label: `${kbps} kbps` }));
 
   const lossyFormats: DownloadFormat[] = ['mp3', 'aac', 'opus'];
-  const isLossyFormat = $derived(lossyFormats.includes(downloadFormat));
 
-  const downloadFormatLabel = $derived(
-    downloadFormatOptions.find((o) => o.value === downloadFormat)?.label ?? 'Original (no transcode)'
-  );
-  const downloadBitrateLabel = $derived(
-    downloadBitrateOptions.find((o) => o.value === downloadBitrate)?.label ?? '256 kbps'
-  );
-
-  onMount(async () => {
+  async function load(): Promise<void> {
     try {
       const [cache, info, keep] = await Promise.all([
         getCacheSettings(),
@@ -81,30 +61,15 @@
     } catch (e) {
       console.error('Failed to load cache settings:', e);
     }
-  });
-
-  function handleDownloadFormatChange(value: string | undefined): void {
-    if (!value) return;
-    setDownloadFormat(value as DownloadFormat);
   }
 
-  function handleDownloadBitrateChange(value: string | undefined): void {
-    if (!value) return;
-    setDownloadBitrate(parseInt(value, 10));
-  }
+  onMount(load);
 
-  function formatBytes(bytes: number): string {
-    if (bytes === 0) return '0 B';
-    const k = 1024;
-    const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return `${parseFloat((bytes / Math.pow(k, i)).toFixed(1))} ${sizes[i]}`;
-  }
-
-  function getCacheUsagePercent(): number {
-    if (!cacheSettings || cacheSettings.maxSizeBytes === 0) return 0;
-    return Math.min(100, (cacheSettings.currentSizeBytes / cacheSettings.maxSizeBytes) * 100);
-  }
+  const usagePercent = $derived(
+    cacheSettings && cacheSettings.maxSizeBytes > 0
+      ? Math.min(100, (cacheSettings.currentSizeBytes / cacheSettings.maxSizeBytes) * 100)
+      : 0
+  );
 
   async function handleKeepOfflineChange(enabled: boolean): Promise<void> {
     try {
@@ -119,12 +84,11 @@
 
   const keepOfflineDescription = $derived(
     keepOffline
-      ? `Downloads every track and keeps it in step with the server, on an unmetered network only. ${formatBytes(keepOffline.neededBytes)} still to download, ${formatBytes(keepOffline.freeBytes)} free. The cache limit does not apply.`
+      ? `Every track, on unmetered networks. ${formatBytes(keepOffline.neededBytes)} to download, ${formatBytes(keepOffline.freeBytes)} free.`
       : 'Loading...'
   );
 
-  function handleCacheSizeLimitChange(value: string | undefined): void {
-    if (!value) return;
+  function handleCacheSizeLimitChange(value: string): void {
     const newLimit = parseInt(value, 10);
     cacheSizeLimit = newLimit;
     setCacheSettings(newLimit).catch((e) => {
@@ -134,10 +98,6 @@
       });
     });
   }
-
-  const cacheSizeLimitLabel = $derived(
-    cacheSizeLimitOptions.find((o) => o.value === cacheSizeLimit)?.label ?? '5 GB'
-  );
 
   async function handleClearCache(): Promise<void> {
     isClearingCache = true;
@@ -157,34 +117,25 @@
   }
 </script>
 
-<Panel
-  title="Downloaded music cache"
-  description="Manage offline storage for downloaded tracks."
-  pad={false}
->
+<svelte:window onfocus={load} />
+
+<SettingsGroup title="Downloads">
   <SettingsRow
     label="Cache usage"
     description={cacheSettings ? `${cacheSettings.cachedTrackCount} tracks downloaded` : 'Loading...'}
   >
-    <span class="value">
-      {cacheSettings ? formatBytes(cacheSettings.currentSizeBytes) : '...'}
+    <span class="text-muted-foreground text-xs tabular-nums">
+      {cacheSettings ? formatBytes(cacheSettings.currentSizeBytes) : '…'}
       {#if cacheSettings && cacheSettings.maxSizeBytes > 0}
         / {formatBytes(cacheSettings.maxSizeBytes)}
       {/if}
     </span>
+    {#if cacheSettings && cacheSettings.maxSizeBytes > 0}
+      <Progress class="w-40" value={usagePercent} aria-label="Cache usage" />
+    {/if}
   </SettingsRow>
 
-  {#if cacheSettings && cacheSettings.maxSizeBytes > 0}
-    <div class="meter">
-      <Progress value={getCacheUsagePercent()} aria-label="Cache usage" />
-    </div>
-  {/if}
-
-  <SettingsRow
-    label="Keep whole library offline"
-    description={keepOfflineDescription}
-    controlId="keep-library-offline"
-  >
+  <SettingsRow label="Keep whole library offline" description={keepOfflineDescription} controlId="keep-library-offline">
     <Switch
       id="keep-library-offline"
       checked={keepOffline?.enabled ?? false}
@@ -193,77 +144,48 @@
     />
   </SettingsRow>
 
-  <SettingsRow
-    label="Maximum cache size"
-    description="Downloads are refused once the limit is reached. Not applied while the whole library is kept offline"
-    controlId="cache-limit"
-  >
-    <Select.Root type="single" value={String(cacheSizeLimit)} onValueChange={handleCacheSizeLimitChange}>
-      <Select.Trigger id="cache-limit">{cacheSizeLimitLabel}</Select.Trigger>
-      <Select.Content>
-        {#each cacheSizeLimitOptions as option}
-          <Select.Item value={String(option.value)}>{option.label}</Select.Item>
-        {/each}
-      </Select.Content>
-    </Select.Root>
+  <SettingsRow label="Maximum cache size" description="New downloads stop here, unless keeping the whole library" controlId="cache-limit">
+    <CompactSelect
+      id="cache-limit"
+      value={String(cacheSizeLimit)}
+      options={cacheSizeLimitOptions}
+      placeholder="5 GB"
+      onchange={handleCacheSizeLimitChange}
+    />
   </SettingsRow>
 
-  <SettingsRow
-    label="Download format"
-    description="Original keeps the exact source file; other formats transcode on the server to save space. Applies to new downloads only."
-    controlId="download-format"
-  >
-    <Select.Root type="single" value={downloadFormat} onValueChange={handleDownloadFormatChange}>
-      <Select.Trigger id="download-format">{downloadFormatLabel}</Select.Trigger>
-      <Select.Content>
-        {#each downloadFormatOptions as option}
-          <Select.Item value={option.value}>{option.label}</Select.Item>
-        {/each}
-      </Select.Content>
-    </Select.Root>
+  <SettingsRow label="Download format" description="The server transcodes all but Original; new downloads only" controlId="download-format">
+    <CompactSelect
+      id="download-format"
+      value={downloadFormat}
+      options={downloadFormatOptions}
+      onchange={(value) => setDownloadFormat(value as DownloadFormat)}
+    />
   </SettingsRow>
 
-  {#if isLossyFormat}
-    <SettingsRow
-      label="Download bitrate"
-      description="Target bitrate for lossy transcodes"
-      controlId="download-bitrate"
-    >
-      <Select.Root
-        type="single"
+  {#if lossyFormats.includes(downloadFormat)}
+    <SettingsRow label="Download bitrate" controlId="download-bitrate">
+      <CompactSelect
+        id="download-bitrate"
         value={String(downloadBitrate)}
-        onValueChange={handleDownloadBitrateChange}
-      >
-        <Select.Trigger id="download-bitrate">{downloadBitrateLabel}</Select.Trigger>
-        <Select.Content>
-          {#each downloadBitrateOptions as option}
-            <Select.Item value={String(option.value)}>{option.label}</Select.Item>
-          {/each}
-        </Select.Content>
-      </Select.Root>
+        options={downloadBitrateOptions}
+        placeholder="256 kbps"
+        onchange={(value) => setDownloadBitrate(parseInt(value, 10))}
+      />
     </SettingsRow>
   {/if}
 
   <SettingsRow label="Cache location">
-    <span class="path">{appInfo?.dataDir ?? '...'}</span>
+    <span class="text-muted-foreground font-mono text-xs break-all">{appInfo?.dataDir ?? '…'}</span>
   </SettingsRow>
 
-  <SettingsRow label="Clear cache" description="Remove all downloaded tracks to free up disk space">
+  <SettingsRow label="Clear cache" description="Removes all downloaded tracks">
     {#if showClearConfirm}
       <Button variant="destructive" size="sm" onclick={handleClearCache} disabled={isClearingCache}>
-        {#if isClearingCache}
-          <Spinner />
-        {:else}
-          <AlertTriangle size={14} />
-        {/if}
+        {#if isClearingCache}<Spinner size={14} />{/if}
         Confirm
       </Button>
-      <Button
-        variant="outline"
-        size="sm"
-        onclick={() => (showClearConfirm = false)}
-        disabled={isClearingCache}
-      >
+      <Button variant="outline" size="sm" onclick={() => (showClearConfirm = false)} disabled={isClearingCache}>
         Cancel
       </Button>
     {:else}
@@ -273,29 +195,8 @@
         onclick={() => (showClearConfirm = true)}
         disabled={!cacheSettings || cacheSettings.currentSizeBytes === 0}
       >
-        <Trash2 size={14} />
         Clear
       </Button>
     {/if}
   </SettingsRow>
-</Panel>
-
-<style>
-  .value {
-    color: var(--p11-text-secondary);
-    font-size: var(--font-size-sm);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .path {
-    max-width: 28rem;
-    color: var(--p11-text-muted);
-    font-family: monospace;
-    font-size: var(--font-size-xs);
-    word-break: break-all;
-  }
-
-  .meter {
-    padding: 0 var(--space-lg) var(--space-md);
-  }
-</style>
+</SettingsGroup>

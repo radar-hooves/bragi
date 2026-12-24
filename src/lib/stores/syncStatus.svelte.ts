@@ -14,7 +14,7 @@
  * `-completed` / `-failed` events, emitted from the one path every trigger
  * (manual command, scheduler) funnels through — so every trigger site reads
  * the same `getIsSyncing()`, and a completed sync (whoever started it)
- * refreshes the library store here, once.
+ * refreshes the main window's library store here, once.
  */
 
 import { getCachedAlbums, getCachedArtists, getLibraryTracks, getSettings } from '#lib/services/tauri.js';
@@ -72,9 +72,10 @@ export function handleSyncStarted(backend: string): void {
  * refreshes the library store from the now-current cache, so a scheduled
  * sync's result actually reaches the UI instead of sitting unseen in SQLite
  * until the user's next manual trigger. A coalesced no-op (`metrics.skipped`)
- * changes nothing and refreshes nothing.
+ * changes nothing and refreshes nothing. The Settings window shows no library,
+ * so it passes `reloadLibrary: false` and takes the status alone.
  */
-export async function handleSyncCompleted(backend: string, metrics: SyncMetrics): Promise<void> {
+export async function handleSyncCompleted(backend: string, metrics: SyncMetrics, reloadLibrary = true): Promise<void> {
   state.syncingBackends.delete(backend);
   state.lastMetrics = metrics;
   state.lastError = null;
@@ -83,17 +84,18 @@ export async function handleSyncCompleted(backend: string, metrics: SyncMetrics)
   if (metrics.skipped) return;
 
   try {
-    const [albums, artists, tracks, settings] = await Promise.all([
-      getCachedAlbums(),
-      getCachedArtists(),
-      getLibraryTracks(),
-      getSettings(),
-      backend === getActiveBackend() ? loadJellyfinPlaylists() : Promise.resolve(),
-    ]);
-    setAlbums(albums);
-    setArtists(artists);
-    setTracks(tracks);
-    state.lastSyncedAt = settings.lastLibrarySync;
+    if (reloadLibrary) {
+      const [albums, artists, tracks] = await Promise.all([
+        getCachedAlbums(),
+        getCachedArtists(),
+        getLibraryTracks(),
+        backend === getActiveBackend() ? loadJellyfinPlaylists() : Promise.resolve(),
+      ]);
+      setAlbums(albums);
+      setArtists(artists);
+      setTracks(tracks);
+    }
+    state.lastSyncedAt = (await getSettings()).lastLibrarySync;
   } catch (e) {
     console.error('Failed to refresh library after sync:', e);
   }

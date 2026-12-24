@@ -11,8 +11,8 @@
   import { Spinner } from '#lib/components/common/index.js';
   import { Input } from '@poodle64/ui/input';
   import { Button } from '@poodle64/ui/button';
-  import SettingsRow from '@poodle64/ui/settings-row';
-  import RowGroup from './RowGroup.svelte';
+  import { SettingsGroup } from '@poodle64/ui/settings-window';
+  import { SettingsRow } from '@poodle64/ui/settings-row';
   import Notice from './Notice.svelte';
   import ConnectionStatusRows from './ConnectionStatusRows.svelte';
 
@@ -57,7 +57,7 @@
   }
 </script>
 
-<RowGroup title="Scrobble service">
+<SettingsGroup title="Scrobble service">
   {#if getIsServiceConfigured()}
     <ConnectionStatusRows
       url={getScrobbleState().serviceStatus.serviceUrl}
@@ -75,12 +75,12 @@
     >
       <SettingsRow
         label="Service URL"
-        description="A ListenBrainz-compatible service: ListenBrainz, Maloja or your own scrobble server. For example https://api.listenbrainz.org"
+        description="ListenBrainz, Maloja or your own, e.g. https://api.listenbrainz.org"
         controlId="service-url"
       >
         <Input
           id="service-url"
-          class="w-72"
+          class="w-64"
           type="url"
           placeholder="https://music.example.com"
           value={getScrobbleState().form.url}
@@ -91,12 +91,12 @@
 
       <SettingsRow
         label="API token"
-        description="Your ListenBrainz user token, or your server's API key"
+        description="ListenBrainz user token or server API key"
         controlId="api-token"
       >
         <Input
           id="api-token"
-          class="w-72"
+          class="w-64"
           type="password"
           placeholder="Your API token"
           value={getScrobbleState().form.apiToken}
@@ -106,9 +106,9 @@
       </SettingsRow>
 
       <SettingsRow label="Connect">
-        <Button type="submit" disabled={isConnecting}>
+        <Button type="submit" size="sm" disabled={isConnecting}>
           {#if isConnecting}
-            <Spinner />
+            <Spinner size={14} />
             Connecting...
           {:else}
             Connect
@@ -121,4 +121,4 @@
       {/if}
     </form>
   {/if}
-</RowGroup>
+</SettingsGroup>

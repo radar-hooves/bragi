@@ -1,7 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import {
-    getUiState, requestSettingsCategory, clearSearch, setViewMode, setArtistViewMode, setGenreViewMode, setCurrentSection,
+    getUiState, clearSearch, setViewMode, setArtistViewMode, setGenreViewMode, setCurrentSection,
     toggleColumnBrowser,
     setAlbumsSort, setArtistsSort, setGenresSort, setArtistAlbumsSort, setTracksSort, setRecentlyAddedSort,
     getGridTileSize, setGridTileSize,
@@ -25,7 +25,7 @@
 
   import {
     getLibraryTracks, getCachedAlbums, getCachedArtists,
-    getJellyfinStatus, syncLibrary,
+    getJellyfinStatus, syncLibrary, openSettings,
   } from '#lib/services/tauri.js';
   import { createSearchSession } from '#lib/utils/searchSession.svelte.js';
   import type { RankedSearchResults } from '#lib/utils/searchRanking.js';
@@ -59,7 +59,7 @@
   const sectionTitles: Record<string, string> = {
     albums: 'Albums', artists: 'Artists', tracks: 'Songs', genres: 'Genres',
     recentlyAdded: 'Recently Added', recentlyPlayed: 'Recently Played',
-    queue: 'Download Queue', playlists: 'Playlists', settings: 'Settings',
+    queue: 'Download Queue', playlists: 'Playlists',
   };
   const currentSortOptions = $derived.by(() => {
     // Search results are always relevance-ranked (Apple Music/Spotify convention) — neither offers a sort control over a search result, so
@@ -168,9 +168,7 @@
     } catch { isNotConnected = true; setLibraryLoading(false); }
   }
   function goToSettings(): void {
-    requestSettingsCategory('library');
-    setCurrentSection('settings');
-    navigateTo({ section: 'settings', selectedArtistId: null, selectedAlbumId: null });
+    openSettings('library').catch((e) => console.error('Failed to open Settings:', e));
   }
   async function handleSearch(query: string, activate = false): Promise<void> {
     const results = await search.search(query);
@@ -348,7 +346,7 @@
       selectedArtist = id ? (lib.artists.find((a) => a.jellyfinId === id) ?? null) : null;
     };
     // The now-playing bar's own "Add to Playlist" (LcdPanel, mounted in the
-    // root layout, out of prop reach from this route's dialog state).
+    // player layout, out of prop reach from this route's dialog state).
     const onAddToPlaylist = (e: Event) => {
       handleAddToPlaylist((e as CustomEvent<Track[]>).detail);
     };

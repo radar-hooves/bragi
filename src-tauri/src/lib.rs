@@ -18,6 +18,7 @@ mod jellyfin;
 mod llm;
 mod media_keys;
 mod mediaserver;
+mod menus;
 mod models;
 mod network;
 mod notifications;
@@ -166,8 +167,8 @@ pub fn run() {
     let telemetry_db: telemetry_store::DbCell = Arc::new(std::sync::OnceLock::new());
 
     // Single instance first; a second launch raises the active window, and
-    // window-state saves and restores `main` alone (the MiniPlayer is built
-    // at its own size).
+    // window-state saves and restores `main` and the kit's Settings window
+    // (the MiniPlayer is built at its own size).
     let mut builder = desktop_shell::window::plugins_with(
         tauri::Builder::default(),
         window::show_active,
@@ -207,6 +208,7 @@ pub fn run() {
     }
 
     builder
+        .on_menu_event(|app, event| menus::handle_menu_event(app, event.id().as_ref()))
         .setup(move |app| {
             // `tauri_plugin_telemetry::init` (registered on the builder chain
             // above) already installed the whole subscriber, in its own setup
@@ -248,6 +250,18 @@ pub fn run() {
             // see `telemetry_store`'s module doc for why the store carries an
             // initially-empty cell rather than the database directly.
             let _ = telemetry_db.set(app.state::<AppState>().db.clone());
+
+            // Windows open in the chosen appearance; "system" follows the OS.
+            let stored = app
+                .state::<AppState>()
+                .db
+                .get_setting(db::settings::keys::THEME);
+            let theme = match stored.ok().flatten().as_deref() {
+                Some("light") => Some(tauri::Theme::Light),
+                Some("dark") => Some(tauri::Theme::Dark),
+                _ => None,
+            };
+            app.handle().set_theme(theme);
 
             // Wire up the deduplicated Jellyfin session-expiry notifier.
             // Built after manage() so it clones the managed AppState's shared
@@ -340,6 +354,10 @@ pub fn run() {
                     }
                 }
             });
+
+            if let Err(e) = menus::bar(app.handle()) {
+                tracing::error!("Failed to set the menu bar: {}", e);
+            }
 
             // Set up the system tray icon with playback controls. A missing
             // appindicator library on Linux panics rather than errors; the kit
@@ -641,6 +659,7 @@ pub fn run() {
                 commands::test_llm_connection,
                 commands::generate_ai_playlist,
                 commands::quit_app,
+                commands::open_settings,
                 commands::set_launch_on_login,
                 // Download commands
                 commands::download_track,
