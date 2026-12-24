@@ -342,8 +342,8 @@
       to right,
       var(--p11-accent) 0%,
       var(--p11-accent) var(--progress, 0%),
-      var(--p11-bg-hover) var(--progress, 0%),
-      var(--p11-bg-hover) 100%
+      var(--p11-slider-track) var(--progress, 0%),
+      var(--p11-slider-track) 100%
     );
     border-radius: 0;
     cursor: pointer;

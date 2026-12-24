@@ -115,6 +115,28 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
+/* Horizontal slider, filled to --progress. The native thumb is white, which is
+   lost on a light surface. */
+.range-slider {
+  height: 4px;
+  appearance: none;
+  background: linear-gradient(
+    to right,
+    var(--p11-accent) var(--progress),
+    var(--p11-slider-track) var(--progress)
+  );
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.range-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  background: var(--p11-text-secondary);
+  border-radius: var(--radius-full);
+}
+
 @layer base {
   * {
     /* No outline utility here: `outline-ring/50` compiles to outline-color only,

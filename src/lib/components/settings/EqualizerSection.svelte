@@ -491,7 +491,7 @@
   .eq-slider::-webkit-slider-runnable-track {
     width: 120px;
     height: 4px;
-    background: var(--p11-bg-elevated);
+    background: var(--p11-slider-track);
     border-radius: var(--radius-full);
   }
 

@@ -8,8 +8,8 @@
     itemLabel: string;
     /** Total duration in milliseconds */
     durationMs: number;
-    /** Total file size in bytes */
-    sizeBytes: number;
+    /** Total file size in bytes; absent or zero when unknown, and not shown */
+    sizeBytes?: number;
   }
 
   interface Props {
@@ -29,7 +29,6 @@
   }
 
   function formatBytes(bytes: number): string {
-    if (bytes === 0) return '0 B';
     const units = ['B', 'KB', 'MB', 'GB', 'TB'];
     const k = 1024;
     const i = Math.floor(Math.log(bytes) / Math.log(k));
@@ -46,8 +45,8 @@
     const parts = [
       `${data.itemCount} ${pluralise(data.itemCount, data.itemLabel)}`,
       formatTotalDuration(data.durationMs),
-      formatBytes(data.sizeBytes),
-    ];
+      data.sizeBytes ? formatBytes(data.sizeBytes) : null,
+    ].filter(Boolean);
     return parts.join(', ');
   });
 </script>

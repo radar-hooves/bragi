@@ -464,7 +464,6 @@
         itemCount: count,
         itemLabel: 'song',
         durationMs: totalMs,
-        sizeBytes: 0, // File size not available for Jellyfin playlist tracks
       };
     });
   });

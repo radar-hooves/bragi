@@ -90,7 +90,6 @@
       itemCount: trackCount,
       itemLabel: 'song',
       durationMs: totalMs,
-      sizeBytes: 0,
     };
   });
 </script>

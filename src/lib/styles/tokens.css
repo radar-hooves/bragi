@@ -40,12 +40,11 @@
   --p11-overlay-rgb: 255 255 255;
   --p11-shade-rgb: 0 0 0;
 
-  /* Genre tile ramp for a genre with too few covers to mosaic. Defined
-     here rather than in the component so no component carries a colour literal:
-     custom-property substitution is lazy, so --tile-hue is read from the tile
-     the token is used on, not from :root. */
-  --p11-tile-ramp-top: oklch(0.55 0.12 var(--tile-hue));
-  --p11-tile-ramp-bottom: oklch(0.34 0.09 var(--tile-hue));
+  /* Genre tile ramp for a genre with too few covers to mosaic, as lightness
+     and chroma: the tile supplies the hue where it writes oklch(). A whole
+     colour here would resolve var(--tile-hue) on :root, where it is unset. */
+  --p11-tile-ramp-top: 0.55 0.12;
+  --p11-tile-ramp-bottom: 0.34 0.09;
 
   /* Text sitting on artwork behind a dark scrim. Theme-independent: the scrim
      is dark in both themes, so these are declared once on :root. */
@@ -141,6 +140,10 @@
   --transition-normal: 200ms ease-out;
   --transition-slow: 320ms ease-out;
   --transition-spring: 300ms cubic-bezier(0.2, 0.9, 0.3, 1.0);
+
+  /* Unfilled slider track. Mixed from the ink so it shows on a light surface and
+     a dark one alike. */
+  --p11-slider-track: color-mix(in srgb, var(--p11-text-primary) 15%, transparent);
 
   /* Layout */
   --sidebar-width: 240px;

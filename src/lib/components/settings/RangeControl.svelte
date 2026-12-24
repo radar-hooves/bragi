@@ -22,6 +22,7 @@
   {step}
   {value}
   oninput={(e) => onchange(parseFloat(e.currentTarget.value))}
-  class="accent-primary w-40"
+  class="range-slider w-40"
+  style:--progress="{((value - min) / (max - min)) * 100}%"
 />
 <span class="text-muted-foreground min-w-14 text-right text-xs tabular-nums">{display}</span>

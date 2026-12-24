@@ -401,7 +401,7 @@
     width: 80px;
     height: 4px;
     appearance: none;
-    background: rgb(var(--p11-overlay-rgb) / 12%);
+    background: var(--p11-slider-track);
     border-radius: var(--radius-full);
     cursor: pointer;
     outline: none;

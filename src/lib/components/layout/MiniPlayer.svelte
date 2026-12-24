@@ -231,7 +231,8 @@
         <SkipForward size={15} fill="currentColor" />
       </button>
       <input
-        class="mini-seek"
+        class="mini-seek range-slider"
+        style:--progress="{getProgress()}%"
         type="range"
         min="0"
         max="100"
@@ -301,7 +302,7 @@
     justify-content: center;
     width: 100%;
     height: 100%;
-    color: var(--p11-text-muted);
+    color: var(--p11-text-secondary);
   }
 
   .mini-body {
@@ -361,7 +362,7 @@
     background: transparent;
     border: none;
     border-radius: var(--radius-full);
-    color: var(--p11-text-muted);
+    color: var(--p11-text-secondary);
     cursor: pointer;
     transition: color var(--transition-fast);
   }
@@ -413,10 +414,7 @@
   .mini-seek {
     flex: 1;
     min-width: 0;
-    height: 4px;
     margin-left: var(--space-xs);
-    accent-color: var(--p11-accent);
-    cursor: pointer;
   }
 
   .mini-seek:disabled {

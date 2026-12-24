@@ -481,7 +481,11 @@
     justify-content: center;
     width: 100%;
     height: 100%;
-    background: linear-gradient(145deg, var(--p11-tile-ramp-top), var(--p11-tile-ramp-bottom));
+    background: linear-gradient(
+      145deg,
+      oklch(var(--p11-tile-ramp-top) var(--tile-hue)),
+      oklch(var(--p11-tile-ramp-bottom) var(--tile-hue))
+    );
   }
 
   .flat-tile-glyph {

@@ -24,8 +24,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - With scrobbling off, a finished track is no longer sent to the scrobble service as a skip, and telemetry leaves out the ids that name what is playing. Listens queued while it was on are still sent.
 - After a session expires, Reconnect opens the sign-in form with the server address filled in.
 - The chosen option of System, Light and Dark is highlighted in both themes.
-- On macOS, a window no longer grows by the height of its title bar at each restart.
 - In the light theme, the artist page has no dark band across its header.
+- In the light theme, every slider shows its track and its handle.
+- Genres without cover art have a coloured tile again, and the full-screen player's "No lyrics" line can be read.
+- A playlist's footer leaves out a size it does not know, instead of showing 0 B.
 
 ## [2026.12.3] - 18/12/2026
 

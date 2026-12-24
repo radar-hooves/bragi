@@ -64,7 +64,6 @@
       itemCount: albums.length,
       itemLabel: 'album',
       durationMs: albums.reduce((sum, a) => sum + a.durationMs, 0),
-      sizeBytes: 0, // Albums don't track file size directly
     };
   });
 </script>

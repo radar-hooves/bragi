@@ -706,8 +706,10 @@
     text-shadow: 0 2px 26px rgb(var(--p11-shade-rgb) / 50%);
   }
 
+  /* Padded to where line 1 sits, clear of the column's fade mask. */
   .fsp-lyrics-note {
-    color: rgb(var(--p11-overlay-rgb) / 60%);
+    padding-top: 33vh;
+    color: var(--p11-text-on-media-muted);
     font-size: var(--font-size-md);
   }
 
