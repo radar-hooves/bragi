@@ -296,7 +296,7 @@ pub mod keys {
     /// Preferred download bitrate in kbps for lossy formats (128/192/256/320).
     pub const DOWNLOAD_BITRATE: &str = "download_bitrate";
 
-    /// Where play counts are sourced (auto | jellyfin | earworm). `auto` prefers
+    /// Where play counts are sourced: auto, jellyfin or the scrobble server. `auto` prefers
     /// Jellyfin and falls back to the scrobble server. Used by AI-playlist "most played"
     /// sorting.
     pub const PLAY_COUNT_SOURCE: &str = "play_count_source";

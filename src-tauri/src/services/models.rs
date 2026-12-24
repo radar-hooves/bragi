@@ -195,14 +195,6 @@ pub struct SyncStatus {
 
     /// Number of pending scrobbles in the queue.
     pub pending_count: u32,
-
-    /// Timestamp of last successful sync (Unix seconds).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub last_sync_at: Option<i64>,
-
-    /// Error message if last sync failed.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub last_error: Option<String>,
 }
 
 // ============================================================================

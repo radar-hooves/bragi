@@ -250,6 +250,18 @@ impl JellyfinClient {
         &self.http
     }
 
+    /// GET a URL whose path names what is being played or opened. Only the
+    /// traced client puts that path on an exported span.
+    pub(crate) fn get(&self, url: Url, traced: bool) -> reqwest_middleware::RequestBuilder {
+        if traced {
+            self.http.get(url)
+        } else {
+            ClientWithMiddleware::from(self.download_http.clone())
+                .get(url)
+                .timeout(REQUEST_TIMEOUT)
+        }
+    }
+
     /// Get the HTTP client for large/slow downloads (no total request timeout).
     pub fn download_http(&self) -> &reqwest::Client {
         &self.download_http

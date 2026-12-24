@@ -5,7 +5,7 @@
   "guid": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
   "name": "Bragi Scrobbler",
   "overview": "Send music play events to Bragi",
-  "owner": "paul",
+  "owner": "poodle64",
   "targetAbi": "12.2.0.0",
   "timestamp": "2026-02-12T10:00:00.0000000Z",
   "version": "1.0.0.0",

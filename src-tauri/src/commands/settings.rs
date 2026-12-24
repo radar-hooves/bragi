@@ -157,7 +157,7 @@ pub struct AppSettings {
     pub download_format: String,
     /// Preferred download bitrate in kbps for lossy formats (128/192/256/320).
     pub download_bitrate: u32,
-    /// Where play counts come from: `auto` | `jellyfin` | `earworm`.
+    /// Where play counts come from: `auto`, `jellyfin` or the scrobble server.
     pub play_count_source: String,
     // AI Playlists. API keys are stored in the keyring, never here.
     /// Whether the AI-playlist feature is enabled.

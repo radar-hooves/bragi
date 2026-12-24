@@ -52,8 +52,9 @@ use tauri_plugin_telemetry::TelemetryStore;
 /// HTTP client span and the process sampler) and beyond the plugin's own
 /// command-span target, which `init` adds automatically. A curated few
 /// command spans carry an argument that explains the work — a search query, a
-/// playlist's name or id, and, while scrobbling is on, an album or artist id —
-/// because the user's own listening history may reach the user's own stack; see
+/// new or edited playlist's name or id, and, while scrobbling is on, an album,
+/// artist or opened playlist id — because the user's own listening history may
+/// reach the user's own stack; see
 /// `tauri_plugin_telemetry`'s own `span` module doc for why a
 /// credential-bearing command carries none.
 const ALLOWED_TARGETS: &[&str] = &[audit::TARGET, commands::SCROBBLE_TARGET, audio::TARGET];

@@ -148,8 +148,6 @@ export interface SyncStatus {
   isConfigured: boolean;
   isOnline: boolean;
   pendingCount: number;
-  lastSyncAt?: number;
-  lastError?: string;
 }
 
 /** Data for scrobbling a track */

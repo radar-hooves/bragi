@@ -16,6 +16,7 @@
 //! against THIS instance's own library — nothing an import does is written
 //! back to any media server (read-only by construction).
 
+use crate::commands::scrobbling_enabled;
 use crate::error::{CommandError, CommandResult};
 use crate::jellyfin::{JellyfinClient, authenticate_by_name};
 use crate::models::{ImportPlaylistTrackInput, ImportedPlaylist, ImportedPlaylistDetail};
@@ -88,8 +89,10 @@ pub async fn import_playlist_from_jellyfin_link(
     let client = JellyfinClient::from_credentials(&credentials)
         .map_err(|e| format!("Invalid Jellyfin server address: {}", e))?;
 
+    // Ids of what is opened are exported only while scrobbling is on.
+    let traced = scrobbling_enabled(&state.db);
     let (name, item_type) = client
-        .get_item_summary(&item_id)
+        .get_item_summary(&item_id, traced)
         .await
         .map_err(|e| format!("Couldn't fetch that item: {}", e))?;
 
@@ -98,7 +101,7 @@ pub async fn import_playlist_from_jellyfin_link(
     }
 
     let detail = client
-        .get_playlist_tracks(&item_id)
+        .get_playlist_tracks(&item_id, traced)
         .await
         .map_err(|e| format!("Couldn't fetch the playlist: {}", e))?;
 

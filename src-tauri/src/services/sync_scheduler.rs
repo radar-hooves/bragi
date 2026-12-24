@@ -664,7 +664,7 @@ async fn warm_playlist_cache(client: MediaClient, db: Arc<Database>, source: Ser
             let db = db.clone();
             let warmed = warmed_counter.clone();
             async move {
-                match client.get_playlist_tracks(&id).await {
+                match client.get_playlist_tracks(&id, true).await {
                     Ok(detail) => match db.replace_playlist_tracks(&id, &detail.tracks, source) {
                         Ok(()) => {
                             warmed.fetch_add(1, Ordering::Relaxed);

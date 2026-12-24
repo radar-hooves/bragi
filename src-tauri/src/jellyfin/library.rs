@@ -376,16 +376,14 @@ impl JellyfinClient {
         // Short per-request timeout: lyrics are best-effort and must not hang
         // (or keep adding load to a busy server) — fail fast and let the
         // frontend retry in the background without touching playback.
-        let timeout = std::time::Duration::from_secs(8);
-        // The traced client's span carries the path, which names the track.
-        let response = if traced {
-            let request = self.http().get(url).timeout(timeout);
-            request.send().await.map_err(|e| e.to_string())
-        } else {
-            let request = self.download_http().get(url).timeout(timeout);
-            request.send().await.map_err(|e| e.to_string())
-        }
-        .map_err(|e| AppError::Network(format!("Failed to fetch lyrics: {e}")))?;
+        let response = self
+            .get(url, traced)
+            .timeout(std::time::Duration::from_secs(8))
+            .send()
+            .await
+            .map_err(|e| {
+                AppError::Network(format!("Failed to fetch lyrics: {}", e.without_url()))
+            })?;
 
         // "No lyrics" is a clean, expected outcome — not an error.
         if response.status() == reqwest::StatusCode::NOT_FOUND {
@@ -722,10 +720,14 @@ impl JellyfinClient {
     /// checks `item_type == "Playlist"` and surfaces a clear error otherwise.
     /// Every other playlist-reading path already has the name from context
     /// (see `get_playlist_tracks`'s doc comment) and skips this round-trip.
-    pub async fn get_item_summary(&self, item_id: &str) -> Result<(String, String), AppError> {
+    pub async fn get_item_summary(
+        &self,
+        item_id: &str,
+        traced: bool,
+    ) -> Result<(String, String), AppError> {
         let url = self.endpoint(&format!("/Users/{}/Items/{}", self.user_id(), item_id));
 
-        let item: JellyfinItem = self.send_json(self.http().get(url), "fetch item").await?;
+        let item: JellyfinItem = self.send_json(self.get(url, traced), "fetch item").await?;
 
         Ok((item.name, item.item_type))
     }
@@ -740,13 +742,14 @@ impl JellyfinClient {
     pub async fn get_playlist_tracks(
         &self,
         playlist_id: &str,
+        traced: bool,
     ) -> Result<crate::models::JellyfinPlaylistDetail, AppError> {
         // Fetch the playlist items directly — no metadata round-trip needed.
         let items_url = self.endpoint(&format!("/Playlists/{}/Items", playlist_id));
 
         let items_response: PlaylistItemsResponse = self
             .send_json(
-                self.http().get(items_url).query(&[
+                self.get(items_url, traced).query(&[
                     ("UserId", self.user_id()),
                     // RunTimeTicks (duration) and AlbumArtists (artist fallback) are
                     // consumed by playlist_item_to_track. AlbumId/Album/AlbumArtist come back
@@ -994,9 +997,9 @@ mod tests {
         }
     }
 
-    /// Only the traced client puts the track's id on an exported span.
+    /// Only the traced client puts an item's id on an exported span.
     #[tokio::test]
-    async fn untraced_lyrics_open_no_client_span() {
+    async fn untraced_reads_open_no_client_span() {
         use std::sync::{Arc, Mutex};
         use tokio::io::{AsyncReadExt, AsyncWriteExt};
         use tracing_subscriber::layer::{Context, Layer, SubscriberExt};
@@ -1018,7 +1021,7 @@ mod tests {
             tracing_subscriber::registry().with(Targets(seen.clone())),
         );
 
-        for traced in [true, false] {
+        for (read, traced) in (0..3).flat_map(|read| [(read, true), (read, false)]) {
             let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
             let address = listener.local_addr().unwrap();
             let server = tokio::spawn(async move {
@@ -1042,7 +1045,11 @@ mod tests {
             .unwrap();
             seen.lock().unwrap().clear();
 
-            assert!(client.get_lyrics("abc", traced).await.unwrap().is_none());
+            match read {
+                0 => assert!(client.get_lyrics("abc", traced).await.unwrap().is_none()),
+                1 => assert!(client.get_playlist_tracks("abc", traced).await.is_err()),
+                _ => assert!(client.get_item_summary("abc", traced).await.is_err()),
+            }
 
             assert!(
                 server

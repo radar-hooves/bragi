@@ -134,12 +134,17 @@ pub(crate) fn handle_mpv_event<F>(
             playlist_entry_id,
             file_error,
         } => {
-            tracing::warn!(target: super::TARGET,
-                "mpv end-file: reason={}, playlist_entry_id={:?}, error={:?}",
-                reason,
-                playlist_entry_id,
-                file_error
+            let ended = format!(
+                "mpv end-file: reason={reason}, playlist_entry_id={playlist_entry_id:?}, error={file_error:?}"
             );
+            // A track ending normally is routine; anything else is a warning.
+            if matches!(reason.as_str(), "eof" | "stop" | "quit" | "redirect")
+                && file_error.is_none()
+            {
+                tracing::info!(target: super::TARGET, "{ended}");
+            } else {
+                tracing::warn!(target: super::TARGET, "{ended}");
+            }
             if reason == "eof" {
                 // A track finished NATURALLY. This event is the single source
                 // of listen credits: it carries the playlist entry id, so the

@@ -36,7 +36,7 @@ interface CachedTrackStats {
 
 const EMPTY: TrackMeta = { playCount: 0, skipCount: 0, lastPlayedMs: 0 };
 
-// Scrobble-server stats keyed by MBID (populated via loadEarwormStats)
+// Scrobble-server stats keyed by MBID
 let earwormStats = $state<Map<string, CachedTrackStats>>(new Map());
 
 // Server-side play counts keyed by server (Jellyfin) id, from the media server
@@ -119,7 +119,7 @@ export async function loadEarwormStats(): Promise<void> {
 /**
  * Load server-side play counts from the active media server's cache (populated
  * during library sync). Keyed by server (Jellyfin) id. Read-only; safe to call
- * alongside loadEarwormStats.
+ * alongside the scrobble-server stats load.
  */
 export async function loadServerPlayCounts(): Promise<void> {
   try {

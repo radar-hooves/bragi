@@ -939,8 +939,6 @@ pub async fn get_sync_status(state: tauri::State<'_, AppState>) -> CommandResult
         is_configured,
         is_online,
         pending_count,
-        last_sync_at: None,
-        last_error: None,
     })
 }
 

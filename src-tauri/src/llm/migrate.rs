@@ -59,7 +59,7 @@ mod tests {
     fn a_claudette_setup_keeps_its_endpoint_and_model() {
         let db = Database::open_in_memory().unwrap();
         db.set_setting(keys::LLM_PROVIDER, "claudette").unwrap();
-        db.set_setting(keys::LLM_BASE_URL, "http://claudette.lan:8420")
+        db.set_setting(keys::LLM_BASE_URL, "http://claudette.example.com:8420")
             .unwrap();
         db.set_setting(keys::LLM_MODEL, "claude-opus-4").unwrap();
 
@@ -69,7 +69,7 @@ mod tests {
         assert_eq!(setting(&db, keys::LLM_PROVIDER).as_deref(), Some("openai"));
         assert_eq!(
             setting(&db, keys::LLM_BASE_URL).as_deref(),
-            Some("http://claudette.lan:8420")
+            Some("http://claudette.example.com:8420")
         );
         assert_eq!(
             setting(&db, keys::LLM_MODEL).as_deref(),

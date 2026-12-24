@@ -3,6 +3,7 @@
 //! Handles CRUD operations for playlists stored in Jellyfin.
 //! Changes sync bidirectionally so other Jellyfin apps see updates.
 
+use crate::commands::scrobbling_enabled;
 use crate::error::{CommandError, CommandResult};
 use crate::mediaserver::ServerKind;
 use crate::models::{JellyfinPlaylist, JellyfinPlaylistDetail};
@@ -72,13 +73,16 @@ pub async fn get_jellyfin_playlist(
     state: tauri::State<'_, AppState>,
     playlist_id: String,
 ) -> CommandResult<JellyfinPlaylistDetail> {
+    // Playing reads through here too, so the id is exported only while
+    // scrobbling is on.
+    let traced = scrobbling_enabled(&state.db);
     tauri_plugin_telemetry::traced_with_span(
         tracing::info_span!(
             target: tauri_plugin_telemetry::COMMAND_SPAN_TARGET,
             "ipc_command",
             command = "get_jellyfin_playlist",
             outcome = tracing::field::Empty,
-            %playlist_id,
+            playlist_id = traced.then_some(playlist_id.as_str()),
         ),
         async move {
             tracing::info!("Getting Jellyfin playlist: {}", playlist_id);
@@ -89,7 +93,7 @@ pub async fn get_jellyfin_playlist(
             let client = state.get_media().await?;
 
             let playlist = client
-                .get_playlist_tracks(&playlist_id)
+                .get_playlist_tracks(&playlist_id, traced)
                 .await
                 .map_err(|e| format!("Failed to get playlist: {}", e))?;
 
@@ -281,7 +285,7 @@ pub async fn add_tracks_to_jellyfin_playlist(
 
             // Return updated playlist
             let playlist = client
-                .get_playlist_tracks(&playlist_id)
+                .get_playlist_tracks(&playlist_id, true)
                 .await
                 .map_err(|e| format!("Failed to get updated playlist: {}", e))?;
 
@@ -325,7 +329,7 @@ pub async fn remove_tracks_from_jellyfin_playlist(
 
     // Return updated playlist
     let playlist = client
-        .get_playlist_tracks(&playlist_id)
+        .get_playlist_tracks(&playlist_id, true)
         .await
         .map_err(|e| format!("Failed to get updated playlist: {}", e))?;
 
@@ -364,7 +368,7 @@ pub async fn move_jellyfin_playlist_item(
 
     // Return updated playlist
     let playlist = client
-        .get_playlist_tracks(&playlist_id)
+        .get_playlist_tracks(&playlist_id, true)
         .await
         .map_err(|e| format!("Failed to get updated playlist: {}", e))?;
 

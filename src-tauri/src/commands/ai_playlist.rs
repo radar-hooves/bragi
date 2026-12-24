@@ -165,7 +165,7 @@ struct PlaylistResponse {
 }
 
 /// Order the pool by play counts from the user's configured source (`auto` =
-/// Jellyfin then the scrobble server; `jellyfin`/`earworm` pin one), or shuffle for `none`.
+/// Jellyfin then the scrobble server; naming either pins it), or shuffle for `none`.
 /// Jellyfin counts are fetched on-demand; any failure degrades gracefully.
 async fn order_pool_by_play_counts(
     state: &tauri::State<'_, AppState>,
@@ -184,7 +184,7 @@ async fn order_pool_by_play_counts(
         .flatten()
         .unwrap_or_else(|| "auto".to_string());
 
-    // Scrobble-server stats: a cheap local query; used for the earworm/auto tiers and
+    // Scrobble-server stats: a cheap local query; used when it is pinned or under `auto`, and
     // for recency ordering regardless of source.
     let earworm = state.db.get_all_track_stats()?;
 
