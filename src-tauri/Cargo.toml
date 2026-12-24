@@ -27,9 +27,8 @@ serde_json = "1"
 thiserror = "2"
 tokio = { version = "1", features = ["full"] }
 tracing = "0.1"
-# The one telemetry call: stderr for the developer, allow-listed
-# OTLP/HTTP to your telemetry endpoint for what the audit target emits. Consumed from
-# the app-factory kit.
+# The one telemetry call: stderr for the developer, and allow-listed
+# OTLP/HTTP to your telemetry endpoint. Consumed from the app-factory kit.
 telemetry = { git = "https://github.com/radar-hooves/app-factory", tag = "v2026.12.45" }
 # The Tauri 2 wiring for the crate above: init off the async runtime, the
 # Guard dropped on RunEvent::Exit, allow-listed command spans with no argument
@@ -37,9 +36,9 @@ telemetry = { git = "https://github.com/radar-hooves/app-factory", tag = "v2026.
 # `.plugin(...)` call in `lib.rs` in place of bragi's own former
 # `command_span.rs` and `commands/telemetry.rs`.
 tauri-plugin-telemetry = { git = "https://github.com/radar-hooves/app-factory", tag = "v2026.12.45" }
-# The household shell: menu bar and tray menu, Settings window, main-window
-# management, macOS traffic lights and `guard_tray`, which keeps a missing
-# appindicator library from killing the app at launch.
+# The shared desktop shell: menu bar and tray menu, Settings window,
+# main-window management, macOS traffic lights and `guard_tray`, which keeps a
+# missing appindicator library from killing the app at launch.
 desktop-shell = { git = "https://github.com/radar-hooves/app-factory", tag = "v2026.12.45" }
 # Names the client type `telemetry::http_client()` hands back, so the shared
 # traceparent-carrying client can be stored in bragi's own clients.
