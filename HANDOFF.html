@@ -134,21 +134,18 @@ No scripts, no external loads, no secret values, no names of anyone outside the 
 
 <section class="threads" aria-labelledby="threads">
 <h2 id="threads">Threads</h2>
-<details class="thread" data-id="bragi-two-windows" data-untracked="open on branch foreman/wt-1c8e2f31, not merged" open>
-<summary><h3>Settings window and Mac menu bar</h3><p class="state">Built on branch foreman/wt-1c8e2f31 and proven in the real app behind a locked screen; not merged.</p></summary>
-<p class="next" data-id="bragi-merge-two-windows" data-untracked="waits on whoever merges the branch">Merge the branch once its CI is green on the final commit.</p>
+<details class="thread" data-id="bragi-two-windows" data-untracked="two checks need a screen that is on" open>
+<summary><h3>Settings window and Mac menu bar</h3><p class="state">On main, in no release yet. What is left needs a screen that is on.</p></summary>
+<p class="next" data-id="bragi-real-keypress" data-untracked="needs an unlocked screen">With the screen unlocked, press ⌘F, ⌘B, ⌘U, ⌘L, ⇧⌘M and the zoom keys once each: every one acts once.</p>
 <ul class="items">
-<li data-id="bragi-real-keypress" data-untracked="needs an unlocked screen">With the screen unlocked, press ⌘F, ⌘B, ⌘U, ⌘L, ⇧⌘M and the zoom keys once each: every one acts once.</li>
-<li data-id="bragi-window-position" data-untracked="seen only behind a locked screen with several displays">After a restart a window keeps its size but not its position; the player did this before the change too.</li>
-<li data-id="bragi-skip-when-scrobbling-off" data-untracked="older than this work; needs a decision on behaviour">With scrobbling off, a finished track is still sent to the scrobble service as a skip (src/lib/services/events.ts, the else branch after shouldScrobble).</li>
-<li data-id="bragi-reconnect-form" data-untracked="older than this work; needs a decision on behaviour">After a session expires, Reconnect opens Settings on Library, which shows Connected and no sign-in form until Disconnect is pressed.</li>
+<li data-id="bragi-window-position" data-untracked="a need on the shared desktop-shell kit">Started while every display is asleep, Bragi opens its windows centred at their saved size, then saves that position over the good one. macOS lists no active display then, and the window-state plugin restores a position only onto a listed one. The fix belongs in the desktop-shell kit's window::setup. A start with a display awake is unmeasured.</li>
 </ul>
 </details>
-<details class="thread" data-id="bragi-windows-installer" data-track="radar-hooves/app-factory#208" open>
-<summary><h3>Windows installer</h3><p class="state">Atlas builds the Windows 11 x64 installer with bundled mpv.</p></summary>
-<p class="next" data-id="bragi-mpv-source" data-track="radar-hooves/app-factory#208">Before publishing the installer, make the exact corresponding source and build scripts for the shipped mpv and linked components accessible alongside the download.</p>
+<details class="thread" data-id="bragi-windows-installer" data-untracked="its tracking issue is closed" open>
+<summary><h3>Windows installer</h3><p class="state">Published since 2026.12.2 with mpv inside.</p></summary>
+<p class="next" data-id="bragi-mpv-source" data-untracked="its tracking issue is closed">Put the exact corresponding source and build scripts for the shipped mpv and its linked components beside the download: the releases carry only the binary and its licence texts.</p>
 <ul class="items">
-<li data-id="bragi-windows-playback-proof" data-track="radar-hooves/app-factory#208">On Windows 11 x64, play a local file and a remote track, verify the keyboard pauses playback, and confirm mpv exits with Bragi.</li>
+<li data-id="bragi-windows-playback-proof" data-untracked="needs a Windows 11 x64 machine">On Windows 11 x64, play a local file and a remote track, verify the keyboard pauses playback, and confirm mpv exits with Bragi.</li>
 </ul>
 </details>
 </section>

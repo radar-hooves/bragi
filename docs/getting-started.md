@@ -45,8 +45,8 @@ play is queued on your machine and retried until the service accepts it;
 
 ## 4. Updates
 
-On macOS, Bragi checks for a new version when it starts and every six hours, and
-offers it in a notification. **Check now** in **Settings > General** checks again. An update installs and restarts Bragi when you say so.
+On macOS and Windows, Bragi checks for a new version when it starts and every six
+hours, and offers it in a notification. **Check now** in **Settings > General** checks again. An update installs and restarts Bragi when you say so.
 
 On Linux, install each new `.deb` or `.rpm` from the
 [releases page](https://github.com/radar-hooves/bragi/releases), or update the Nix

@@ -2,7 +2,7 @@
 
 Symptom: a track that _is_ MusicBrainz-tagged in its file won't scrobble from Bragi; the queue payload shows `trackMbid: null`.
 
-**Root cause is almost always stale Jellyfin metadata, not an untagged file.** Jellyfin reads track MBIDs from embedded file tags on scan. An item scanned before the file carried a MusicBrainz **recording** id has only `ProviderIds.MusicBrainzTrack` (the release-track id), never `MusicBrainzRecording`. Bragi keys on `MusicBrainzRecording` (P09), so it reads null; recently-rescanned items have both.
+**Root cause is almost always stale Jellyfin metadata, not an untagged file.** Jellyfin reads track MBIDs from embedded file tags on scan. An item scanned before the file carried a MusicBrainz **recording** id has only `ProviderIds.MusicBrainzTrack` (the release-track id), never `MusicBrainzRecording`. Bragi keys on `MusicBrainzRecording`, so it reads null; recently-rescanned items have both.
 
 Diagnose:
 

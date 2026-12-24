@@ -11,7 +11,7 @@ Desktop music application. Offline-first music player interfacing with self-host
 
 ## Pitfalls
 
-- The `@poodle64/*` deps (`design-tokens`, `ui`) are public on npmjs — no `.npmrc`, no token, in `pnpm install`, CI or the hermetic Nix build. After a version bump, refresh the `pnpmDeps` hash in `flake.nix`. Re-introducing `file:` tarballs would silently freeze this app's design language
+- The `@poodle64/*` deps (`design-tokens`, `ui`) are public on npmjs — no registry line in `.npmrc`, no token, in `pnpm install`, CI or the hermetic Nix build. After a version bump, refresh the `pnpmDeps` hash in `flake.nix`. Re-introducing `file:` tarballs would silently freeze this app's design language
 - CSP `style-src 'unsafe-inline'` in `tauri.conf.json` is required for Svelte scoped styles. Do not remove
 - Telemetry: a request URL is stripped with `.without_url()` before it reaches `telemetry::report_error_with_cause`, everywhere a Jellyfin/Subsonic call can carry a query-string auth token — the one shape `report_error_with_cause` itself does not sanitise for you. A credential-bearing command (login, connect, keyring) carries name/outcome only (`traced`, never `traced_with_span`). Outbound API calls go through `src-tauri/src/http.rs`, never a bare `reqwest::Client`; the exceptions are deliberate — the streaming and download clients (`build_download_client`, Subsonic's `download_http`, `proxy.rs`) carry no total timeout, so never route a transcode onto the traced client
 - Anything driving a Tailwind colour _utility_ (`bg-primary`, `ring-ring`) must override `--ds-color-*`, not the bare shadcn name: `@poodle64/design-tokens` registers `--color-primary: var(--ds-color-primary)`, so setting `--primary` alone leaves every `@poodle64/ui` primitive on the static palette in `src/app.css`
@@ -22,7 +22,7 @@ Desktop music application. Offline-first music player interfacing with self-host
 
 Bragi is a Tauri v2 desktop app with Rust IPC, not a REST API:
 
-- Frontend calls go through Tauri `invoke()` IPC in `src/lib/services/tauri.ts`, so there is no OpenAPI client.
+- Frontend calls go through Tauri `invoke()` IPC, in `src/lib/services/tauri.ts` and the stores, so there is no OpenAPI client.
 - Settings are key-value pairs saved via Tauri IPC, not HTML form submissions, so there is no form library.
 - The sidebar is custom, with music-player navigation (library views, queue, playlists), not the stock shadcn Sidebar.
 - The player shell is one route, a persistent transport bar and a three-column filter surface, built on the shared tokens and primitives rather than a web app shell.
