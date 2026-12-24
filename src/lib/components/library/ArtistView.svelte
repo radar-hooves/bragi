@@ -354,8 +354,8 @@
     inset: 0;
     background: linear-gradient(
       to bottom,
-      rgb(var(--p11-bg-primary-rgb, 18, 18, 18), 0.2) 0%,
-      rgb(var(--p11-bg-primary-rgb, 18, 18, 18), 0.6) 70%,
+      color-mix(in srgb, var(--p11-bg-primary) 20%, transparent) 0%,
+      color-mix(in srgb, var(--p11-bg-primary) 60%, transparent) 70%,
       var(--p11-bg-primary) 100%
     );
   }

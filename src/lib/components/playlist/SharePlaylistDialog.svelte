@@ -105,7 +105,7 @@
     border: 1px solid var(--p11-border);
     border-radius: var(--p11-radius-md);
     color: var(--p11-text-primary);
-    font-family: var(--font-family-mono, monospace);
+    font-family: monospace;
     font-size: var(--font-size-xs);
     line-height: 1.4;
     resize: none;

@@ -229,7 +229,7 @@
 
 <style>
   .clear-btn {
-    padding: var(--space-2xs) var(--space-sm);
+    padding: var(--space-xs) var(--space-sm);
     background: transparent;
     border: none;
     border-radius: var(--p11-radius-sm);

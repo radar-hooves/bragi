@@ -416,7 +416,7 @@
        blurring the layer at the moment the user opens it. */
     opacity: 0;
     pointer-events: none;
-    transition: opacity var(--transition-medium, 200ms) ease;
+    transition: opacity var(--transition-normal);
   }
 
   .fsp.open {
@@ -690,8 +690,8 @@
     color: rgb(var(--p11-overlay-rgb) / 38%);
     transform-origin: left center;
     transition:
-      color var(--transition-medium, 200ms) ease,
-      transform var(--transition-medium, 200ms) ease;
+      color var(--transition-normal),
+      transform var(--transition-normal);
   }
 
   .fsp-line.passed {

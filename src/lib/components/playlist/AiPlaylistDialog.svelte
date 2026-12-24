@@ -217,7 +217,7 @@
     padding: 4px var(--space-sm);
     background-color: var(--p11-bg-elevated);
     border: 1px solid var(--p11-border);
-    border-radius: var(--p11-radius-full);
+    border-radius: var(--radius-full);
     color: var(--p11-text-secondary);
     font-size: var(--font-size-xs);
     cursor: pointer;

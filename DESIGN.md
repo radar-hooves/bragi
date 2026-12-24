@@ -9,7 +9,7 @@ Bragi is an ordinary consumer of the public `@poodle64/design-tokens` and `@pood
 
 ## Colour
 
-The app's Appearance setting (System, Light or Dark) sets the native theme and every window follows it. The dark surface ladder is anchored at `oklch(0.200 0 0)` with the Bragi Blue accent at `oklch(0.647 0.152 257.2)`. The hover/subtle `--accent` token points at the `--p11-accent-bg` translucent-blue tint rather than the package's neutral default, which keeps the blue-glow hover treatment. It is the one deviation from the package's alias mapping, made by redeclaring `--accent` after importing `@poodle64/ui/styles.css`.
+The app's Appearance setting (System, Light or Dark) sets the native theme and every window follows it. The dark surface ladder is anchored at `oklch(0.200 0 0)` with the Bragi Blue accent at `oklch(0.647 0.152 257.2)`; `surface-3`, which carries the chosen segment and the popovers, is the lightest step in each theme. The hover/subtle `--accent` token points at the `--p11-accent-bg` translucent-blue tint rather than the package's neutral default, which keeps the blue-glow hover treatment. It is the one deviation from the package's alias mapping, made by redeclaring `--accent` after importing `@poodle64/ui/styles.css`.
 
 ## Windows
 

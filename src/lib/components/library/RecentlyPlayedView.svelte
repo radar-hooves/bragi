@@ -230,7 +230,7 @@
   }
 
   .confirm-dialog {
-    background-color: var(--p11-surface);
+    background-color: var(--p11-bg-surface);
     border: 1px solid rgb(var(--p11-overlay-rgb) / 10%);
     border-radius: var(--p11-radius-lg);
     padding: var(--space-xl);
@@ -269,7 +269,7 @@
 
   .confirm-btn.cancel {
     background: rgb(var(--p11-overlay-rgb) / 8%);
-    border: 1px solid rgb(var(--p11-overlay-rgb) / 10%);
+    border: 1px solid var(--p11-border);
     color: var(--p11-text-primary);
   }
 

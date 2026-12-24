@@ -301,7 +301,7 @@
     justify-content: center;
     width: 100%;
     height: 100%;
-    color: var(--p11-text-tertiary);
+    color: var(--p11-text-muted);
   }
 
   .mini-body {
@@ -361,7 +361,7 @@
     background: transparent;
     border: none;
     border-radius: var(--radius-full);
-    color: var(--p11-text-tertiary);
+    color: var(--p11-text-muted);
     cursor: pointer;
     transition: color var(--transition-fast);
   }

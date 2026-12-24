@@ -391,7 +391,7 @@
     text-transform: uppercase;
     letter-spacing: 0.05em;
     border-bottom: 1px solid var(--p11-border);
-    background-color: var(--p11-bg);
+    background-color: var(--p11-bg-primary);
     flex-shrink: 0;
   }
 

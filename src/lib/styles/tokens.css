@@ -22,20 +22,14 @@
   --p11-border-subtle: oklch(0.252 0.000 0);
   --p11-border-focus: oklch(0.647 0.152 257.2);
   --p11-success: oklch(0.679 0.124 149.9);
-  --p11-success-bg: rgb(90 173 110 / 10%);
-  --p11-success-bg-strong: rgb(90 173 110 / 20%);
   --p11-warning: oklch(0.782 0.171 67.2);
   --p11-warning-bg: rgb(255 159 10 / 10%);
-  --p11-warning-bg-strong: rgb(255 159 10 / 20%);
   --p11-error: oklch(0.663 0.224 28.3);
   --p11-error-bg: rgb(255 69 58 / 10%);
-  --p11-error-bg-strong: rgb(255 69 58 / 20%);
   --p11-error-hover: oklch(0.707 0.185 25.9);
   --p11-accent-bg: rgb(77 142 233 / 10%);
   --p11-selection: rgb(77 142 233 / 18%);
   --p11-now-playing: rgb(77 142 233 / 8%);
-  --p11-scrollbar: rgb(255 255 255 / 20%);
-  --p11-scrollbar-hover: rgb(255 255 255 / 30%);
 
   /* Channels for surface overlays and shades, so no component carries a raw
      colour literal (stylelint blocks new ones). Consumed as
@@ -62,7 +56,6 @@
   --p11-shadow-sm: 0 1px 3px rgb(0 0 0 / 40%);
   --p11-shadow-md: 0 4px 12px rgb(0 0 0 / 50%);
   --p11-shadow-lg: 0 8px 24px rgb(0 0 0 / 60%);
-  --p11-shadow-glow: 0 0 20px rgb(77 142 233 / 15%);
   --p11-shadow-card: 0 2px 8px rgb(0 0 0 / 30%);
   --p11-shadow-card-hover: 0 8px 24px rgb(0 0 0 / 50%);
 }
@@ -83,26 +76,19 @@
   --p11-border-subtle: oklch(0.931 0.000 0);
   --p11-border-focus: oklch(0.522 0.177 255.8);
   --p11-success: oklch(0.627 0.170 149.2);
-  --p11-success-bg: rgb(22 163 74 / 10%);
-  --p11-success-bg-strong: rgb(22 163 74 / 15%);
   --p11-warning: oklch(0.666 0.157 58.3);
   --p11-warning-bg: rgb(217 119 6 / 10%);
-  --p11-warning-bg-strong: rgb(217 119 6 / 15%);
   --p11-error: oklch(0.577 0.215 27.3);
   --p11-error-bg: rgb(220 38 38 / 10%);
-  --p11-error-bg-strong: rgb(220 38 38 / 15%);
   --p11-error-hover: oklch(0.505 0.190 27.5);
   --p11-accent-bg: rgb(0 102 204 / 10%);
   --p11-selection: rgb(0 102 204 / 20%);
   --p11-now-playing: rgb(0 102 204 / 8%);
-  --p11-scrollbar: rgb(0 0 0 / 20%);
-  --p11-scrollbar-hover: rgb(0 0 0 / 30%);
 
   /* Shadows (light theme - softer, more natural) */
   --p11-shadow-sm: 0 1px 2px rgb(0 0 0 / 4%);
   --p11-shadow-md: 0 4px 12px rgb(0 0 0 / 8%);
   --p11-shadow-lg: 0 8px 24px rgb(0 0 0 / 12%);
-  --p11-shadow-glow: 0 0 20px rgb(0 102 204 / 15%);
   --p11-shadow-card: 0 1px 3px rgb(0 0 0 / 6%);
   --p11-shadow-card-hover: 0 4px 16px rgb(0 0 0 / 10%);
 }
@@ -159,10 +145,9 @@
   /* Layout */
   --sidebar-width: 240px;
   --sidebar-collapsed-width: 64px;
-  --player-bar-height: 80px;
 
   /* The native title bar macOS draws with a unified toolbar, so AppKit
-     centres the traffic lights in the top bar (traffic_lights.rs). */
+     centres the traffic lights in the top bar (desktop_shell::traffic_lights). */
   --header-height: 52px;
 
   /* Grid tile size (user-adjustable via settings, range: 120px-280px) */
@@ -172,11 +157,8 @@
   --list-artwork-size: 44px;
 
   /* Z-index layers */
-  --z-base: 0;
   --z-dropdown: 100;
   --z-sticky: 200;
-  --z-modal: 300;
-  --z-toast: 400;
 }
 
 /* Global resets */
@@ -242,16 +224,4 @@ body {
 
 ::-webkit-scrollbar-thumb {
   background: transparent;
-}
-
-/* Global select/dropdown styling for dark mode compatibility on Linux */
-select {
-  background-color: var(--color-bg-elevated);
-  color: var(--color-text-primary);
-  border: 1px solid var(--color-border);
-}
-
-select option {
-  background-color: var(--color-bg-elevated);
-  color: var(--color-text-primary);
 }
