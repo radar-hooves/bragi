@@ -18,6 +18,8 @@ export interface ConnectionStatus {
 export interface BackendConnection {
   connected: boolean;
   serverUrl?: string;
+  /** The live session on this backend was refused; sign in again. */
+  authExpired?: boolean;
 }
 
 /** Both backends' status plus which one is currently live. */

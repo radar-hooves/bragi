@@ -3,7 +3,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
 
-const state = { connected: true, keyed: true };
+const state = { connected: true, keyed: true, expired: null as 'jellyfin' | 'opensubsonic' | null };
 const backend = () => ({ connected: state.connected, serverUrl: 'https://music.example.net' });
 const commands: Record<string, () => unknown> = {
   get_settings: () => ({
@@ -13,7 +13,14 @@ const commands: Record<string, () => unknown> = {
     librarySyncInterval: 0, recentlyAddedDays: 30, playCountSource: 'auto', themeMode: 'system', lastLibrarySync: null,
   }),
   get_jellyfin_status: () => ({ ...backend(), serverType: 'jellyfin' }),
-  get_media_backends: () => ({ active: 'jellyfin', jellyfin: backend(), opensubsonic: backend() }),
+  get_media_backends: () => ({
+    active: state.expired ?? 'jellyfin',
+    jellyfin: { ...backend(), authExpired: state.expired === 'jellyfin' },
+    opensubsonic: { ...backend(), authExpired: state.expired === 'opensubsonic' },
+  }),
+  login_jellyfin: () => void (state.expired = null),
+  login_subsonic: () => void (state.expired = null),
+  quick_connect_check: () => true,
   get_music_service_status: () => ({ connected: state.connected, serviceUrl: 'https://scrobble.example.net' }),
   get_sync_status: () => ({ isConfigured: state.connected, pendingCount: 2 }),
   get_app_info: () => ({ version: '1.2.3', tauriVersion: '2.0.0', platform: 'macos', arch: 'aarch64', dataDir: '/data' }),
@@ -41,6 +48,8 @@ const { default: LibraryPage } = await import('./LibraryPage.svelte');
 const { default: DownloadsPage } = await import('./DownloadsPage.svelte');
 const { default: ServicesPage } = await import('./ServicesPage.svelte');
 const { default: AboutDialog } = await import('./AboutDialog.svelte');
+const { default: JellyfinConnection } = await import('./JellyfinConnection.svelte');
+const { default: SubsonicConnection } = await import('./SubsonicConnection.svelte');
 
 async function boot(): Promise<void> {
   await Promise.all([loadPreferences(), refreshJellyfinStatus(), refreshServiceStatus(), refreshSyncStatus()]);
@@ -109,6 +118,39 @@ describe('Settings tabs', () => {
       expect(document.getElementById(id), id).toBeInTheDocument();
     }
     state.connected = true;
+  });
+
+  it.each([
+    ['jellyfin', JellyfinConnection],
+    ['subsonic', SubsonicConnection],
+  ] as const)('an expired %s session asks for sign-in at the same address', async (server, Connection) => {
+    state.expired = server === 'jellyfin' ? 'jellyfin' : 'opensubsonic';
+    await boot();
+    render(Connection);
+
+    expect(screen.getByText('Your session has expired. Sign in again.')).toBeInTheDocument();
+    const url = document.getElementById(`${server}-url`) as HTMLInputElement;
+    expect(url.value).toBe('https://music.example.net');
+    expect(screen.getByRole('button', { name: 'Disconnect' })).toBeInTheDocument();
+    if (server === 'jellyfin') {
+      expect(await screen.findByText('Quick Connect available')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Start Quick Connect' })).toBeEnabled();
+      await fireEvent.click(screen.getByRole('tab', { name: 'Username & Password' }));
+    }
+
+    // A later status refresh leaves an edited address alone.
+    await fireEvent.input(url, { target: { value: '' } });
+    await refreshJellyfinStatus();
+    expect(url.value).toBe('');
+
+    await fireEvent.input(url, { target: { value: 'https://music.example.net' } });
+    for (const field of ['username', 'password']) {
+      await fireEvent.input(document.getElementById(`${server}-${field}`)!, { target: { value: 'demo' } });
+    }
+    await fireEvent.click(screen.getByRole('button', { name: 'Log In' }));
+
+    await expectRows('Status|Connection');
+    expect(screen.queryByText(/session has expired/)).not.toBeInTheDocument();
   });
 
   it('Downloads', async () => {

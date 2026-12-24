@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   // OpenSubsonic connection UI. Shares the single media connection with
   // Jellyfin via the jellyfin store: loginSubsonic writes state.media, and the
   // shared status/disconnect/test commands report the active backend.
@@ -33,6 +34,13 @@
   const connectedInsecure = $derived(
     isCleartextServerUrl(getSubsonicBackend().serverUrl ?? '')
   );
+
+  const expired = $derived(getSubsonicBackend().authExpired === true);
+
+  // Prefilled once, as the session turns expired, so later edits stand.
+  $effect(() => {
+    if (expired) url = untrack(() => getSubsonicBackend().serverUrl ?? '');
+  });
 
   async function handleLogin(): Promise<void> {
     if (!url.trim() || !username.trim() || !password.trim()) {
@@ -73,7 +81,7 @@
 </script>
 
 <SettingsGroup title="OpenSubsonic">
-  {#if getSubsonicBackend().connected}
+  {#if getSubsonicBackend().connected && !expired}
     <ConnectionStatusRows
       url={getSubsonicBackend().serverUrl}
       active={getIsSubsonicActive()}
@@ -85,6 +93,9 @@
       onDisconnect={handleDisconnect}
     />
   {:else}
+    {#if expired}
+      <Notice variant="warning">Your session has expired. Sign in again.</Notice>
+    {/if}
     <form
       onsubmit={(e) => {
         e.preventDefault();
@@ -154,5 +165,10 @@
         <Notice variant="destructive">{error}</Notice>
       {/if}
     </form>
+    {#if expired}
+      <SettingsRow label="Connection">
+        <Button variant="destructive" size="sm" onclick={handleDisconnect}>Disconnect</Button>
+      </SettingsRow>
+    {/if}
   {/if}
 </SettingsGroup>

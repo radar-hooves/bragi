@@ -42,6 +42,11 @@ impl AuthExpiredGuard {
             .is_ok()
     }
 
+    /// Whether the live session has expired: claimed and not yet re-armed.
+    pub fn is_claimed(&self) -> bool {
+        self.0.load(Ordering::SeqCst)
+    }
+
     /// Re-arm the latch so the next `claim` can win again (called on reconnect).
     pub fn reset(&self) {
         self.0.store(false, Ordering::SeqCst);
@@ -109,6 +114,16 @@ mod tests {
     use super::AuthExpiredGuard;
     use std::sync::Arc;
     use std::sync::atomic::{AtomicUsize, Ordering};
+
+    #[test]
+    fn is_claimed_follows_claim_and_reset() {
+        let g = AuthExpiredGuard::new();
+        assert!(!g.is_claimed());
+        g.claim();
+        assert!(g.clone().is_claimed());
+        g.reset();
+        assert!(!g.is_claimed());
+    }
 
     /// Only the first claim wins; the latch stays claimed until reset.
     #[test]

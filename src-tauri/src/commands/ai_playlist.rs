@@ -254,7 +254,7 @@ pub async fn generate_ai_playlist(
             .unwrap_or(false);
         if !enabled {
             return Err(
-                "AI playlists are disabled. Enable them in Settings \u{2192} AI Playlists.".into(),
+                "AI playlists are disabled. Enable them in Settings \u{2192} Services.".into(),
             );
         }
 
@@ -262,7 +262,7 @@ pub async fn generate_ai_playlist(
         let key = credentials::resolve_key(config.provider)?;
         if config.provider.needs_api_key() && key.is_empty() {
             return Err(format!(
-                "No API key set for {}. Configure it in Settings \u{2192} AI Playlists.",
+                "No API key set for {}. Configure it in Settings \u{2192} Services.",
                 config.provider.as_str()
             )
             .into());

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import {
     getJellyfinState,
     loginJellyfin,
@@ -33,6 +34,8 @@
     isCleartextServerUrl(getJellyfinBackend().serverUrl ?? '')
   );
 
+  const expired = $derived(getJellyfinBackend().authExpired === true);
+
   // UI-only state
   let isConnectingJellyfin = $state(false);
   let isTestingJellyfin = $state(false);
@@ -48,6 +51,11 @@
         quickConnectPollTimer = null;
       }
     };
+  });
+
+  // The prefilled address gets the same Quick Connect hint as a typed one.
+  $effect(() => {
+    if (expired) untrack(() => void checkQuickConnectAvailability());
   });
 
   // Restore polling state on mount if Quick Connect is active
@@ -181,7 +189,7 @@
 </script>
 
 <SettingsGroup title="Jellyfin">
-  {#if getIsJellyfinConfigured()}
+  {#if getIsJellyfinConfigured() && !expired}
     <ConnectionStatusRows
       url={getJellyfinBackend().serverUrl}
       active={getIsJellyfinActive()}
@@ -193,6 +201,9 @@
       onDisconnect={handleDisconnectJellyfin}
     />
   {:else}
+    {#if expired}
+      <Notice variant="warning">Your session has expired. Sign in again.</Notice>
+    {/if}
     <SettingsRow
       label="Server URL"
       description={isCheckingQuickConnect
@@ -310,6 +321,11 @@
 
     {#if getJellyfinState().form.error}
       <Notice variant="destructive">{getJellyfinState().form.error}</Notice>
+    {/if}
+    {#if expired}
+      <SettingsRow label="Connection">
+        <Button variant="destructive" size="sm" onclick={handleDisconnectJellyfin}>Disconnect</Button>
+      </SettingsRow>
     {/if}
   {/if}
 </SettingsGroup>

@@ -442,6 +442,10 @@ export async function refreshJellyfinStatus(): Promise<void> {
   try {
     const [status, backends] = await Promise.all([invoke<ConnectionStatus>('get_jellyfin_status'), invoke<MediaBackendsStatus>('get_media_backends')]);
     jellyfinState.status = status;
+    // Prefilled once, as the session turns expired, so later edits stand.
+    if (backends.jellyfin.authExpired && !jellyfinState.backends.jellyfin.authExpired) {
+      updateJellyfinForm({ url: backends.jellyfin.serverUrl ?? '', isQuickConnectAvailable: null });
+    }
     jellyfinState.backends = {
       jellyfin: backends.jellyfin,
       opensubsonic: backends.opensubsonic,

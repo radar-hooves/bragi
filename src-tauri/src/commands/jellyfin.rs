@@ -454,6 +454,8 @@ pub struct BackendConnection {
     /// Independently connectable: credentials are stored for this backend.
     pub connected: bool,
     pub server_url: Option<String>,
+    /// The live session on this backend was refused; sign in again.
+    pub auth_expired: bool,
 }
 
 /// Both backends' connection status plus which one is currently live.
@@ -479,24 +481,33 @@ pub async fn get_media_backends(
     let ss = crate::mediaserver::subsonic::load_credentials()
         .ok()
         .flatten();
-    let active = state
-        .media
-        .read()
-        .await
-        .as_ref()
-        .map(|c| c.kind().as_str().to_string());
+    let active = state.media.read().await.as_ref().map(|c| c.kind());
 
-    Ok(MediaBackendsStatus {
+    Ok(backends_status(
         active,
-        jellyfin: BackendConnection {
-            connected: jf.is_some(),
-            server_url: jf.map(|c| c.server_url),
-        },
-        opensubsonic: BackendConnection {
-            connected: ss.is_some(),
-            server_url: ss.map(|c| c.server_url),
-        },
-    })
+        jf.map(|c| c.server_url),
+        ss.map(|c| c.server_url),
+        state.auth_guard.is_claimed(),
+    ))
+}
+
+/// The session-expiry latch belongs to the active backend alone.
+fn backends_status(
+    active: Option<ServerKind>,
+    jellyfin_url: Option<String>,
+    opensubsonic_url: Option<String>,
+    expired: bool,
+) -> MediaBackendsStatus {
+    let backend = |kind, server_url: Option<String>| BackendConnection {
+        connected: server_url.is_some(),
+        server_url,
+        auth_expired: expired && active == Some(kind),
+    };
+    MediaBackendsStatus {
+        active: active.map(|k| k.as_str().to_string()),
+        jellyfin: backend(ServerKind::Jellyfin, jellyfin_url),
+        opensubsonic: backend(ServerKind::OpenSubsonic, opensubsonic_url),
+    }
 }
 
 /// Get the current Jellyfin connection status.
@@ -552,5 +563,28 @@ pub async fn test_jellyfin_connection(state: tauri::State<'_, AppState>) -> Comm
             );
             Err(CommandError::msg(e))
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_the_active_backend_reports_an_expired_session() {
+        let url = || Some("https://music.example.com".to_string());
+        for (active, jellyfin, opensubsonic) in [
+            (Some(ServerKind::Jellyfin), true, false),
+            (Some(ServerKind::OpenSubsonic), false, true),
+            (None, false, false),
+        ] {
+            let status = backends_status(active, url(), url(), true);
+            assert_eq!(status.jellyfin.auth_expired, jellyfin, "{active:?}");
+            assert_eq!(status.opensubsonic.auth_expired, opensubsonic, "{active:?}");
+        }
+        let live = backends_status(Some(ServerKind::Jellyfin), url(), None, false);
+        assert!(!live.jellyfin.auth_expired);
+        let json = serde_json::to_value(&live).unwrap();
+        assert_eq!(json["jellyfin"]["authExpired"], false);
     }
 }

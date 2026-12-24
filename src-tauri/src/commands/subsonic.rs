@@ -8,12 +8,27 @@
 //! (`get_jellyfin_status` reports the active backend; `disconnect_jellyfin`
 //! clears whichever backend is active).
 
+use std::sync::Arc;
+
 use crate::audit;
-use crate::error::CommandResult;
+use crate::error::{AppError, CommandResult};
 use crate::mediaserver::MediaClient;
 use crate::mediaserver::subsonic::{SubsonicClient, SubsonicCredentials, store_credentials};
 use crate::proxy;
 use crate::state::AppState;
+
+/// Ping, and only then watch for expiry: a wrong password at sign-in is not
+/// the live session expiring.
+async fn verify_then_watch(
+    client: &mut SubsonicClient,
+    auth_cb: Option<Arc<dyn Fn() + Send + Sync>>,
+) -> Result<(), AppError> {
+    client.test_connection().await?;
+    if let Some(cb) = auth_cb {
+        client.set_auth_expired_callback(cb);
+    }
+    Ok(())
+}
 
 /// Log in to an OpenSubsonic server (Navidrome, Gonic, Airsonic).
 ///
@@ -36,13 +51,9 @@ pub async fn login_subsonic(
         e.to_string()
     })?;
 
-    // Session-expiry callback, identical to the Jellyfin login path.
     let auth_cb = state.auth_notifier.get().map(|n| n.callback());
-    if let Some(cb) = &auth_cb {
-        client.set_auth_expired_callback(cb.clone());
-    }
 
-    if let Err(e) = client.test_connection().await {
+    if let Err(e) = verify_then_watch(&mut client, auth_cb.clone()).await {
         audit::log_auth_event(
             "subsonic",
             "connection_test",
@@ -108,4 +119,44 @@ pub async fn login_subsonic(
 
     audit::log_auth_event("subsonic", "connect", true, "connected", &cid);
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+    use super::*;
+
+    #[tokio::test]
+    async fn a_refused_sign_in_does_not_expire_the_live_session() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let server = tokio::spawn(async move {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let mut request = [0; 4096];
+            assert!(socket.read(&mut request).await.unwrap() > 0);
+            let body = r#"{"subsonic-response":{"status":"failed","error":{"code":40,"message":"Wrong password"}}}"#;
+            let response = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                body.len()
+            );
+            socket.write_all(response.as_bytes()).await.unwrap();
+        });
+        let mut client =
+            SubsonicClient::new(&format!("http://{address}"), "demo", "wrong").unwrap();
+        let fired = Arc::new(AtomicBool::new(false));
+        let flag = fired.clone();
+
+        let result = verify_then_watch(
+            &mut client,
+            Some(Arc::new(move || flag.store(true, Ordering::SeqCst))),
+        )
+        .await;
+
+        assert!(result.is_err());
+        assert!(!fired.load(Ordering::SeqCst));
+        server.await.unwrap();
+    }
 }
