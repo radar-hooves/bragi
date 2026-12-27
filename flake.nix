@@ -90,7 +90,7 @@
           pnpmDeps = pkgs.fetchPnpmDeps {
             inherit (finalAttrs) pname version src;
             fetcherVersion = 3;
-            hash = "sha256-WM1ItcujQx0gINESbhvgRb7emxFbhhh+JaQh9jm17e4=";
+            hash = "sha256-80LukLIWRRTg1iyyH++C+lffdJ/KxTg24pyDzc+jOWs=";
           };
 
           nativeBuildInputs = with pkgs; [
