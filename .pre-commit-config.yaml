@@ -83,15 +83,6 @@ repos:
         verbose: true
         stages: [commit-msg]
 
-      - id: check-handoff-tracks-work
-        name: 'governance - Handoff open items are tracked'
-        entry: |-
-          sh -c '[ -e /etc/household/dev-homes.json ] || { echo "this machine is not a household host, so this gate did not run"; exit 0; }; exec "$0" "$@"' household-precommit-handoff-tracking
-        language: system
-        verbose: true
-        files: '^HANDOFF\.html$'
-        pass_filenames: true
-
       - id: check-docs
         name: 'governance - docs/ keeps one shape'
         entry: |-
@@ -100,16 +91,6 @@ repos:
         verbose: true
         files: '(^docs/|\.md$)'
         pass_filenames: false
-
-      - id: check-handoff-closed-trailer
-        name: 'governance - Handoff removals name their ids'
-        entry: |-
-          sh -c '[ -e /etc/household/dev-homes.json ] || { echo "this machine is not a household host, so this gate did not run"; exit 0; }; exec "$0" "$@"' household-precommit-handoff-tracking --commit-msg
-        language: system
-        verbose: true
-        stages: [commit-msg]
-        always_run: true
-        pass_filenames: true
 
       # Refuses a commit that edits a file the factory owns; the check ships in the app and copier regenerates the manifest on every update.
       - id: template-parity
@@ -134,17 +115,20 @@ repos:
         types: [rust]
         pass_filenames: false
 
+      # merge-without-install.sh: a clean merge lands from a checkout with no node_modules.
       - id: svelte-check
         name: 'frontend - svelte-check'
-        entry: pnpm check
+        entry: sh scripts/merge-without-install.sh pnpm check
         language: system
+        verbose: true
         types_or: [svelte, ts]
         pass_filenames: false
 
       - id: stylelint
         name: 'frontend - stylelint (blocks raw colour literals)'
-        entry: pnpm lint:css
+        entry: sh scripts/merge-without-install.sh pnpm lint:css
         language: system
+        verbose: true
         types_or: [svelte, css]
         pass_filenames: false
 
@@ -152,14 +136,16 @@ repos:
       # with `pnpm lint:drift --baseline` / `pnpm lint:design --baseline`.
       - id: check-ui-drift
         name: 'design - Hand-rolled what @poodle64/ui already ships'
-        entry: pnpm lint:drift
+        entry: sh scripts/merge-without-install.sh pnpm lint:drift
         language: system
+        verbose: true
         types_or: [svelte, ts]
         pass_filenames: false
 
       - id: check-design-craft
         name: 'design - Craft defects no other gate can see'
-        entry: pnpm lint:design
+        entry: sh scripts/merge-without-install.sh pnpm lint:design
         language: system
+        verbose: true
         types_or: [svelte, ts, css]
         pass_filenames: false

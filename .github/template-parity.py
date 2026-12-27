@@ -18,6 +18,7 @@ Usage: python3 .github/template-parity.py [repo-root]
 
 from __future__ import annotations
 
+import base64
 import datetime as dt
 import fnmatch
 import hashlib
@@ -61,6 +62,7 @@ TEST_SUBJECTS = {
     "backend/tests/test_admin_api.py": ("backend/src/{package}/entitlements.py",),
     "backend/tests/test_mcp_stateless.py": ("backend/src/{package}/mcp/http_auth.py",),
     "frontend/src/dev-identity.test.ts": ("frontend/dev-identity.ts",),
+    "frontend/src/database-guard.test.ts": ("frontend/database-guard.ts",),
     "frontend/src/lib/api/client.test.ts": ("frontend/src/lib/api/client.ts",),
     "frontend/src/lib/api/error.test.ts": ("frontend/src/lib/api/error.ts",),
     "frontend/src/lib/auth.svelte.test.ts": ("frontend/src/lib/auth.svelte.ts",),
@@ -69,14 +71,35 @@ TEST_SUBJECTS = {
 }
 
 
-def digest(data: bytes) -> str:
+IMAGE_PIN = re.compile(rb"@sha256:[0-9a-f]{64}")
+
+
+def factory_part(data: bytes) -> bytes:
     index = data.find(APP_TAIL_MARKER)
-    return hashlib.sha256(data if index == -1 else data[: index + len(APP_TAIL_MARKER)]).hexdigest()
+    return data if index == -1 else data[: index + len(APP_TAIL_MARKER)]
 
 
-def hash_file(path: pathlib.Path) -> str | None:
+def digest(data: bytes) -> str:
+    """The sha256 of the factory's part with every `@sha256:<64 hex>` image pin blanked, so a Renovate digest bump is parity-neutral."""
+    return hashlib.sha256(IMAGE_PIN.sub(b"@sha256:", factory_part(data))).hexdigest()
+
+
+def as_hex(value: str) -> str:
+    """A manifest digest as hex: 43-character unpadded base64url (what the factory writes) or 64-character hex."""
+    if len(value) != 43:
+        return value
     try:
-        return digest(path.read_bytes())
+        return base64.urlsafe_b64decode(value + "=").hex()
+    except ValueError:
+        return value
+
+
+def hash_file(path: pathlib.Path, stamped: str | None = None) -> str | None:
+    """The file's digest; a manifest written before pins were blanked holds the raw hash, which `stamped` still matches."""
+    try:
+        data = path.read_bytes()
+        raw = hashlib.sha256(factory_part(data)).hexdigest()
+        return raw if raw == stamped else digest(data)
     except OSError:
         return None
 
@@ -249,11 +272,11 @@ def check(root: pathlib.Path) -> int:
     cover = {k: v for k, v in manifest.get("omitted", {}).items() if k in declared_slices}
     granted, rejections = load_exceptions(root)
     held = {
-        logical: value
+        logical: as_hex(value)
         for logical, value in manifest.get("held", {}).items()
         if (root / resolve(logical, answers, root)).is_file()
     }
-    files = manifest.get("files", {}) | held
+    files = {k: as_hex(v) for k, v in manifest.get("files", {}).items()} | held
 
     drifted: list[str] = []
     absent: list[str] = []
@@ -270,11 +293,11 @@ def check(root: pathlib.Path) -> int:
         if logical in variants or rel in variants:
             notes.append(f"ratified variant: {rel}")
             continue
-        if covering_slice(rel, cover) and hash_file(path) != stamped:
+        if covering_slice(rel, cover) and hash_file(path, stamped) != stamped:
             continue
         if key in granted:
             notes.append(f"exception: {rel}  ({granted[key]})")
-            if hash_file(path) == stamped:
+            if hash_file(path, stamped) == stamped:
                 retirable.append(key)
             continue
         subjects = TEST_SUBJECTS.get(logical, ())
@@ -284,7 +307,7 @@ def check(root: pathlib.Path) -> int:
         if any(s in variants for s in subjects):
             notes.append(f"ratified variant: {rel}  (its subject is a ratified variant)")
             continue
-        actual = hash_file(path)
+        actual = hash_file(path, stamped)
         if actual == stamped:
             matched += 1
         elif actual is None:
