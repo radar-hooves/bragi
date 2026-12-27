@@ -372,20 +372,30 @@ impl Control {
     }
 
     /// Make a playlist hold exactly these, in this order; answers with its
-    /// track count. It is emptied first, so a failure part way is put right by
-    /// asking again.
+    /// track count. The server has no single call for it, so a failure part way
+    /// puts the old tracks back.
     pub(crate) async fn replace_playlist(&self, playlist: &str, ids: &[String]) -> Result<usize> {
         self.tracks(ids)?;
         let server = self.server().await?;
+        let held = self.empty(&server, playlist).await?;
+        match self.fill(&server, playlist, ids).await {
+            Ok(filled) => Ok(filled.tracks.len()),
+            Err(failed) => {
+                self.empty(&server, playlist).await?;
+                self.fill(&server, playlist, &held).await?;
+                Err(failed)
+            }
+        }
+    }
+
+    /// Remove every entry; answers with the track ids that were there.
+    async fn empty(&self, server: &MediaClient, playlist: &str) -> Result<Vec<String>> {
         let held = server
             .get_playlist_tracks(playlist, false)
             .await
-            .map_err(unavailable)?;
-        let entries: Vec<String> = held
-            .tracks
-            .into_iter()
-            .map(|t| t.playlist_item_id)
-            .collect();
+            .map_err(unavailable)?
+            .tracks;
+        let entries: Vec<String> = held.iter().map(|t| t.playlist_item_id.clone()).collect();
         // Last first: an OpenSubsonic entry is identified by its position.
         for batch in entries.rchunks(PLAYLIST_BATCH) {
             server
@@ -393,7 +403,7 @@ impl Control {
                 .await
                 .map_err(unavailable)?;
         }
-        Ok(self.fill(&server, playlist, ids).await?.tracks.len())
+        Ok(held.into_iter().map(|t| t.jellyfin_id).collect())
     }
 
     /// Add `ids`, then keep the server's answer for offline browsing.
@@ -428,6 +438,7 @@ mod tests {
     use std::sync::Mutex;
 
     use axum::extract::{Query, State as Held};
+    use axum::http::StatusCode;
     use axum::routing::{get, post};
     use axum::{Json, Router};
     use serde_json::{Value, json};
@@ -466,6 +477,7 @@ mod tests {
             row("b", "Bravo", 200, Some(170)),
             row("c", "Charlie", 300, Some(120)),
             row("d", "Delta", 400, None),
+            row("refused", "Refused by the server", 500, None),
         ];
         db.upsert_tracks(&rows, ServerKind::Jellyfin, None)
             .expect("tracks");
@@ -481,7 +493,7 @@ mod tests {
     fn search_filters_by_text_length_and_tempo_in_half_and_double() {
         let control = control(None);
         let text = |text: &str| Some(text.to_string());
-        assert_eq!(ids(&control, Search::default()), "abcd");
+        assert_eq!(ids(&control, Search::default()), "abcdrefused");
         assert_eq!(
             ids(
                 &control,
@@ -502,7 +514,7 @@ mod tests {
                     ..Search::default()
                 }
             ),
-            "cd"
+            "cdrefused"
         );
         for (min, max) in [(80, 90), (165, 175)] {
             let cadence = Search {
@@ -563,11 +575,15 @@ mod tests {
                 .post(
                     |Held((entries, next)): Held<(Entries, Arc<Mutex<u32>>)>,
                      Query(query): Query<std::collections::HashMap<String, String>>| async move {
+                        if query["Ids"].contains("refused") {
+                            return StatusCode::INTERNAL_SERVER_ERROR;
+                        }
                         let mut next = next.lock().expect("lock");
                         for id in query["Ids"].split(',') {
                             *next += 1;
                             entries.lock().expect("lock").push((*next, id.to_string()));
                         }
+                        StatusCode::NO_CONTENT
                     },
                 )
                 .delete(
@@ -635,5 +651,11 @@ mod tests {
         let unknown = control.replace_playlist(&made.id, &list("z")).await;
         assert!(matches!(unknown, Err(ControlError::NotFound(_))));
         assert_eq!(held(), "db", "a bad id empties nothing");
+
+        let refused = control
+            .replace_playlist(&made.id, &["a".into(), "refused".into()])
+            .await;
+        assert!(matches!(refused, Err(ControlError::Unavailable(_))));
+        assert_eq!(held(), "db", "a failed replace puts the old tracks back");
     }
 }
