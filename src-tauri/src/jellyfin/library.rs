@@ -624,6 +624,8 @@ impl JellyfinClient {
             cached_file_path: None,
             file_size_bytes,
             normalization_gain_db: item.normalization_gain,
+            // Unwired until the server field that carries tempo is settled.
+            bpm: None,
         })
     }
 

@@ -42,6 +42,7 @@ mod tests {
 
     fn track(id: &str) -> Track {
         Track {
+            bpm: None,
             jellyfin_id: id.to_string(),
             mbid: None,
             artist_mbid: None,

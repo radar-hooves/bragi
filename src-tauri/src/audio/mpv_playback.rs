@@ -87,7 +87,7 @@ pub(crate) fn play_track_at_position<F>(
     }
 
     // Set volume before playing
-    let mpv_volume = (state.volume * 100.0) as i64;
+    let mpv_volume = state.mpv_volume();
     if let Err(e) = ipc.set_property("volume", Value::Number(mpv_volume.into())) {
         tracing::warn!("Failed to set volume: {}", e);
     }
@@ -384,10 +384,8 @@ pub(crate) fn handle_set_output_device<F>(
             match connect_to_mpv(socket_path) {
                 Ok(new_ipc) => {
                     let _ = setup_property_observers(&new_ipc);
-                    let _ = new_ipc.set_property(
-                        "volume",
-                        Value::Number(((state.volume * 100.0) as i64).into()),
-                    );
+                    let _ =
+                        new_ipc.set_property("volume", Value::Number(state.mpv_volume().into()));
 
                     state.output_device_name = device_name;
                     *mpv = Some(new_ipc);

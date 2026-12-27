@@ -11,7 +11,7 @@ use crate::state::AppState;
 
 /// A playlist name as create and rename accept it: trimmed, not empty, at
 /// most 255 characters (not bytes, so a non-Latin name gets the same room).
-fn playlist_name(name: &str) -> Result<String, String> {
+pub(crate) fn playlist_name(name: &str) -> Result<String, String> {
     let name = name.trim();
     if name.is_empty() {
         return Err("Playlist name cannot be empty".into());

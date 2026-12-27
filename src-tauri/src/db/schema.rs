@@ -5,7 +5,7 @@
 use rusqlite::Connection;
 
 /// Current schema version.
-const SCHEMA_VERSION: i32 = 17;
+const SCHEMA_VERSION: i32 = 18;
 
 /// Initial schema creation SQL.
 const SCHEMA_V1: &str = r#"
@@ -45,6 +45,8 @@ CREATE TABLE IF NOT EXISTS cached_tracks (
     artwork_url TEXT,
     -- Volume normalisation (ReplayGain from Jellyfin)
     normalization_gain_db REAL,
+    -- Beats per minute, where the media server supplies it
+    bpm INTEGER,
     -- Local cache info
     cached_file_path TEXT,
     cached_at INTEGER,
@@ -335,6 +337,7 @@ const MIGRATIONS: &[(i32, Migration)] = &[
     (15, migrate_v14_to_v15),
     (16, migrate_v15_to_v16),
     (17, migrate_v16_to_v17),
+    (18, migrate_v17_to_v18),
 ];
 
 /// Add a column unless the table already has it, so a re-run is a no-op.
@@ -759,6 +762,12 @@ fn migrate_v15_to_v16(conn: &Connection) -> Result<(), rusqlite::Error> {
 fn migrate_v16_to_v17(conn: &Connection) -> Result<(), rusqlite::Error> {
     tracing::info!("Migrating schema v16 -> v17: adding sort_name to cached_artists");
     conn.execute_batch("ALTER TABLE cached_artists ADD COLUMN sort_name TEXT;")
+}
+
+/// Migration v17 -> v18: tempo, as the media server reports it.
+fn migrate_v17_to_v18(conn: &Connection) -> Result<(), rusqlite::Error> {
+    tracing::info!("Migrating schema v17 -> v18: adding bpm to cached_tracks");
+    add_column_if_missing(conn, "cached_tracks", "bpm", "INTEGER")
 }
 
 #[cfg(test)]

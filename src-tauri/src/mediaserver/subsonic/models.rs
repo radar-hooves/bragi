@@ -56,6 +56,9 @@ pub struct SubsonicSong {
     /// Bragi never writes play state back to the Subsonic server.
     #[serde(default)]
     pub play_count: Option<u32>,
+    /// Beats per minute (OpenSubsonic extension); 0 when the server has none.
+    #[serde(default)]
+    pub bpm: Option<u32>,
 }
 
 /// An album as returned by `getAlbumList2`/`getAlbum`/`search3`.
@@ -249,6 +252,7 @@ pub fn song_to_track(song: &SubsonicSong, artwork_url: Option<String>) -> Track 
         cached_file_path: None,
         file_size_bytes: song.size,
         normalization_gain_db: None,
+        bpm: song.bpm.filter(|&bpm| bpm > 0),
     }
 }
 
@@ -402,6 +406,17 @@ mod tests {
             serde_json::from_str(r#"{"id":"al-9","name":"Bleed Out","coverArt":"al-9"}"#).unwrap();
         let mapped = album_to_album(&album, Some("subsonic-cover:al-9".to_string()));
         assert_eq!(mapped.artwork_url.as_deref(), Some("subsonic-cover:al-9"));
+    }
+
+    #[test]
+    fn a_songs_tempo_is_read_and_zero_means_none() {
+        let tempo = |json: &str| {
+            let song: SubsonicSong = serde_json::from_str(json).unwrap();
+            song_to_track(&song, None).bpm
+        };
+        assert_eq!(tempo(r#"{"id":"a","bpm":134}"#), Some(134));
+        assert_eq!(tempo(r#"{"id":"a","bpm":0}"#), None);
+        assert_eq!(tempo(r#"{"id":"a"}"#), None);
     }
 
     #[test]

@@ -8,6 +8,9 @@ mod audio;
 mod audit;
 mod auth_notify;
 mod commands;
+// Its caller is the MCP transport, which waits on the shared kit.
+#[allow(dead_code)]
+mod control;
 mod credential_store;
 mod db;
 mod downloads;

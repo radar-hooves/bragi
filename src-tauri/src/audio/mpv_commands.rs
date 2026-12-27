@@ -9,8 +9,8 @@ use std::time::Instant;
 use serde_json::Value;
 
 use super::mpv_engine::{
-    ActiveFade, EngineState, FadeKind, QueueSource, QueuedTrack, cancel_fade, emit_queue_changed,
-    emit_state_changed, snapshot_playback_state, snapshot_queue_state,
+    ActiveFade, Duck, EngineState, FadeKind, QueueSource, QueuedTrack, apply_volume, cancel_fade,
+    emit_queue_changed, emit_state_changed, snapshot_playback_state, snapshot_queue_state,
 };
 use super::mpv_events::resolve_manual_next_position;
 use super::mpv_ipc::MpvIpc;
@@ -143,13 +143,15 @@ pub(crate) fn handle_command<F>(
             state.original_queue_order = (0..new_queue.len()).collect();
             state.queue = new_queue;
             state.queue_position = Some(queue_position);
-            state.shuffle = shuffle;
+            if let Some(shuffle) = shuffle {
+                state.shuffle = shuffle;
+            }
 
             // Apply shuffle (start track pinned first, same mechanism as the
             // SetShuffle command) BEFORE the first broadcast below, so a
             // caller with shuffle already on sees one shuffled queue instead
             // of an unshuffled one that visibly reorders a moment later.
-            if shuffle {
+            if shuffle == Some(true) {
                 shuffle_queue_tail(
                     &mut state.queue,
                     &mut state.original_queue_order,
@@ -219,10 +221,21 @@ pub(crate) fn handle_command<F>(
         AudioCommand::SetVolume(volume) => {
             let volume = volume.clamp(0.0, 1.0);
             state.volume = volume;
-            // mpv volume is 0-100
-            let mpv_volume = (state.volume * 100.0) as i64;
-            let _ = ipc.set_property("volume", Value::Number(mpv_volume.into()));
+            let _ = ipc.set_property("volume", Value::Number(state.mpv_volume().into()));
             emit_state_changed(state, event_callback);
+        }
+
+        AudioCommand::Duck { level, duration } => {
+            state.duck = Some(Duck {
+                level: level.clamp(0.0, 1.0),
+                until: Instant::now() + duration,
+            });
+            apply_volume(state, ipc);
+        }
+
+        AudioCommand::Unduck => {
+            state.duck = None;
+            apply_volume(state, ipc);
         }
 
         AudioCommand::AddToQueue { tracks, position } => {

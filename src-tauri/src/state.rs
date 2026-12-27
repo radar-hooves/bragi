@@ -330,20 +330,6 @@ impl AppState {
             .ok_or_else(|| "Local proxy not yet started".to_string())
     }
 
-    /// Read the proxy port and per-session auth token in one lock acquisition.
-    ///
-    /// Centralises the token plumbing so stream/download callers don't each
-    /// fetch the port and token separately. The token is required on every
-    /// `/stream` and `/download` request; it lives only in the `ProxyHandle`.
-    pub async fn proxy_endpoint(&self) -> Result<(u16, String), String> {
-        self.proxy
-            .read()
-            .await
-            .as_ref()
-            .map(|p| (p.port(), p.token().to_string()))
-            .ok_or_else(|| "Local proxy not yet started".to_string())
-    }
-
     /// Get the audio engine handle, returning an error if not initialised.
     pub async fn get_audio(&self) -> Result<AudioEngineHandle, String> {
         self.audio.read().await.clone().ok_or_else(|| {

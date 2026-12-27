@@ -24,14 +24,16 @@ pub enum AudioCommand {
     /// new current track — Spotify's "Next in queue" plays before a newly
     /// started context continues, rather than vanishing under it.
     ///
-    /// `shuffle` is applied to the new context (start track pinned first)
+    /// `shuffle: None` plays `tracks` in exactly the order given and leaves the
+    /// user's shuffle preference alone (an outside program's sequence).
+    /// Otherwise it is applied to the new context (start track pinned first)
     /// before the first `queue-changed`/`playback-state-changed` broadcast,
     /// so a caller with shuffle already on sees one shuffled queue rather
     /// than an unshuffled one that visibly reorders itself a moment later.
     PlayContext {
         tracks: Vec<(Track, String)>,
         start_index: usize,
-        shuffle: bool,
+        shuffle: Option<bool>,
     },
     /// Pause playback.
     Pause,
@@ -47,6 +49,14 @@ pub enum AudioCommand {
     Seek(u64),
     /// Set volume (0.0 to 1.0).
     SetVolume(f32),
+    /// Play at `level` times the user's volume until `duration` passes or
+    /// `Unduck`: room for a spoken voice. The user's volume is untouched.
+    Duck {
+        level: f32,
+        duration: std::time::Duration,
+    },
+    /// End a `Duck` early.
+    Unduck,
     /// Add tracks to the queue.
     AddToQueue {
         tracks: Vec<(Track, String)>,

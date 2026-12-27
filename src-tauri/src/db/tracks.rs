@@ -20,7 +20,7 @@ macro_rules! track_select {
          t.album_jellyfin_id, COALESCE(a.name, '') as album_name, \
          t.track_number, t.disc_number, t.duration_ms, t.genre, \
          a.year, t.artwork_url, t.cached_file_path, t.file_size_bytes, \
-         t.normalization_gain_db \
+         t.normalization_gain_db, t.bpm \
          FROM cached_tracks t \
          LEFT JOIN cached_albums a ON t.album_jellyfin_id = a.jellyfin_id"
     };
@@ -40,6 +40,24 @@ pub struct LibraryViewParams {
     pub offline_only: Option<bool>,
     /// Whitelisted sort key.
     pub sort: Option<String>,
+}
+
+/// Filters for [`Database::search_tracks`]; each text is a case-insensitive
+/// substring, and `q` matches title, artist or album.
+#[derive(Debug, Clone, Default)]
+pub struct TrackSearch {
+    pub q: Option<String>,
+    pub title: Option<String>,
+    pub artist: Option<String>,
+    pub album: Option<String>,
+    pub genre: Option<String>,
+    pub min_duration_ms: Option<i64>,
+    pub max_duration_ms: Option<i64>,
+    /// Tempo range; a track whose half or double falls in it matches too.
+    pub min_bpm: Option<u32>,
+    pub max_bpm: Option<u32>,
+    pub limit: u32,
+    pub offset: u32,
 }
 
 /// Column browser data for the library view.
@@ -92,6 +110,8 @@ pub struct CachedTrack {
     /// `UserData.PlayCount` / OpenSubsonic inline `playCount`). `None` when the
     /// backend doesn't report one. Read-only; source-scoped via `source`.
     pub server_play_count: Option<u32>,
+    /// Beats per minute as the server reports it.
+    pub bpm: Option<u32>,
 }
 
 impl CachedTrack {
@@ -114,6 +134,7 @@ impl CachedTrack {
             file_size_bytes: t.file_size_bytes,
             normalization_gain_db: t.normalization_gain_db,
             server_play_count,
+            bpm: t.bpm,
         }
     }
 }
@@ -146,8 +167,8 @@ impl Database {
                         jellyfin_id, track_mbid, artist_mbid, release_mbid, name, artist_name,
                         album_jellyfin_id, track_number, disc_number, duration_ms, genre,
                         artwork_url, normalization_gain_db, cached_file_path, file_size_bytes,
-                        server_play_count, last_synced_at, source
-                    ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)
+                        server_play_count, last_synced_at, source, bpm
+                    ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19)
                     ON CONFLICT(jellyfin_id) DO UPDATE SET
                         track_mbid = excluded.track_mbid,
                         artist_mbid = excluded.artist_mbid,
@@ -164,6 +185,7 @@ impl Database {
                         cached_file_path = COALESCE(excluded.cached_file_path, cached_tracks.cached_file_path),
                         file_size_bytes = COALESCE(excluded.file_size_bytes, cached_tracks.file_size_bytes),
                         server_play_count = COALESCE(excluded.server_play_count, cached_tracks.server_play_count),
+                        bpm = COALESCE(excluded.bpm, cached_tracks.bpm),
                         last_synced_at = excluded.last_synced_at,
                         source = excluded.source
                     "#,
@@ -189,6 +211,7 @@ impl Database {
                         track.server_play_count,
                         now,
                         source,
+                        track.bpm,
                     ])?;
                 }
             }
@@ -218,6 +241,67 @@ impl Database {
                 .optional()?;
 
             Ok(track)
+        })
+    }
+
+    /// Tracks matching every given filter, scoped to the active backend, in
+    /// artist/album/track order.
+    pub fn filter_tracks(&self, search: &TrackSearch) -> Result<Vec<Track>, DatabaseError> {
+        let source = self.active_source().as_str();
+        // `%` and `_` in what was typed are literal characters.
+        let like = |text: &Option<String>| {
+            text.as_deref().filter(|t| !t.is_empty()).map(|t| {
+                let t = t
+                    .replace('\\', r"\\")
+                    .replace('%', r"\%")
+                    .replace('_', r"\_");
+                format!("%{t}%")
+            })
+        };
+        self.with_conn(|conn| {
+            let mut stmt = conn.prepare(concat!(
+                track_select!(),
+                r#"
+                WHERE t.source = ?1
+                  AND (?2 IS NULL OR t.name LIKE ?2 ESCAPE '\'
+                       OR t.artist_name LIKE ?2 ESCAPE '\' OR a.name LIKE ?2 ESCAPE '\')
+                  AND (?3 IS NULL OR t.name LIKE ?3 ESCAPE '\')
+                  AND (?4 IS NULL OR t.artist_name LIKE ?4 ESCAPE '\')
+                  AND (?5 IS NULL OR a.name LIKE ?5 ESCAPE '\')
+                  AND (?6 IS NULL OR t.genre LIKE ?6 ESCAPE '\')
+                  AND (?7 IS NULL OR t.duration_ms >= ?7)
+                  AND (?8 IS NULL OR t.duration_ms <= ?8)
+                  -- A cadence of 85 is beaten by 85 and by 170: half and
+                  -- double a tempo count as the tempo.
+                  AND ((?11 IS NULL AND ?12 IS NULL)
+                       OR t.bpm BETWEEN COALESCE(?11, 0) AND COALESCE(?12, 1e9)
+                       OR t.bpm * 2 BETWEEN COALESCE(?11, 0) AND COALESCE(?12, 1e9)
+                       OR t.bpm / 2.0 BETWEEN COALESCE(?11, 0) AND COALESCE(?12, 1e9))
+                ORDER BY t.artist_name COLLATE BRAGI_ARTIST, a.name COLLATE BRAGI_FOLD,
+                         t.disc_number, t.track_number, t.jellyfin_id
+                LIMIT ?9 OFFSET ?10
+                "#
+            ))?;
+            let tracks = stmt
+                .query_map(
+                    params![
+                        source,
+                        like(&search.q),
+                        like(&search.title),
+                        like(&search.artist),
+                        like(&search.album),
+                        like(&search.genre),
+                        search.min_duration_ms,
+                        search.max_duration_ms,
+                        search.limit,
+                        search.offset,
+                        search.min_bpm,
+                        search.max_bpm,
+                    ],
+                    track_from_row,
+                )?
+                .collect::<Result<Vec<_>, _>>()?;
+            Ok(tracks)
         })
     }
 
@@ -1059,6 +1143,7 @@ fn track_from_row(row: &Row<'_>) -> Result<Track, rusqlite::Error> {
         cached_file_path: row.get(14)?,
         file_size_bytes: row.get::<_, Option<i64>>(15)?.map(|s| s as u64),
         normalization_gain_db: row.get(16)?,
+        bpm: row.get(17)?,
     })
 }
 
@@ -1108,6 +1193,7 @@ mod tests {
 
     fn test_track() -> CachedTrack {
         CachedTrack {
+            bpm: None,
             jellyfin_id: "track12345678901234567890123456".to_string(),
             track_mbid: Some("mb-track-id".to_string()),
             artist_mbid: Some("mb-artist-id".to_string()),
@@ -1182,6 +1268,7 @@ mod tests {
 
         let tracks = [
             CachedTrack {
+                bpm: None,
                 jellyfin_id: "track-a1".to_string(),
                 track_mbid: None,
                 artist_mbid: None,
@@ -1200,6 +1287,7 @@ mod tests {
                 server_play_count: None,
             },
             CachedTrack {
+                bpm: None,
                 jellyfin_id: "track-a2".to_string(),
                 track_mbid: None,
                 artist_mbid: None,
@@ -1218,6 +1306,7 @@ mod tests {
                 server_play_count: None,
             },
             CachedTrack {
+                bpm: None,
                 jellyfin_id: "track-b1".to_string(),
                 track_mbid: None,
                 artist_mbid: None,
@@ -1236,6 +1325,7 @@ mod tests {
                 server_play_count: None,
             },
             CachedTrack {
+                bpm: None,
                 jellyfin_id: "track-b2".to_string(),
                 track_mbid: None,
                 artist_mbid: None,
@@ -1254,6 +1344,7 @@ mod tests {
                 server_play_count: None,
             },
             CachedTrack {
+                bpm: None,
                 jellyfin_id: "track-c1".to_string(),
                 track_mbid: None,
                 artist_mbid: None,
@@ -1272,6 +1363,7 @@ mod tests {
                 server_play_count: None,
             },
             CachedTrack {
+                bpm: None,
                 jellyfin_id: "track-c2".to_string(),
                 track_mbid: None,
                 artist_mbid: None,
@@ -1319,6 +1411,7 @@ mod tests {
         .unwrap();
 
         let mk = |id: &str, name: &str, genre: &str| CachedTrack {
+            bpm: None,
             jellyfin_id: id.to_string(),
             track_mbid: None,
             artist_mbid: None,
@@ -2183,6 +2276,7 @@ mod tests {
 
         // album_jellyfin_id = None avoids the cached_albums FK for this test.
         let mk = |id: &str, name: &str| CachedTrack {
+            bpm: None,
             jellyfin_id: id.to_string(),
             track_mbid: None,
             artist_mbid: None,
@@ -2257,6 +2351,7 @@ mod tests {
     fn upsert_stamps_passed_source_not_active() {
         let db = Database::open_in_memory().unwrap();
         let track = CachedTrack {
+            bpm: None,
             jellyfin_id: "jf-row".to_string(),
             track_mbid: None,
             artist_mbid: None,
@@ -2312,6 +2407,7 @@ mod tests {
         let db = Database::open_in_memory().unwrap();
 
         let mk = |id: &str, count: Option<u32>| CachedTrack {
+            bpm: None,
             jellyfin_id: id.to_string(),
             track_mbid: None,
             artist_mbid: None,
@@ -2409,6 +2505,7 @@ mod tests {
         db.upsert_album(&album, ServerKind::Jellyfin, None).unwrap();
 
         let track = CachedTrack {
+            bpm: None,
             jellyfin_id: "45751bb32ad69b7b887dc7500a6653b7".to_string(),
             track_mbid: Some("ee959f12-e731-43c0-8a6f-5859c7238587".to_string()),
             artist_mbid: None,
