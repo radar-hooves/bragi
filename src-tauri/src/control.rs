@@ -1,15 +1,20 @@
 //! Another program driving the running app: search the library, play, queue,
-//! duck and keep playlists. No transport lives here; each call is what a tool
-//! of the app's MCP server does.
+//! duck and keep playlists. No transport lives here; each call is what one tool
+//! of the app's MCP server ([`mcp`]) does.
 //!
 //! Playback goes to the audio engine, the one owner of the queue, so the
 //! window, media keys, tray and scrobbling follow as they do for a click.
 //! Every playback call answers with the state after it.
 
+mod mcp;
+
+pub(crate) use mcp::Tools;
+
 use std::sync::Arc;
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
+use tauri_plugin_mcp_server::rmcp::schemars;
 use tokio::sync::RwLock;
 
 use crate::audio::{AudioCommand, AudioEngineHandle, QueueInsertPosition};
@@ -110,7 +115,7 @@ pub(crate) struct Playlist {
 }
 
 /// Each text matches any part, ignoring case; `q` covers title, artist and album.
-#[derive(Debug, Default, Deserialize)]
+#[derive(Debug, Default, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase", default, deny_unknown_fields)]
 pub(crate) struct Search {
     pub(crate) q: Option<String>,
@@ -371,42 +376,51 @@ impl Control {
         Ok(self.fill(&server, playlist, ids).await?.tracks.len())
     }
 
-    /// Make a playlist hold exactly these, in this order; answers with its
-    /// track count. The server has no single call for it, so a failure part way
-    /// puts the old tracks back.
+    /// Make a playlist hold exactly these, in this order, in one overwrite;
+    /// answers with its track count. A server that takes only some of them is
+    /// given the old tracks back.
     pub(crate) async fn replace_playlist(&self, playlist: &str, ids: &[String]) -> Result<usize> {
         self.tracks(ids)?;
         let server = self.server().await?;
-        let held = self.empty(&server, playlist).await?;
-        match self.fill(&server, playlist, ids).await {
-            Ok(filled) => Ok(filled.tracks.len()),
-            Err(failed) => {
-                self.empty(&server, playlist).await?;
-                self.fill(&server, playlist, &held).await?;
-                Err(failed)
-            }
-        }
-    }
-
-    /// Remove every entry; answers with the track ids that were there.
-    async fn empty(&self, server: &MediaClient, playlist: &str) -> Result<Vec<String>> {
-        let held = server
-            .get_playlist_tracks(playlist, false)
+        let held = track_ids(&self.held(&server, playlist).await?);
+        server
+            .set_playlist_tracks(playlist, ids)
             .await
-            .map_err(unavailable)?
-            .tracks;
-        let entries: Vec<String> = held.iter().map(|t| t.playlist_item_id.clone()).collect();
-        // Last first: an OpenSubsonic entry is identified by its position.
-        for batch in entries.rchunks(PLAYLIST_BATCH) {
+            .map_err(unavailable)?;
+        let now = self.held(&server, playlist).await?;
+        if track_ids(&now) != ids {
+            let taken = now.tracks.len();
             server
-                .remove_tracks_from_playlist(playlist, batch)
+                .set_playlist_tracks(playlist, &held)
                 .await
                 .map_err(unavailable)?;
+            return Err(unavailable(format!(
+                "The server took {taken} of {} tracks, so the playlist is as it was",
+                ids.len()
+            )));
         }
-        Ok(held.into_iter().map(|t| t.jellyfin_id).collect())
+        self.keep(&server, &now);
+        Ok(now.tracks.len())
     }
 
-    /// Add `ids`, then keep the server's answer for offline browsing.
+    async fn held(&self, server: &MediaClient, playlist: &str) -> Result<JellyfinPlaylistDetail> {
+        server
+            .get_playlist_tracks(playlist, false)
+            .await
+            .map_err(unavailable)
+    }
+
+    /// The server's answer, kept for offline browsing.
+    fn keep(&self, server: &MediaClient, playlist: &JellyfinPlaylistDetail) {
+        if let Err(e) =
+            self.db
+                .replace_playlist_tracks(&playlist.jellyfin_id, &playlist.tracks, server.kind())
+        {
+            tracing::warn!("Failed to cache a playlist: {e}");
+        }
+    }
+
+    /// Add `ids` to a playlist; answers with what it then holds.
     async fn fill(
         &self,
         server: &MediaClient,
@@ -419,18 +433,18 @@ impl Control {
                 .await
                 .map_err(unavailable)?;
         }
-        let now = server
-            .get_playlist_tracks(playlist, false)
-            .await
-            .map_err(unavailable)?;
-        if let Err(e) = self
-            .db
-            .replace_playlist_tracks(playlist, &now.tracks, server.kind())
-        {
-            tracing::warn!("Failed to cache a playlist: {e}");
-        }
+        let now = self.held(server, playlist).await?;
+        self.keep(server, &now);
         Ok(now)
     }
+}
+
+fn track_ids(playlist: &JellyfinPlaylistDetail) -> Vec<String> {
+    playlist
+        .tracks
+        .iter()
+        .map(|t| t.jellyfin_id.clone())
+        .collect()
 }
 
 #[cfg(test)]
@@ -559,6 +573,25 @@ mod tests {
         let router = Router::new()
             .route("/Playlists", post(|| async { Json(json!({ "Id": "list" })) }))
             .route(
+                "/Playlists/list",
+                post(
+                    |Held((entries, next)): Held<(Entries, Arc<Mutex<u32>>)>,
+                     Json(body): Json<Value>| async move {
+                        let mut next = next.lock().expect("lock");
+                        let mut entries = entries.lock().expect("lock");
+                        entries.clear();
+                        for id in body["Ids"].as_array().expect("ids") {
+                            let id = id.as_str().expect("id");
+                            if id != "refused" {
+                                *next += 1;
+                                entries.push((*next, id.to_string()));
+                            }
+                        }
+                        StatusCode::NO_CONTENT
+                    },
+                ),
+            )
+            .route(
                 "/Playlists/list/Items",
                 get(|Held((entries, _)): Held<(Entries, Arc<Mutex<u32>>)>| async move {
                     let items: Vec<Value> = entries
@@ -575,25 +608,12 @@ mod tests {
                 .post(
                     |Held((entries, next)): Held<(Entries, Arc<Mutex<u32>>)>,
                      Query(query): Query<std::collections::HashMap<String, String>>| async move {
-                        if query["Ids"].contains("refused") {
-                            return StatusCode::INTERNAL_SERVER_ERROR;
-                        }
                         let mut next = next.lock().expect("lock");
                         for id in query["Ids"].split(',') {
                             *next += 1;
                             entries.lock().expect("lock").push((*next, id.to_string()));
                         }
                         StatusCode::NO_CONTENT
-                    },
-                )
-                .delete(
-                    |Held((entries, _)): Held<(Entries, Arc<Mutex<u32>>)>,
-                     Query(query): Query<std::collections::HashMap<String, String>>| async move {
-                        let gone: Vec<&str> = query["EntryIds"].split(',').collect();
-                        entries
-                            .lock()
-                            .expect("lock")
-                            .retain(|(entry, _)| !gone.contains(&entry.to_string().as_str()));
                     },
                 ),
             )
@@ -656,6 +676,10 @@ mod tests {
             .replace_playlist(&made.id, &["a".into(), "refused".into()])
             .await;
         assert!(matches!(refused, Err(ControlError::Unavailable(_))));
-        assert_eq!(held(), "db", "a failed replace puts the old tracks back");
+        assert_eq!(
+            held(),
+            "db",
+            "a track the server drops leaves the playlist as it was"
+        );
     }
 }

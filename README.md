@@ -86,6 +86,7 @@ until the service accepts it.
 - Synced lyrics and a full-screen player
 - A mini player that can stay on top
 - Tray controls, song-change notifications and launch on login
+- [An MCP server](docs/control.md) for an agent to play, search and edit playlists, off until you switch it on
 
 </td>
 <td width="50%" valign="top">
@@ -175,6 +176,7 @@ through connecting your server, scrobbling and offline listening.
 | Guide                                              | What it covers                                                     |
 | -------------------------------------------------- | ------------------------------------------------------------------ |
 | [Getting Started](docs/getting-started.md)         | Connecting a server, scrobbling, downloads, Offline Mode, updates |
+| [Control](docs/control.md)                         | Driving and searching Bragi from an agent                          |
 | [Changelog](CHANGELOG.md)                          | What changed in each release                                       |
 | [Screenshot credits](docs/design/showcase/credits.md) | The freely licensed albums the screenshots show               |
 

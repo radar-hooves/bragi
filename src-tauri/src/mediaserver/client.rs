@@ -343,6 +343,18 @@ impl MediaClient {
         }
     }
 
+    /// Overwrite a playlist with exactly these tracks, in one request.
+    pub async fn set_playlist_tracks(
+        &self,
+        playlist_id: &str,
+        track_ids: &[String],
+    ) -> Result<(), AppError> {
+        match self {
+            MediaClient::Jellyfin(c) => c.set_playlist_tracks(playlist_id, track_ids).await,
+            MediaClient::Subsonic(c) => c.set_playlist_tracks(playlist_id, track_ids).await,
+        }
+    }
+
     pub async fn add_tracks_to_playlist(
         &self,
         playlist_id: &str,

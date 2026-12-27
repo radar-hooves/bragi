@@ -8,8 +8,6 @@ mod audio;
 mod audit;
 mod auth_notify;
 mod commands;
-// Its caller is the MCP transport, which waits on the shared kit.
-#[allow(dead_code)]
 mod control;
 mod credential_store;
 mod db;
@@ -184,6 +182,10 @@ pub fn run() {
         ALLOWED_TARGETS,
         telemetry_store::BragiTelemetryStore(telemetry_db.clone()),
     ))
+    // Off until the user switches it on; the switch and the token are the kit's.
+    .plugin(tauri_plugin_mcp_server::init(|app| {
+        control::Tools::new(app.clone())
+    }))
     .plugin(tauri_plugin_opener::init())
     .plugin(tauri_plugin_global_shortcut::Builder::new().build())
     .plugin(tauri_plugin_notification::init())

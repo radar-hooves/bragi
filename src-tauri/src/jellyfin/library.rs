@@ -858,6 +858,26 @@ impl JellyfinClient {
         Ok(())
     }
 
+    /// Overwrite a playlist's tracks (`POST /Playlists/{playlistId}` with
+    /// `Ids`, server ≥10.9, as rename).
+    pub async fn set_playlist_tracks(
+        &self,
+        playlist_id: &str,
+        track_ids: &[String],
+    ) -> Result<(), AppError> {
+        let url = self.endpoint(&format!("/Playlists/{}", playlist_id));
+
+        self.send(
+            self.http()
+                .post(url)
+                .json(&serde_json::json!({ "Ids": track_ids })),
+            "replace playlist tracks",
+        )
+        .await?;
+
+        Ok(())
+    }
+
     /// Remove tracks from a playlist.
     ///
     /// `entry_ids` are playlist entry IDs (not track IDs).

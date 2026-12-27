@@ -32,6 +32,7 @@ const commands: Record<string, () => unknown> = {
     Array.from({ length: 11 }, (_, id) => ({ id, operation: 'scrobble', createdAt: 0, attempts: id ? 0 : 5 })),
   get_eq_presets: () => [{ name: 'flat', displayName: 'Flat', builtin: true, bands10: Array(10).fill(0), bands18: Array(18).fill(0) }],
   get_eq_status: () => ({ enabled: true, currentPreset: 'custom', bands: Array(18).fill(0) }),
+  'plugin:mcp-server|status': () => ({ enabled: true, clientFile: '/cache/client.json', error: null }),
   'plugin:telemetry|telemetry_get': () => ({ fromEnv: false, savedEndpoint: '', savedHeadersHelper: '' }),
 };
 vi.mock('@tauri-apps/api/core', async (original) => ({
@@ -170,7 +171,7 @@ describe('Settings tabs', () => {
     const connected = render(ServicesPage);
     await expectRows(
       'Enable scrobbling|Scrobble threshold|Offline queue|Status|Connection|Enable AI Playlists|Provider|Endpoint URL|' +
-        'API Key|Test connection|Model|Response length budget|Curation prompt (advanced)'
+        'API Key|Test connection|Model|Response length budget|Curation prompt (advanced)|MCP server|Connection file'
     );
     connected.unmount();
 

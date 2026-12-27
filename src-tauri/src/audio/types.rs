@@ -3,6 +3,7 @@
 //! Commands, events, and settings for the audio playback system.
 
 use serde::{Deserialize, Serialize};
+use tauri_plugin_mcp_server::rmcp::schemars;
 
 use crate::models::{PlaybackState, QueueState, Track};
 
@@ -104,7 +105,8 @@ pub enum AudioCommand {
 }
 
 /// Position for inserting tracks into the queue.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[schemars(crate = "tauri_plugin_mcp_server::rmcp::schemars")]
 #[serde(rename_all = "lowercase")]
 pub enum QueueInsertPosition {
     /// Insert after the current track.

@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "mcp",
+  "description": "The Settings window switches the MCP server on and off",
+  "windows": ["settings"],
+  "permissions": ["mcp-server:default"]
+}

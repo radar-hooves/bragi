@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Added
 
+- An MCP server in the running app: an agent on the same computer can search the library, play, queue, skip, seek, set the volume, lower it under a voice and keep playlists. Off until you switch it on in Settings > Services.
 - A Mac menu bar: Find, Column Browser, Up Next, MiniPlayer and zoom with their shortcuts, a Controls menu for playback, and Settings on ⌘,.
 
 ### Changed

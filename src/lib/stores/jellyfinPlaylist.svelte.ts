@@ -236,6 +236,17 @@ async function revalidateJellyfinPlaylist(playlistId: string): Promise<void> {
   }
 }
 
+/**
+ * A playlist changed on the server without the window doing it (the MCP
+ * server): reload the list, and the open playlist if there is one.
+ */
+export async function refreshAfterOutsideChange(): Promise<void> {
+  playlistDetailCache.clear();
+  await loadJellyfinPlaylists();
+  const open = jellyfinPlaylistState.currentPlaylist?.jellyfinId;
+  if (open) await revalidateJellyfinPlaylist(open);
+}
+
 /** Create a new playlist on the active backend. */
 export async function createJellyfinPlaylist(name: string): Promise<JellyfinPlaylist | null> {
   setOperating(true);

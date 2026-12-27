@@ -60,6 +60,7 @@ import type {
   AppSettings,
 } from '#lib/types/tauri.js';
 import { setAudioDevices } from '#lib/stores/audioDevices.svelte.js';
+import { refreshAfterOutsideChange } from '#lib/stores/jellyfinPlaylist.svelte.js';
 
 /** Playback state changed event payload */
 interface StateChangedEvent {
@@ -389,6 +390,14 @@ export async function setupEventListeners(
   if (!ownsSideEffects) {
     return;
   }
+
+  const unlistenPlaylists = await listen('playlists-changed', () => {
+    void refreshAfterOutsideChange().then(() => {
+      // The sidebar's covers come from the cache, which just changed too.
+      window.dispatchEvent(new CustomEvent('bragi-playlists-warmed'));
+    });
+  });
+  unlisteners.push(unlistenPlaylists);
 
   const unlistenFinished = await listen<TrackFinishedEvent>('track-finished', (event) => {
     handleTrackFinished(event.payload);
