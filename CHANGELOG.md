@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Added
 
+- An MCP server in the running app: an agent on the same computer can search the library, play, queue, skip, seek, set the volume, lower it under a voice and keep playlists. Off until you switch it on in Settings > Services.
 - A Mac menu bar: Find, Column Browser, Up Next, MiniPlayer and zoom with their shortcuts, a Controls menu for playback, and Settings on ⌘,.
 
 ### Changed
@@ -21,6 +22,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Fixed
 
+- Straight after a skip, the position no longer shows the previous track's.
 - With scrobbling off, a finished track is no longer sent to the scrobble service as a skip, and telemetry leaves out the ids that name what is playing. Listens queued while it was on are still sent.
 - After a session expires, Reconnect opens the sign-in form with the server address filled in.
 - The chosen option of System, Light and Dark is highlighted in both themes.

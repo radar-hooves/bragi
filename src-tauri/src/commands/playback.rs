@@ -5,8 +5,46 @@
 
 use crate::audio::{AudioCommand, AudioDevice, QueueInsertPosition, RepeatMode, query_mpv_devices};
 use crate::error::{CommandError, CommandResult};
+use crate::mediaserver::MediaClient;
 use crate::models::{PlaybackState, QueueState, Track};
+use crate::proxy::ProxyHandle;
 use crate::state::AppState;
+use tokio::sync::RwLock;
+
+/// Pair each track with what mpv should open: the cached file, or else the
+/// local proxy's stream. The media client is needed only for the latter.
+pub(crate) async fn stream_urls(
+    media: &RwLock<Option<MediaClient>>,
+    proxy: &RwLock<Option<ProxyHandle>>,
+    tracks: Vec<Track>,
+) -> Result<Vec<(Track, String)>, String> {
+    let endpoint = proxy
+        .read()
+        .await
+        .as_ref()
+        .map(|p| (p.port(), p.token().to_string()));
+    let media = media.read().await;
+
+    tracks
+        .into_iter()
+        .map(|track| {
+            let url = if let Some(ref path) = track.cached_file_path {
+                format!("file://{}", path)
+            } else {
+                let (port, token) = endpoint
+                    .as_ref()
+                    .ok_or_else(|| "Local proxy not yet started".to_string())?;
+                media
+                    .as_ref()
+                    .ok_or_else(|| {
+                        "Jellyfin not configured and some tracks are not cached".to_string()
+                    })?
+                    .get_stream_url(&track.jellyfin_id, *port, token)
+            };
+            Ok((track, url))
+        })
+        .collect()
+}
 
 /// Play a full context (a Songs table, an album, a playlist, ...), replacing
 /// the queue with `tracks` in order and starting playback at `start_index`.
@@ -37,42 +75,7 @@ pub async fn play_context(
             start_index = start_index,
         ),
         async move {
-            let needs_jellyfin = tracks.iter().any(|t| t.cached_file_path.is_none());
-            let proxy_endpoint = if needs_jellyfin {
-                Some(state.proxy_endpoint().await?)
-            } else {
-                None
-            };
-            let jellyfin = state.media.read().await;
-            let client = if needs_jellyfin {
-                Some(jellyfin.as_ref().ok_or_else(|| {
-                    "Jellyfin not configured and some tracks are not cached".to_string()
-                })?)
-            } else {
-                None
-            };
-
-            let tracks_with_urls: Vec<(Track, String)> = tracks
-                .into_iter()
-                .map(|track| -> Result<(Track, String), String> {
-                    let url = if let Some(ref path) = track.cached_file_path {
-                        format!("file://{}", path)
-                    } else {
-                        // needs_jellyfin (checked above) guarantees both are
-                        // Some for any track reaching this branch, but the
-                        // lookup itself stays fallible rather than trusting
-                        // that invariant with an expect().
-                        let (port, token) = proxy_endpoint
-                            .as_ref()
-                            .ok_or_else(|| "Local proxy not yet started".to_string())?;
-                        client
-                            .as_ref()
-                            .ok_or_else(|| "Jellyfin not configured".to_string())?
-                            .get_stream_url(&track.jellyfin_id, *port, token)
-                    };
-                    Ok((track, url))
-                })
-                .collect::<Result<Vec<_>, String>>()?;
+            let tracks_with_urls = stream_urls(&state.media, &state.proxy, tracks).await?;
 
             state
                 .get_audio()
@@ -80,7 +83,7 @@ pub async fn play_context(
                 .send(AudioCommand::PlayContext {
                     tracks: tracks_with_urls,
                     start_index,
-                    shuffle,
+                    shuffle: Some(shuffle),
                 })
                 .map_err(CommandError::msg)
         },
@@ -170,39 +173,7 @@ pub async fn add_to_queue(
     tracks: Vec<Track>,
     position: QueueInsertPosition,
 ) -> CommandResult<()> {
-    // Resolve stream URLs: use cached file if available, otherwise proxy to Jellyfin.
-    // We only acquire the Jellyfin client if at least one track needs it.
-    let needs_jellyfin = tracks.iter().any(|t| t.cached_file_path.is_none());
-    let proxy_endpoint = if needs_jellyfin {
-        Some(state.proxy_endpoint().await?)
-    } else {
-        None
-    };
-    let jellyfin = state.media.read().await;
-    let client =
-        if needs_jellyfin {
-            Some(jellyfin.as_ref().ok_or_else(|| {
-                "Jellyfin not configured and some tracks are not cached".to_string()
-            })?)
-        } else {
-            None
-        };
-
-    let tracks_with_urls: Vec<(Track, String)> = tracks
-        .into_iter()
-        .map(|track| {
-            let url = if let Some(ref path) = track.cached_file_path {
-                format!("file://{}", path)
-            } else {
-                let (port, token) = proxy_endpoint.as_ref().expect("endpoint checked above");
-                client
-                    .as_ref()
-                    .expect("client checked above")
-                    .get_stream_url(&track.jellyfin_id, *port, token)
-            };
-            (track, url)
-        })
-        .collect();
+    let tracks_with_urls = stream_urls(&state.media, &state.proxy, tracks).await?;
 
     state
         .get_audio()

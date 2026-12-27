@@ -786,6 +786,7 @@ mod tests {
         .unwrap();
         db.upsert_tracks(
             &[CachedTrack {
+                bpm: None,
                 jellyfin_id: "existing0000000000000000000000000".to_string(),
                 track_mbid: None,
                 artist_mbid: None,

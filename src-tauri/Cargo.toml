@@ -29,19 +29,22 @@ tokio = { version = "1", features = ["full"] }
 tracing = "0.1"
 # The one telemetry call: stderr for the developer, and allow-listed
 # OTLP/HTTP to your telemetry endpoint. Consumed from the app-factory kit.
-telemetry = { git = "https://github.com/radar-hooves/app-factory", tag = "v2026.12.45" }
+telemetry = { git = "https://github.com/radar-hooves/app-factory", rev = "a6c7c037106d0cfa73c084875c674fdc9b24ef7d" }
 # The Tauri 2 wiring for the crate above: init off the async runtime, the
 # Guard dropped on RunEvent::Exit, allow-listed command spans with no argument
 # capture, the Settings-pane commands, and the process sampler — one
 # `.plugin(...)` call in `lib.rs` in place of bragi's own former
 # `command_span.rs` and `commands/telemetry.rs`.
-tauri-plugin-telemetry = { git = "https://github.com/radar-hooves/app-factory", tag = "v2026.12.45" }
+tauri-plugin-telemetry = { git = "https://github.com/radar-hooves/app-factory", rev = "a6c7c037106d0cfa73c084875c674fdc9b24ef7d" }
 # The shared desktop shell: menu bar and tray menu, Settings window,
 # main-window management, macOS traffic lights and `guard_tray`, which keeps a
 # missing appindicator library from killing the app at launch.
-desktop-shell = { git = "https://github.com/radar-hooves/app-factory", tag = "v2026.12.45" }
+desktop-shell = { git = "https://github.com/radar-hooves/app-factory", rev = "a6c7c037106d0cfa73c084875c674fdc9b24ef7d" }
 # Names the client type `telemetry::http_client()` hands back, so the shared
 # traceparent-carrying client can be stored in bragi's own clients.
+# The MCP server the running app offers: loopback, off until switched on,
+# bearer token and the Settings switch's commands. `control` is what its tools do.
+tauri-plugin-mcp-server = { git = "https://github.com/radar-hooves/app-factory", rev = "a6c7c037106d0cfa73c084875c674fdc9b24ef7d" }
 reqwest-middleware = { version = "0.5", features = ["json", "query"] }
 # No `hickory-dns`: its in-process resolver never recovers after macOS sleep.
 reqwest = { version = "0.13", default-features = false, features = ["json", "stream", "query", "rustls-no-provider"] }

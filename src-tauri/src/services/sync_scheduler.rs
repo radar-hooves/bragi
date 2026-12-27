@@ -1260,6 +1260,7 @@ mod tests {
         db.upsert_album(&album, ServerKind::Jellyfin, Some(stamp))
             .unwrap();
         let track = CachedTrack {
+            bpm: None,
             jellyfin_id: TRACK_ID.to_string(),
             track_mbid: None,
             artist_mbid: None,

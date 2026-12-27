@@ -170,6 +170,7 @@ mod tests {
         let tracks: Vec<CachedTrack> = ids
             .iter()
             .map(|id| CachedTrack {
+                bpm: None,
                 jellyfin_id: id.clone(),
                 track_mbid: None,
                 artist_mbid: None,

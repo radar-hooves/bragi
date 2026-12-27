@@ -27,7 +27,10 @@ pub(crate) fn handle_mpv_event<F>(
             match name.as_str() {
                 "time-pos" => {
                     // Frequent updates - only log at trace level
-                    if let Some(pos) = data.as_f64() {
+                    // While a file loads, these are still the previous one's.
+                    if let Some(pos) = data.as_f64()
+                        && !state.is_loading
+                    {
                         let pos_ms = (pos * 1000.0) as u64;
                         state.track_start_position_ms = pos_ms;
                         state.track_start_time = Some(Instant::now());
@@ -294,7 +297,7 @@ fn handle_playlist_position_change<F>(
         state.reset_listened(0);
 
         // Re-apply the volume for the new track
-        let mpv_volume = (state.volume * 100.0) as i64;
+        let mpv_volume = state.mpv_volume();
         if let Err(e) = ipc.set_property("volume", Value::Number(mpv_volume.into())) {
             tracing::warn!("Failed to set volume on track change: {}", e);
         }

@@ -674,6 +674,20 @@ impl SubsonicClient {
     }
 }
 
+impl SubsonicClient {
+    /// Overwrite a playlist's tracks (`createPlaylist?playlistId=&songId=`),
+    /// which keeps its name.
+    pub async fn set_playlist_tracks(
+        &self,
+        playlist_id: &str,
+        track_ids: &[String],
+    ) -> Result<(), AppError> {
+        let mut params: Vec<(&str, &str)> = vec![("playlistId", playlist_id)];
+        params.extend(track_ids.iter().map(|id| ("songId", id.as_str())));
+        self.get("createPlaylist", &params).await.map(|_| ())
+    }
+}
+
 /// Move the element at `from` to `to` (0-based), returning the new order.
 ///
 /// Pure helper for the reorder-by-rebuild path: remove `from`, then insert at

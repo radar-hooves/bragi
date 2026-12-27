@@ -6,6 +6,7 @@
   import RangeControl from './RangeControl.svelte';
   import ScrobbleConnection from './ScrobbleConnection.svelte';
   import AiPlaylistsSection from './AiPlaylistsSection.svelte';
+  import ControlSection from './ControlSection.svelte';
   import {
     getPreferences,
     setScrobbleEnabled,
@@ -54,3 +55,5 @@
 <ScrobbleConnection />
 
 <AiPlaylistsSection />
+
+<ControlSection />

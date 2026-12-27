@@ -102,6 +102,8 @@ pub(crate) struct EngineState {
     pub(crate) is_playing: bool,
     /// Volume level (0.0 to 1.0).
     pub(crate) volume: f32,
+    /// Set while the music is held down under a voice.
+    pub(crate) duck: Option<Duck>,
     /// Shuffle mode enabled.
     pub(crate) shuffle: bool,
     /// Repeat mode.
@@ -257,6 +259,7 @@ impl Default for EngineState {
             original_queue_order: Vec::new(),
             is_playing: false,
             volume: 1.0,
+            duck: None,
             shuffle: false,
             repeat: RepeatMode::Off,
             eq_enabled: false,
@@ -328,6 +331,12 @@ impl EngineState {
         true
     }
 
+    /// The user's volume, attenuated by any duck, on mpv's 0-100 scale.
+    pub(crate) fn mpv_volume(&self) -> i64 {
+        let level = self.duck.map_or(1.0, |d| d.level);
+        (self.volume * level * 100.0) as i64
+    }
+
     pub(crate) fn current_position_ms(&self) -> u64 {
         if !self.is_playing {
             return self.paused_position_ms;
@@ -381,6 +390,31 @@ impl EngineState {
     }
 }
 
+/// A temporary attenuation under a spoken voice.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Duck {
+    /// Fraction of the user's volume, 0.0 to 1.0.
+    pub(crate) level: f32,
+    pub(crate) until: Instant,
+}
+
+/// Write the volume mpv should be playing at now. A running fade owns the
+/// volume and picks the change up on its next step.
+pub(crate) fn apply_volume(state: &EngineState, ipc: &MpvIpc) {
+    if state.active_fade.is_none() {
+        let _ = ipc.set_property("volume", Value::Number(state.mpv_volume().into()));
+    }
+}
+
+/// End a duck whose time is up, so a caller that never returns cannot leave
+/// the music quiet. Driven once per engine-loop iteration.
+pub(crate) fn expire_duck(state: &mut EngineState, ipc: &MpvIpc) {
+    if state.duck.is_some_and(|d| Instant::now() >= d.until) {
+        state.duck = None;
+        apply_volume(state, ipc);
+    }
+}
+
 /// Abort any in-progress fade and restore mpv to the user's volume.
 ///
 /// Called by any user intent (play, skip, seek, resume) and by the event paths
@@ -389,8 +423,7 @@ impl EngineState {
 /// pause/stop pointing at the wrong track.
 pub(crate) fn cancel_fade(state: &mut EngineState, ipc: &MpvIpc) {
     if state.active_fade.take().is_some() {
-        let base = (state.volume * 100.0) as i64;
-        let _ = ipc.set_property("volume", Value::Number(base.into()));
+        apply_volume(state, ipc);
     }
 }
 
@@ -418,7 +451,7 @@ where
         (fade.start.elapsed().as_millis() as f64 / fade.duration_ms as f64).clamp(0.0, 1.0)
     };
 
-    let base = state.volume as f64 * 100.0;
+    let base = state.mpv_volume() as f64;
 
     if progress < 1.0 {
         let factor = match kind {
@@ -608,6 +641,12 @@ fn run_audio_engine<F>(
             super::mpv_events::attempt_stream_recovery(&mut state, &event_callback, ipc);
         }
 
+        if state.duck.is_some()
+            && let Some(ref ipc) = mpv
+        {
+            expire_duck(&mut state, ipc);
+        }
+
         // Advance an in-progress pause/stop/resume volume fade.
         if state.active_fade.is_some()
             && let Some(ref ipc) = mpv
@@ -702,6 +741,13 @@ pub(crate) fn snapshot_playback_state(state: &EngineState) -> crate::models::Pla
         volume: state.volume,
         shuffle: state.shuffle,
         repeat: state.repeat,
+        ducked: state.duck.map(|d| crate::models::Ducked {
+            level: d.level,
+            remaining_ms: d
+                .until
+                .saturating_duration_since(Instant::now())
+                .as_millis() as u64,
+        }),
     }
 }
 

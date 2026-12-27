@@ -27,7 +27,7 @@ use serde_json::{Value, json};
 use super::mpv_commands::{handle_command, handle_seek};
 use super::mpv_engine::{
     ActiveFade, EngineState, FadeKind, PlaylistEntry, QueueSource, QueuedTrack, advance_fade,
-    snapshot_queue_state,
+    expire_duck, snapshot_queue_state,
 };
 use super::mpv_events::{attempt_stream_recovery, handle_mpv_event, reconcile_idle_playback};
 use super::mpv_ipc::{MpvEvent, MpvIpc};
@@ -244,6 +244,7 @@ fn fail_current_and_recover(
 /// `file:///fake/<n>.flac`.
 fn make_track(n: u32) -> (Track, String) {
     let track = Track {
+        bpm: None,
         jellyfin_id: format!("track-{n}"),
         mbid: None,
         artist_mbid: None,
@@ -1052,7 +1053,7 @@ fn play_context_builds_whole_queue_and_plays_start_index() {
         AudioCommand::PlayContext {
             tracks: tracks.clone(),
             start_index: 2,
-            shuffle: false,
+            shuffle: Some(false),
         },
         &mut state,
         &mut mpv_opt,
@@ -1107,7 +1108,7 @@ fn play_context_keeps_prior_tracks_reachable_by_previous() {
         AudioCommand::PlayContext {
             tracks,
             start_index: 2,
-            shuffle: false,
+            shuffle: Some(false),
         },
         &mut state,
         &mut mpv_opt,
@@ -1160,7 +1161,7 @@ fn play_context_replaces_an_existing_queue() {
         AudioCommand::PlayContext {
             tracks: new_tracks,
             start_index: 0,
-            shuffle: false,
+            shuffle: Some(false),
         },
         &mut state,
         &mut mpv_opt,
@@ -1238,7 +1239,7 @@ fn play_context_keeps_unplayed_user_queued_items_ahead_of_new_context() {
         AudioCommand::PlayContext {
             tracks: new_tracks,
             start_index: 0,
-            shuffle: false,
+            shuffle: Some(false),
         },
         &mut state,
         &mut mpv_opt,
@@ -1284,7 +1285,7 @@ fn play_context_applies_shuffle_before_the_first_broadcast() {
         AudioCommand::PlayContext {
             tracks,
             start_index: 0,
-            shuffle: true,
+            shuffle: Some(true),
         },
         &mut state,
         &mut mpv_opt,
@@ -1343,7 +1344,7 @@ fn play_context_with_empty_tracks_clears_the_queue_without_playing() {
         AudioCommand::PlayContext {
             tracks: vec![],
             start_index: 0,
-            shuffle: false,
+            shuffle: Some(false),
         },
         &mut state,
         &mut mpv_opt,
@@ -1382,7 +1383,7 @@ fn play_context_clamps_an_out_of_range_start_index_to_the_last_track() {
         AudioCommand::PlayContext {
             tracks,
             start_index: 99,
-            shuffle: false,
+            shuffle: Some(false),
         },
         &mut state,
         &mut mpv_opt,
@@ -2391,4 +2392,79 @@ fn stop_diagnosis_events_carry_the_exported_target() {
         exported >= 2,
         "end-file and the idle reconcile must both export; saw {targets:?}"
     );
+}
+
+/// Drive one command against a fake mpv.
+fn run_command(command: AudioCommand, state: &mut EngineState, mpv: &mut Option<MpvIpc>) {
+    let cb = make_callback(Arc::new(Mutex::new(Vec::new())));
+    handle_command(
+        command,
+        state,
+        mpv,
+        &mut None,
+        &PathBuf::from("/nonexistent"),
+        &cb,
+        &Arc::new(AtomicBool::new(true)),
+    );
+}
+
+#[test]
+fn duck_attenuates_without_touching_the_users_volume_and_expires() {
+    let (_socket, log, ipc) = start_fake_mpv(Arc::new(AtomicBool::new(false)));
+    let mut state = EngineState::default();
+    let mut mpv = Some(ipc);
+    let duck = |seconds| AudioCommand::Duck {
+        level: 0.5,
+        duration: Duration::from_secs(seconds),
+    };
+
+    run_command(duck(60), &mut state, &mut mpv);
+    run_command(AudioCommand::SetVolume(0.8), &mut state, &mut mpv);
+    assert_eq!(
+        volume_writes(&log),
+        vec![50, 40],
+        "a change while ducked stays ducked"
+    );
+    assert!((state.volume - 0.8).abs() < f32::EPSILON);
+
+    expire_duck(&mut state, mpv.as_ref().expect("fake mpv"));
+    assert!(state.duck.is_some(), "not yet due");
+
+    run_command(AudioCommand::Unduck, &mut state, &mut mpv);
+    run_command(duck(0), &mut state, &mut mpv);
+    expire_duck(&mut state, mpv.as_ref().expect("fake mpv"));
+    assert!(
+        state.duck.is_none(),
+        "a caller that never returns is undone"
+    );
+    assert_eq!(volume_writes(&log), vec![50, 40, 80, 40, 80]);
+}
+
+#[test]
+fn play_context_without_a_shuffle_choice_keeps_the_given_order_and_the_preference() {
+    let (_socket, _log, ipc) = start_fake_mpv(Arc::new(AtomicBool::new(false)));
+    let mut state = EngineState {
+        shuffle: true,
+        ..EngineState::default()
+    };
+    let mut mpv = Some(ipc);
+
+    run_command(
+        AudioCommand::PlayContext {
+            tracks: (0..8).map(make_track).collect(),
+            start_index: 0,
+            shuffle: None,
+        },
+        &mut state,
+        &mut mpv,
+    );
+
+    let ids: Vec<String> = state
+        .queue
+        .iter()
+        .map(|q| q.track.jellyfin_id.clone())
+        .collect();
+    let given: Vec<String> = (0..8).map(|i| make_track(i).0.jellyfin_id).collect();
+    assert_eq!(ids, given);
+    assert!(state.shuffle);
 }

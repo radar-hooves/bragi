@@ -41,6 +41,9 @@ pub struct Track {
     /// Negative values reduce volume, positive values increase it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub normalization_gain_db: Option<f32>,
+    /// Beats per minute, where the media server supplies it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bpm: Option<u32>,
 }
 
 /// A music album.
@@ -103,6 +106,17 @@ pub struct PlaybackState {
     pub volume: f32,
     pub shuffle: bool,
     pub repeat: RepeatMode,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ducked: Option<Ducked>,
+}
+
+/// A temporary attenuation in force.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Ducked {
+    /// Fraction of `volume` actually playing.
+    pub level: f32,
+    pub remaining_ms: u64,
 }
 
 impl Default for PlaybackState {
@@ -115,6 +129,7 @@ impl Default for PlaybackState {
             volume: 1.0,
             shuffle: false,
             repeat: RepeatMode::Off,
+            ducked: None,
         }
     }
 }
