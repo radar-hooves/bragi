@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Changed
 
+- A window keeps its place when Bragi starts while every display is asleep, and returns to its display when that wakes. An update offered in one window shows in Settings too.
 - Settings is a window of its own, with five tabs: General, Playback, Library, Downloads and Services. Telemetry, diagnostics, files, the sync queue and the shortcut list are under Advanced on General; version, licence and library counts are behind the info button. UI scale applies to the player, not to Settings.
 - The tray menu gains Settings…, and Show Window is now Show Bragi.
 
