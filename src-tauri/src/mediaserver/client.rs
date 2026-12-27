@@ -221,6 +221,16 @@ impl MediaClient {
         }
     }
 
+    /// The first of `ids` the server does not hold, if any.
+    pub async fn missing_track(&self, ids: &[String]) -> Result<Option<String>, AppError> {
+        // Each lookup answers only for the ids the server has.
+        let held: std::collections::HashSet<String> = match self {
+            MediaClient::Jellyfin(c) => c.get_track_mbids(ids).await?.into_keys().collect(),
+            MediaClient::Subsonic(c) => c.get_track_play_counts(ids).await?.into_keys().collect(),
+        };
+        Ok(ids.iter().find(|id| !held.contains(*id)).cloned())
+    }
+
     // ---- streaming / artwork URLs (both backends, synchronous) -------------
 
     pub fn get_stream_url(&self, item_id: &str, proxy_port: u16, proxy_token: &str) -> String {

@@ -360,6 +360,9 @@ impl Control {
             self.tracks(ids)?;
         }
         let server = self.server().await?;
+        if !ids.is_empty() {
+            self.on_server(&server, ids).await?;
+        }
         let made = server.create_playlist(&name).await.map_err(unavailable)?;
         let filled = self.fill(&server, &made.jellyfin_id, ids).await?;
         Ok(Playlist {
@@ -373,15 +376,16 @@ impl Control {
     pub(crate) async fn add_to_playlist(&self, playlist: &str, ids: &[String]) -> Result<usize> {
         self.tracks(ids)?;
         let server = self.server().await?;
+        self.on_server(&server, ids).await?;
         Ok(self.fill(&server, playlist, ids).await?.tracks.len())
     }
 
     /// Make a playlist hold exactly these, in this order, in one overwrite;
-    /// answers with its track count. A server that takes only some of them is
-    /// given the old tracks back.
+    /// answers with its track count.
     pub(crate) async fn replace_playlist(&self, playlist: &str, ids: &[String]) -> Result<usize> {
         self.tracks(ids)?;
         let server = self.server().await?;
+        self.on_server(&server, ids).await?;
         let held = track_ids(&self.held(&server, playlist).await?);
         server
             .set_playlist_tracks(playlist, ids)
@@ -389,18 +393,30 @@ impl Control {
             .map_err(unavailable)?;
         let now = self.held(&server, playlist).await?;
         if track_ids(&now) != ids {
-            let taken = now.tracks.len();
             server
                 .set_playlist_tracks(playlist, &held)
                 .await
                 .map_err(unavailable)?;
             return Err(unavailable(format!(
-                "The server took {taken} of {} tracks, so the playlist is as it was",
+                "The server took {} of {} tracks and was asked to restore the playlist, so read it before going on",
+                now.tracks.len(),
                 ids.len()
             )));
         }
         self.keep(&server, &now);
         Ok(now.tracks.len())
+    }
+
+    /// Refuse, before anything is written, a track the server has dropped since
+    /// the last sync: a Jellyfin given one can re-apply its partial list after
+    /// the old one is put back.
+    async fn on_server(&self, server: &MediaClient, ids: &[String]) -> Result<()> {
+        match server.missing_track(ids).await.map_err(unavailable)? {
+            Some(id) => Err(ControlError::NotFound(format!(
+                "The server no longer has track {id}; sync the library"
+            ))),
+            None => Ok(()),
+        }
     }
 
     async fn held(&self, server: &MediaClient, playlist: &str) -> Result<JellyfinPlaylistDetail> {
@@ -492,6 +508,7 @@ mod tests {
             row("c", "Charlie", 300, Some(120)),
             row("d", "Delta", 400, None),
             row("refused", "Refused by the server", 500, None),
+            row("gone", "Deleted on the server", 600, None),
         ];
         db.upsert_tracks(&rows, ServerKind::Jellyfin, None)
             .expect("tracks");
@@ -507,7 +524,7 @@ mod tests {
     fn search_filters_by_text_length_and_tempo_in_half_and_double() {
         let control = control(None);
         let text = |text: &str| Some(text.to_string());
-        assert_eq!(ids(&control, Search::default()), "abcdrefused");
+        assert_eq!(ids(&control, Search::default()), "abcdgonerefused");
         assert_eq!(
             ids(
                 &control,
@@ -528,7 +545,7 @@ mod tests {
                     ..Search::default()
                 }
             ),
-            "cdrefused"
+            "cdgonerefused"
         );
         for (min, max) in [(80, 90), (165, 175)] {
             let cadence = Search {
@@ -572,6 +589,19 @@ mod tests {
         let next = Arc::new(Mutex::new(0u32));
         let router = Router::new()
             .route("/Playlists", post(|| async { Json(json!({ "Id": "list" })) }))
+            .route(
+                "/Users/user/Items",
+                get(
+                    |Query(query): Query<std::collections::HashMap<String, String>>| async move {
+                        let items: Vec<Value> = query["Ids"]
+                            .split(',')
+                            .filter(|id| *id != "gone")
+                            .map(|id| json!({ "Id": id, "Name": id, "Type": "Audio" }))
+                            .collect();
+                        Json(json!({ "Items": items, "TotalRecordCount": items.len() }))
+                    },
+                ),
+            )
             .route(
                 "/Playlists/list",
                 post(

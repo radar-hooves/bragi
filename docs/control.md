@@ -43,7 +43,9 @@ ssh -L <port>:127.0.0.1:<port> you@the-computer-running-bragi
 | `playlists`        | The playlists on your server                                        |
 | `create_playlist`  | Makes one on the server                                             |
 | `add_to_playlist`  | Appends tracks                                                      |
-| `replace_playlist` | Makes it hold exactly the tracks given, or leaves it as it was      |
+| `replace_playlist` | Makes it hold exactly the tracks given                              |
+
+The playlist tools refuse, before writing, a track your server no longer has.
 
 Every playback tool answers with the state after it. `play` keeps what you
 queued with Play Next, after the first track, as a click does, and leaves your
